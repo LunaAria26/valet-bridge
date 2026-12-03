@@ -18,19 +18,43 @@ const ZS = (() => {
   const RESEND_MARKER = "⟦ZS-RE⟧";
 
   // ── Tool → visual category (icon + colour theme for the chips) ─────────
-  // Roblox Studio MCP only. Returns one of:
-  //   read | edit | screen | generate | roblox | tool
+  // Categories for the VS Code MCP tools; image-returning tools are classified
+  // separately from their results.
+  const TOOL_CATEGORIES = {
+    get_workspace_info: "read",
+    get_project_info: "read",
+    list_dir: "read",
+    list_tree: "read",
+    read_file: "read",
+    read_files: "read",
+    read_file_lines: "read",
+    get_file_info: "read",
+    get_file_outline: "read",
+    find_files: "search",
+    search_files: "search",
+    create_file: "edit",
+    write_file: "edit",
+    edit_file: "edit",
+    create_directory: "edit",
+    move_file: "edit",
+    copy_file: "edit",
+    delete_file: "edit",
+    apply_patch: "edit",
+    run_command: "run",
+    run_project_script: "run",
+    run_tests: "run",
+    git_status: "git",
+    git_diff: "git",
+    git_log: "git",
+    git_branches: "git",
+    git_add: "git",
+    git_commit: "git",
+  };
+
   function toolCategory(name) {
     const n = (name || "").includes("/") ? name.split("/").pop() : (name || "");
     if (n === "list_commands" || n === "list_tools") return "read";
-    if (/^(script_read|script_search|script_grep|search_game_tree|inspect_instance|get_studio_state|get_console_output|search_creator_store|list_roblox_studios)$/.test(n))
-      return "read";
-    if (/^(multi_edit|insert_from_creator_store|store_image)$/.test(n) || n === "execute_luau")
-      return "edit";
-    if (n === "screen_capture") return "screen";
-    if (/^generate_/.test(n)) return "generate";
-    if (n.startsWith("roblox") || /studio|luau|instance|workspace/i.test(n)) return "roblox";
-    return "tool";
+    return TOOL_CATEGORIES[n] || "tool";
   }
 
   // Feedback strings sent back to the model so it can self-correct.

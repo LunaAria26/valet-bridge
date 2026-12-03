@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:10 — Luna — F-REDESIGN F2.3a VS Code tool categories (PASS)
+
+- Replaced the Roblox-specific tool-category lookup with the F1 mapping for all 28 VS Code tools (`read`, `search`, `edit`, `run`, `git`); protocol `list_commands` remains `read`, and unknown tools remain `tool`.
+- Validation: `node --check gemini-extension/core/config.js` PASS; inline VM assertions for all 28 tools and both fallbacks PASS; `node tests/test_gemini_parse.js` exits 0 with expected no-fixture SKIP.
+- Next: continue F2.3 by removing the legacy Roblox prompt/feedback/notes as one tested change; preserve the generic VS Code prompt exactly. Then update dependent call sites.
+- LIVE TEST PENDING: browser DOM/send path remains user-only.
+
 ## 2026-12-04 01:35 — Luna — F-REDESIGN Fase 1 inventory (PASS)
 
 - Added `handoff/luna-004-inventory.md`: per-file target-reference classification, UI/DOM/CSS map, all popup IDs, and a 28-tool VS Code category mapping.
