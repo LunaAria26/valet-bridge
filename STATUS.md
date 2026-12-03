@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:16 — Luna — F-REDESIGN F2.4g unsupported Luau tool handling (PASS)
+
+- Removed Roblox-only `datamodel_type` defaults, player-input defaults, the 20-second `execute_luau` timeout, Luau-specific error rewriting, and code-specific chip argument summaries. The generic tool timeout and error handling remain; the VS Code tool set does not include those commands.
+- Validation: `node --check gemini-extension/core/main.js` PASS; parser test exits 0 with expected no-fixture SKIP; `git diff --check` PASS; search confirms these execution-only branches are gone.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue safe F2 cleanup. The coordination row remains stale because its update failed twice; this is recorded in the preceding STATUS entry. Prompt cleanup remains blocked after repeated patch-context failures.
+
 ## 2026-12-04 02:15 — Luna — F-REDESIGN F2.4f dead Roblox response paths (PASS)
 
 - Removed the unreachable Roblox-only Studio-offline response handling and memory-nudge insertion from tool feedback. Generic tool result/error behavior and the selected-server tools reminder remain.
