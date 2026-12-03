@@ -53,10 +53,10 @@ Open `https://gemini.google.com/app`, press F12 → Console, paste:
 ```
 
 After the anchored fix we expect:
-- `barParent` = `HTML` (bar is a child of `#zs-root`, not the fieldset)
+- `barParent` = `DIV` with `id="zs-root"` (not the composer's `<fieldset>`)
 - `hitInsideBar` = `true`
 - `insideInert` = `false`
-- `domMovesIn1s` = 0
+- `domMovesIn1s` = 0 (the bar is no longer re-inserted every frame)
 
 ## 3. Manual checklist
 
