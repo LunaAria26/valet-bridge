@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 01:20 — Luna — F-REDESIGN Fase 0 (PASS)
+
+- Baseline snapshot: `3a083ea` (`[baseline] snapshot before frontend redesign`); excluded `config.json` and `logs/`.
+- Tested: `node --check` all 7 required JS files PASS; `python -m py_compile bridge.py vscode_mcp.py` PASS; `node tests/test_gemini_parse.js` SKIP as expected (B4 fixture absent, exit 0).
+- LIVE TEST PENDING: Gemini extension send path and DOM interactions remain user-only.
+- Next: Fase 1 inventory. No redesign files changed yet.
+
 ## 2026-12-04 00:55 — Luna — D4 apply D2 prompt suggestions (DONE)
 
 - Applied the requested wording to the generic VS Code prompt only. `node --check` passes; generated prompt is 358 words (+112), its fenced JSON example parses, and parser preserves triple-backticks inside a `write_file` content string. Roblox `TOOL_NOTES` do not currently overlap VS Code tool names; Windows `run_command` invokes `cmd.exe /c` (shell), while POSIX uses direct argv. The handoff's D4 ID is distinct from PLAN.md Phase D4.
