@@ -2,7 +2,7 @@
 // core/main.js - the provider-agnostic agentic loop, UI and session state.
 // Drives any AI chat site through the ZSProvider interface (providers/*.js):
 // waits for the model's reply, parses snapgentV3 commands (ZSParse), asks the
-// background worker to execute them on the Roblox MCP bridge, and feeds the
+// background worker to execute them on the VS Code MCP bridge, and feeds the
 // result back. Camouflages the system prompt ("Starting Up") and tool JSON
 // behind animated chips, masks injected input, and exposes a Stop button.
 // The model ALWAYS receives an output.
@@ -292,11 +292,9 @@
     // before sending (see the comment in runTool's r.images branch).
     pendingImages: null,
     // BARE names of tools observed to return images at least once this session.
-    // For the KNOWN Roblox vision tool (screen_capture) toolCategory already
-    // gives the "screen" chip optimistically at run time; a custom MCP tool's
-    // name tells us nothing, so we can't predict it - but once we've SEEN it
-    // return an image we can be optimistic on its NEXT call. Populated in the
-    // agent loop's result branch when A.pendingImages lands.
+    // Tools known to return images get the "screen" chip optimistically on
+    // later calls; custom tools are learned from their first image result.
+    // Populated in the agent loop's result branch when A.pendingImages lands.
     imageTools: new Set(),
     // True while the loop is parked waiting for this tab to come back to the
     // foreground (see waitVisible/parkHidden). Drives the bar's "Paused" state.
