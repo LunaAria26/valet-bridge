@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:15 — Luna — F-REDESIGN F2.4f dead Roblox response paths (PASS)
+
+- Removed the unreachable Roblox-only Studio-offline response handling and memory-nudge insertion from tool feedback. Generic tool result/error behavior and the selected-server tools reminder remain.
+- Validation: `node --check gemini-extension/core/main.js` PASS; parser test exits 0 with expected no-fixture SKIP; `git diff --check` PASS; search confirms no `selectedTargetId === "roblox"` or `memoryNudge` references remain in `main.js`.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue independent F2 cleanup groups. The F2.3 legacy prompt cleanup remains blocked after repeated patch-context failures.
+- Blocker: updating the F-REDESIGN row in `COORDINATION.md` failed twice on patch-context matching; it still lists F2.4e/F2.5a as latest. Per the plan, stopped retrying this documentation edit.
+
 ## 2026-12-04 02:14 — Luna — F-REDESIGN F2.5a legacy MCP CSS cleanup (PASS)
 
 - Removed the unused custom-server list, health, field, remove-button, and spinner CSS (dark and light themes). Kept the active MCP settings popup styles; a workspace search found no runtime markup using the removed selectors.
