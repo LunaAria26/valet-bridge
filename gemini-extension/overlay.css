@@ -587,60 +587,16 @@ html.zs-light .zs-mcp-check:checked + .zs-mcp-toggle { background: #ca8a04; }
 }
 #zs-set-text:focus { outline: none; border-color: rgba(255, 255, 255, 0.28); }
 .zs-set-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-#zs-set-save, #zs-mcp-add {
+#zs-set-save {
   background: rgba(255, 255, 255, 0.09); color: #ededf0;
   border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
   min-height: 36px; padding: 6px 15px; font-size: 12px; font-weight: 600; cursor: pointer;
   transition: background 0.13s ease;
 }
-#zs-set-save:hover, #zs-mcp-add:hover { background: rgba(255, 255, 255, 0.15); }
-#zs-set-status, #zs-mcp-status { font-size: 11px; color: #8a8a92; font-weight: 500; }
+#zs-set-save:hover { background: rgba(255, 255, 255, 0.15); }
+#zs-set-status { font-size: 11px; color: #8a8a92; font-weight: 500; }
 
-/* ── custom MCP servers list (add-your-own, same shell as Custom prompt) ── */
-.zs-mcp-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 7px 10px; margin: 0 0 5px;
-  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 7px;
-}
-.zs-mcp-health {
-  flex: none; width: 7px; height: 7px; border-radius: 50%; background: #6b7280;
-}
-.zs-mcp-health-on { background: #34d399; box-shadow: 0 0 5px rgba(52, 211, 153, 0.5); }
-.zs-mcp-health-off { background: #f87171; }
-.zs-mcp-health-unknown { background: #6b7280; }
-/* Roblox: always first, greyed out - no health dot (its status is shown in the
-   main bar) and no remove button (protected bridge-side too). */
-.zs-mcp-item-primary { opacity: 0.55; background: rgba(255, 255, 255, 0.02); }
-.zs-mcp-item-primary .zs-mcp-name { font-weight: 500; }
-.zs-mcp-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.zs-mcp-sep { height: 1px; background: rgba(255, 255, 255, 0.07); margin: 4px 0 10px; }
-.zs-mcp-name { font-size: 12px; font-weight: 600; color: #e5e5e8; }
-.zs-mcp-url {
-  font-size: 10px; color: #6b6b73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.zs-mcp-remove {
-  flex: none; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
-  background: transparent; border: 0; border-radius: 5px; color: #7a7a82; cursor: pointer; font-size: 13px;
-  transition: background 0.13s ease, color 0.13s ease;
-}
-.zs-mcp-remove:hover { background: rgba(255, 255, 255, 0.08); color: #e5e5e8; }
-.zs-mcp-field {
-  width: 100%; box-sizing: border-box; background: rgba(255, 255, 255, 0.04); color: #e5e5e8;
-  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
-  padding: 7px 9px; font-size: 12px; font-family: inherit; margin-bottom: 6px;
-}
-.zs-mcp-field:focus { outline: none; border-color: rgba(255, 255, 255, 0.28); }
 .zs-set-row { flex-wrap: wrap; }
-
-/* small inline spinner shown next to #zs-mcp-add while the bridge restarts */
-.zs-mcp-spin-row { display: inline-flex; align-items: center; gap: 6px; }
-.zs-mcp-spin {
-  width: 11px; height: 11px; flex: none; border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: #b8b8c0;
-  animation: zs-mcp-spin-rotate 0.7s linear infinite;
-}
-@keyframes zs-mcp-spin-rotate { to { transform: rotate(360deg); } }
 /* ── composer mode enforcement (force Expert / DeepThink etc.) ────────────── */
 .zs-hide-el { display: none !important; }
 
@@ -1412,17 +1368,9 @@ html.zs-light #zs-setup-tag { color: #8a8a92; }
 html.zs-light .zs-menu-sec + .zs-menu-sec { border-top-color: rgba(0, 0, 0, 0.07); }
 html.zs-light .zs-sec-label span { color: #6b6b73; }
 html.zs-light .zs-menu-note { color: #6b7280; }
-html.zs-light #zs-set-text,
-html.zs-light .zs-mcp-field {
+html.zs-light #zs-set-text {
   background: #ffffff; color: #1f2430; border-color: rgba(0, 0, 0, 0.14);
 }
-html.zs-light .zs-mcp-item { background: #ffffff; border-color: rgba(0, 0, 0, 0.1); }
-html.zs-light .zs-mcp-name { color: #1f2430; }
-html.zs-light .zs-mcp-url { color: #6b7280; }
-html.zs-light .zs-mcp-remove { color: #8a8a92; }
-html.zs-light .zs-mcp-remove:hover { background: rgba(0, 0, 0, 0.06); color: #1f2430; }
-html.zs-light .zs-mcp-sep { background: rgba(0, 0, 0, 0.08); }
-html.zs-light .zs-mcp-spin { border-color: rgba(0, 0, 0, 0.15); border-top-color: #4b5563; }
 html.zs-light #zs-setup-sub { color: #4b5563; }
 html.zs-light #zs-setup-steps li { color: #374151; }
 html.zs-light #zs-setup-steps li + li { border-top-color: rgba(0, 0, 0, 0.06); }
@@ -1438,14 +1386,11 @@ html.zs-light .zs-site-host { color: #9ca3af; }
 html.zs-light button.zs-site-opt:hover { background: rgba(0, 0, 0, 0.05); }
 html.zs-light .zs-site-badge { color: #6b7280; border-color: rgba(0, 0, 0, 0.14); }
 html.zs-light .zs-site-go { color: #9ca3af; }
-html.zs-light #zs-set-save,
-html.zs-light #zs-mcp-add {
+html.zs-light #zs-set-save {
   background: rgba(0, 0, 0, 0.05); color: #1f2430; border-color: rgba(0, 0, 0, 0.12);
 }
-html.zs-light #zs-set-save:hover,
-html.zs-light #zs-mcp-add:hover { background: rgba(0, 0, 0, 0.09); }
-html.zs-light #zs-set-status,
-html.zs-light #zs-mcp-status { color: #6b7280; }
+html.zs-light #zs-set-save:hover { background: rgba(0, 0, 0, 0.09); }
+html.zs-light #zs-set-status { color: #6b7280; }
 
 /* ── ChatGPT tool card: readable in BOTH themes (2026-11-18) ───────────────
    The generic chip theme is amber-on-black, tuned for the dark bars other

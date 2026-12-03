@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:14 — Luna — F-REDESIGN F2.5a legacy MCP CSS cleanup (PASS)
+
+- Removed the unused custom-server list, health, field, remove-button, and spinner CSS (dark and light themes). Kept the active MCP settings popup styles; a workspace search found no runtime markup using the removed selectors.
+- Validation: overlay CSS brace counts match; `git diff --check` PASS; search finds no removed selector names in `gemini-extension/`.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue independent F2 cleanup groups. The F2.3 legacy prompt cleanup remains blocked after repeated patch-context failures.
+
 ## 2026-12-04 02:13 — Luna — F-REDESIGN F2.4e degraded-start cleanup (PASS)
 
 - Removed the now-unreachable degraded-start action branch/style and unused Roblox SVG icon. Generalized the stale bar-label comment.
