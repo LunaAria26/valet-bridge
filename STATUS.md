@@ -5,6 +5,93 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 00:15 — OpenCode — Send-path fix: DOM drift in Gemini's composer controls
+
+Live diag sequence (user, one Start click) proved the prompt was never sent:
+
+```
+send            {"text":"context: Gemini Connector is ...","busy":false}
+send.retype     {}                                   ← 7.3 s later, editor still empty
+send.click      {"found":false,"pending":false}      ← send control never found
+send.cleared    {"tries":1}                          ← 20 ms later: empty ⇒ "sent" (false positive)
+empty.why       {"branch":"preStart","rep":0}
+start.noToolCall{"kind":"empty",...}
+```
+
+Tag census of the same live page: `GEM-ICON-BUTTON:21`, `GEM-ICON:5`,
+`BUTTON:16`, `RICH-TEXTAREA:1`, `INPUT-AREA-V2:1`, `AUTO-SUGGEST:1`,
+`MAT-PROGRESS-SPINNER:1`, and **no `USER-QUERY` / `MODEL-RESPONSE`** (nothing was
+ever sent). So the 2026-06 selectors / icon assumptions are stale for Chrome 158:
+
+**Fixes applied — `gemini-extension/providers/gemini.js`**
+1. `actionButtons()` now queries `button, gem-icon-button` (was `button` only).
+2. `iconName()` reads `mat-icon, gem-icon` (was `mat-icon` only).
+3. New `ariaLabel()` + `findButtonByLabel()`: send/stop also matched by
+   full-match localised label (`send|kirim|envoyer|enviar…`), so a renamed icon
+   no longer breaks the send.
+4. `lastResortSend()`: with text present, the last enabled non-stop control is
+   the submit button (guarded on non-empty text).
+5. `setEditorText()` forces `contenteditable="true"` before injecting — a
+   non-editable host made `execCommand("insertText")` a silent no-op.
+6. New `pasteText()` fallback: if the editor is still empty after `execCommand`,
+   dispatch a `ClipboardEvent("paste")` with `text/plain` (same mechanism
+   `attachImages` already uses for files).
+7. **No more false-positive send**: `typeAndSend` returns `false` when the
+   composer is still empty, so `submitAndGetBase` retries and then shows
+   "Message could not be sent" instead of hanging 60 s.
+8. New self-documenting diags: `send.forceEditable`, `send.pasteFallback`,
+   `send.inserted {len,want}`, `send.noButton {ctrls:[…]}`, and `send.click`
+   now reports `via` (the exact control + label + icon it clicked).
+
+Syntax checks pass. **Not yet validated live** — needs reload + one Start click.
+
+**Next:** user reloads the extension and the Gemini tab, clicks Start, and reports
+`send.inserted` / `send.click.via` / whether a `<user-query>` appears.
+
+---
+
+## 2026-12-03 23:50 — OpenCode — `start.noToolCall` narrowed to `kind:"empty"`
+
+Live console evidence (user, Gemini tab):
+
+```
+[zs-diag] empty.why { branch:"preStart", rep:0, th:0, rp:0, gen:false, run:false }
+[zs-diag] start.noToolCall { kind:"empty", textLen:0, media:0, ... }
+```
+
+Snippet result in the same tab at the same moment:
+
+| Probe | Value | Meaning |
+|---|---|---|
+| `userQueries` (`user-query`) | **0** | no user turn exists in the DOM |
+| `modelResponses` (`model-response`) | **0** | no assistant turn exists |
+| `messageContent` | **0** | — |
+| `.conversation-container` | **0** | — |
+| `editorLen` (`.ql-editor`) | **0** | composer empty (post-send state) |
+
+Conclusions:
+- This is **NOT** a prompt/format problem. `kind:"empty"` + `branch:"preStart"`
+  means the read path never saw a new assistant turn within 60 s.
+- All three structural selectors (`user-query`, `model-response`,
+  `.conversation-container`) returning 0 simultaneously is bigger than "one
+  selector drifted". Either (a) the prompt was never actually submitted and the
+  chat is genuinely empty, or (b) Gemini's turn elements were renamed in the
+  current build (Chrome ~158, Dec 2026) and the provider matches nothing.
+- `providers/gemini.js` is byte-identical to snapgent's original except the
+  `barMount()` → `barAnchor()` swap (verified by diff), and its DOM notes say
+  "validated live, 2026-06" — 6 months stale, so (b) is plausible.
+- `send.click` path does not verify that a user turn appeared; it only checks
+  that the `arrow_upward` button exists, so a miss is silent.
+- Bridge/MCP are healthy throughout (`tools.fetched {n:28}`); the `stall.detected`
+  and `[Violation]` lines are perf breadcrumbs, not errors.
+
+Blocked on one discriminator: a tag census of the live page (which element names
+the conversation actually uses). Browse MCP relay is still `paired-offline`, so
+the user must paste one snippet (or open the browse profile / a CDP-enabled
+Chrome so I can read the DOM myself).
+
+---
+
 ## 2026-12-03 23:24 — OpenCode — Bridge smoke test (PASS) + target cleanup
 
 - **Bridge verified live** on our dedicated ports with `ZS_BRIDGE_PORT=18613`:

@@ -184,17 +184,43 @@ const ZSProvider = (() => {
   }
 
   // ── Action button (send / stop / mic) ─────────────────────────────────────
+  // DOM drift (validated live 2026-12, Chrome 158): the composer's controls are
+  // no longer plain <button>+<mat-icon>. A tag census of the real page returned
+  // gem-icon-button:21 and gem-icon:5, and `findButtonByIcon("arrow_upward")`
+  // matched NOTHING - `send.click {found:false}` - so Start never sent the
+  // prompt and sat on "Starting…" for 60 s. Look at both control element kinds
+  // and both icon element kinds, and fall back to the (localised) aria-label.
   const iconName = (el) => {
-    const i = el && el.querySelector("mat-icon");
+    const i = el && el.querySelector("mat-icon, gem-icon");
     return i ? (i.getAttribute("fonticon") || i.getAttribute("data-mat-icon-name") || (i.textContent || "").trim()) : "";
   };
+  const ariaLabel = (el) => (el && (el.getAttribute("aria-label") || el.getAttribute("title") || "")) || "";
+  const CTRL_SEL = "button, gem-icon-button";
   function actionButtons() {
     const box = document.querySelector(S.inputArea);
-    return box ? [...box.querySelectorAll("button")].filter((b) => b.offsetParent !== null) : [];
+    if (!box) return [];
+    return [...box.querySelectorAll(CTRL_SEL)]
+      .filter((b) => b.offsetParent !== null || b.getClientRects().length > 0);
   }
   const findButtonByIcon = (name) => actionButtons().find((b) => iconName(b) === name) || null;
-  const sendButton = () => findButtonByIcon("arrow_upward");
-  const stopButton = () => findButtonByIcon("stop");
+  // Gemini localises the labels, so match the common wordings instead of one
+  // exact string. FULL match (not a prefix) so "Send feedback" or "Kirim masukan"
+  // in a composer menu can never be mistaken for the submit control.
+  const RE_SEND_LABEL = /^(send|send message|kirim|kirim pesan|envoyer|enviar|enviar mensagem)$/i;
+  const RE_STOP_LABEL = /^(stop|stop response|stop generating|hentikan|arr[eê]ter|detener)$/i;
+  const findButtonByLabel = (re) => actionButtons().find((b) => re.test(ariaLabel(b).trim())) || null;
+  // Last resort: while the composer holds text, Gemini's submit control is the
+  // LAST enabled control in the composer (mic / attach / tools sit to its left).
+  // Only reached when both the icon and the label lookups miss, and gated on
+  // non-empty text so a stray click on a menu button can't happen on an empty box.
+  const lastResortSend = () => {
+    if (!editorText().trim()) return null;
+    const ctrls = actionButtons().filter((b) => !b.disabled && iconName(b) !== "stop");
+    return ctrls.length ? ctrls[ctrls.length - 1] : null;
+  };
+  const sendButton = () =>
+    findButtonByIcon("arrow_upward") || findButtonByLabel(RE_SEND_LABEL) || lastResortSend();
+  const stopButton = () => findButtonByIcon("stop") || findButtonByLabel(RE_STOP_LABEL);
 
   // ── Generation detection ──────────────────────────────────────────────────
   // The stop icon is present for the ENTIRE generation (validated live), which
@@ -391,6 +417,14 @@ const ZSProvider = (() => {
   // it happens - and lets the Stop button remain usable.
   const INSERT_CHUNK_LINES = 120;
   async function setEditorText(ed, text) {
+    // A non-editable host makes execCommand("insertText") a SILENT no-op, which
+    // is indistinguishable from a successful send downstream. Gemini's composer
+    // can be left contenteditable=false (our own setInputLock, or the editor's
+    // own state), so force it editable for the duration of the injection.
+    if (ed.getAttribute("contenteditable") !== "true") {
+      ed.setAttribute("contenteditable", "true");
+      diag("send.forceEditable", {});
+    }
     ed.focus();
     const sel = window.getSelection();
     const range = document.createRange();
@@ -405,6 +439,25 @@ const ZSProvider = (() => {
       if (i && i % INSERT_CHUNK_LINES === 0) await sleep(0);
     }
     if (lines.length > INSERT_CHUNK_LINES) diag("send.insertDone", { lines: lines.length, ms: Date.now() - t0 });
+  }
+
+  // Fallback injection: drive the composer's OWN paste handler. Used only when
+  // the execCommand path leaves the editor empty - some Quill/Angular builds
+  // ignore synthetic text insertion but still handle a ClipboardEvent exactly
+  // like a real Ctrl+V (the same mechanism attachImages already relies on for
+  // file drops, validated live).
+  async function pasteText(ed, text) {
+    try {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", text);
+      ed.focus();
+      ed.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      await sleep(150);
+      return true;
+    } catch (e) {
+      diag("send.pasteThrew", { msg: String((e && e.message) || e) });
+      return false;
+    }
   }
 
   async function typeAndSend(text, images) {
@@ -426,6 +479,21 @@ const ZSProvider = (() => {
       // - it never got one coherent image). So: only retype if the text isn't
       // already there, and only attach if nothing is pending yet.
       if (editorText() !== text) await setEditorText(ed, text);
+      // Second chance before giving up: the editor is still empty, so the
+      // execCommand insert was refused. Let the composer's paste handler try.
+      if (text && !editorText().trim()) {
+        diag("send.pasteFallback", {});
+        await pasteText(ed, text);
+      }
+      // Verify the text actually LANDED. When both injections are refused the
+      // composer stays EMPTY - and the core reads "editor cleared" as "message
+      // sent", then waits 60 s for a reply that can never come. That is exactly
+      // the live 2026-12 failure: send.retype → send.click{found:false} →
+      // send.cleared 20 ms later, with zero <user-query> in the DOM. Returning
+      // false makes the core retry and ultimately show "Message could not be
+      // sent" instead of hanging silently.
+      diag("send.inserted", { len: editorText().length, want: text.length });
+      if (text && !editorText().trim()) return false;
       const hasPendingAttachment = () => {
         const box = document.querySelector(S.inputArea);
         return !!(box && box.querySelector("[class*='preview'], [class*='thumbnail']"));
@@ -454,7 +522,20 @@ const ZSProvider = (() => {
         await waitFor(() => !!sendButton(), 2000);
       }
       const btn = sendButton();
-      diag("send.click", { found: !!btn, pending: hasPendingAttachment() });
+      // Self-documenting failure: if the send control still can't be found, log
+      // exactly what the composer contains, so the next report needs no console
+      // snippet at all.
+      if (!btn) {
+        diag("send.noButton", {
+          ctrls: actionButtons().slice(0, 12)
+            .map((b) => b.tagName.toLowerCase() + "{" + ariaLabel(b).slice(0, 18) + "}[" + iconName(b).slice(0, 18) + "]"),
+        });
+      }
+      diag("send.click", {
+        found: !!btn,
+        via: btn ? btn.tagName.toLowerCase() + "{" + ariaLabel(btn).slice(0, 18) + "}[" + iconName(btn).slice(0, 18) + "]" : "",
+        pending: hasPendingAttachment(),
+      });
       if (btn) { btn.click(); return; }
       // Fallback: Enter sends in Gemini's composer.
       const o = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
