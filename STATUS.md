@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:20 — Luna — F-REDESIGN F2 checkpoint (PARTIAL)
+
+- Final checks: `node --check` all 7 required JavaScript files PASS; parser test exits 0 with expected no-fixture SKIP; CSS brace counts match; `git diff --check` PASS.
+- Active VS Code prompt remains unchanged at 358 words / 2,213 characters, SHA-256 `d34d3964ce6f9b27125847b962e1846b38a7911cea38258a8ba88dc14bee01cb`.
+- F2 is not complete: the large legacy `buildSystemPrompt` block remains blocked after repeated patch-context failures. Remaining guarded/parser-specific legacy code is retained rather than risking loop/provider behavior.
+- LIVE TEST PENDING: user must reload the extension in Gemini and verify send/read, bridge offline, workspace readiness, Start, and active tool count. Do not start F3/F4 before this check.
+- Blocker: the F-REDESIGN row in `COORDINATION.md` is stale after its update failed twice; the failure is recorded in the F2.4f entry and the edit was not retried.
+
 ## 2026-12-04 02:19 — Luna — F-REDESIGN F2.3c TOOL_NOTES removal (PASS)
 
 - Removed the Roblox-only `TOOL_NOTES` registry and its list_commands annotation lookup. Prior D2 audit confirmed none of its keys overlap the 28 VS Code commands; the active VS Code prompt and command schema output remain unchanged.
