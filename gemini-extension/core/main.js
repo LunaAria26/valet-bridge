@@ -3496,7 +3496,6 @@
     let openMenuFn = null; // set by build(); lets the popup force the panel open via runtime message
     let bridgeOk = false, workspaceReady = false, workspaceProbePending = false, workspaceProbeAt = 0;
     let workspaceProbeFails = 0;
-    let studioDown = false, placeDown = false, appDown = false, addonOk = false, studioProcUp = false;
     let wasConnected = false, bridgeBannerEl = null;
 
     function positionMenu(anchor) {
@@ -4126,7 +4125,7 @@
         indicator = `<span class="zs-spin"></span>`;
         msg = `Starting…`;
         label = "Starting…"; kind = "starting"; disabled = true;
-      } else if (A.started && selectedTargetId !== "roblox") {
+      } else if (A.started) {
         const server = (A.bridge.servers || []).find((item) => item.id === selectedTargetId);
         const tools = activeTools().length || (server && server.tools) || 0;
         if (!A.bridge.connected) {
@@ -4139,54 +4138,6 @@
           toneClass = "active";
           msg = `<b>Active</b>${tools ? ` · ${tools} tools` : ""} · ${targetNameHtml()}`;
         }
-      } else if (A.started) {
-        // Prefer the ADVERTISED list length (A.toolList - the AGGREGATE catalogue
-        // across every connected MCP server, already filtered by the vision/blocked
-        // gate so it matches what the model actually has: e.g. screen_capture is
-        // absent on non-vision providers like Kimi). After a page reload A.toolList
-        // is empty until the next list_tools, so fall back to the sum of every
-        // server's per-server health count (Roblox + addons like Blender) - NOT the
-        // Roblox-only count, which made the total drop to just 27 after a reload.
-        const selectedServer = A.bridge &&
-          (A.bridge.servers || []).find((item) => item.id === selectedTargetId);
-        const tools = activeTools().length ||
-          (selectedServer && selectedServer.tools) ||
-          (selectedTargetId === "roblox" && A.bridge && A.bridge.tools) || 0;
-        // "N tools" only means StudioMCP itself is up - it advertises its full
-        // catalogue even with no Studio/place attached (see probe_studio() in
-        // bridge.py), so showing it while Studio/place isn't actually usable
-        // reads as "everything's fine" when tool calls will just fail. Surface
-        // the real blocker instead in that case.
-        if (A.bridge && A.bridge.connected === false) {
-          // placeDown/appDown/studioDown are all false in this case (they're
-          // only computed when the bridge IS connected - see setStatus), so
-          // without this check the bridge dropping fell through to the
-          // stale "N tools" text below, reading as if nothing was wrong.
-          toneClass = "warn"; warn = true;
-          msg = `<b>Active</b> · run start.bat`;
-        } else if ((placeDown || appDown || studioDown) && addonOk) {
-          // DEGRADED session by CHOICE: the user started the agent with Roblox
-          // down but other MCP server(s) alive (the "Start agent (Roblox
-          // offline)" path) - they may only want the addon tools (e.g. Blender).
-          // Keep the warning tone as the honest health signal, but do NOT keep the
-          // red imperative "open Roblox Studio" nag on screen for the whole
-          // session (warn=false → no zs-state-warn red text). The full nag
-          // still shows when NO server is usable (the branches below).
-          toneClass = "warn";
-          msg = `<b>Active</b>${tools ? ` · ${tools} tools` : ""} · Roblox offline`;
-        } else if (placeDown) {
-          toneClass = "warn"; warn = true;
-          msg = `<b>Active</b> · open a place in Studio`;
-        } else if (appDown || studioDown) {
-          toneClass = "warn"; warn = true;
-          msg = studioProcUp
-            ? `<b>Active</b> · Studio not connected`
-            : `<b>Active</b> · open Studio`;
-        } else {
-          toneClass = "active";
-          // The green "Agent active" text is the live status signal.
-          msg = `<b>Active</b>${tools ? ` · ${tools} tools` : ""}`;
-        }
       } else if (P.isFreshChat() || P.chatIsEmpty()) {
         // Treat ANY empty chat (no turns yet) as the standby/start case - not just
         // the strict fresh-chat match. isFreshChat() also requires an exact root
@@ -4195,58 +4146,23 @@
         // which used to drop into the discouraging "No agent here" branch on a page
         // that is actually empty and startable. "No agent here" is only correct for
         // an EXISTING conversation (one that has turns) we did not start.
-        if (selectedTargetId === "none") {
-          toneClass = "standby";
-          msg = `No MCP target selected`;
+        const selectedServer = (A.bridge.servers || []).find((item) => item.id === "vscode");
+        const vscodeWorkspaceMissing = !!A.bridge.connected &&
+          !!selectedServer && !!selectedServer.alive && !(selectedServer.tools > 0);
+        if (!bridgeOk || !workspaceReady) {
+          toneClass = "warn"; warn = true;
+          msg = !A.bridge.connected
+            ? `Run <b>start.bat</b>`
+            : (bridgeOk || vscodeWorkspaceMissing)
+              ? workspaceProbePending
+                ? `Checking <b>VS Code workspace</b>…`
+                : `Open a <b>folder in VS Code</b>`
+              : `<b>VS Code unavailable</b>`;
           label = `▶︎ Start`; kind = "start"; disabled = true;
-          actionBtn.title = "Select an MCP target first";
         } else {
-          const selectedServer = (A.bridge.servers || []).find((item) => item.id === selectedTargetId);
-          const vscodeWorkspaceMissing = selectedTargetId === "vscode" &&
-            !!A.bridge.connected && !!selectedServer && !!selectedServer.alive &&
-            !(selectedServer.tools > 0);
-          if (selectedTargetId !== "roblox" &&
-              (!bridgeOk || (selectedTargetId === "vscode" && !workspaceReady))) {
-            toneClass = "warn"; warn = true;
-            msg = !A.bridge.connected
-              ? `Run <b>start.bat</b>`
-              : selectedTargetId === "vscode" && (bridgeOk || vscodeWorkspaceMissing)
-                ? workspaceProbePending
-                  ? `Checking <b>VS Code workspace</b>…`
-                  : `Open a <b>folder in VS Code</b>`
-                : `<b>${targetNameHtml()} unavailable</b>`;
-            label = `▶︎ Start`; kind = "start"; disabled = true;
-          } else if (bridgeOk && (selectedTargetId !== "vscode" || workspaceReady)) {
-            toneClass = "standby";
-            msg = `Ready.`;
-            label = `▶︎ Start`; kind = "start";
-          } else if (addonOk) {
-            // Roblox is down but another MCP server is live: allow a DEGRADED start
-            // (yellow). The agent runs on the other server(s); Roblox tools stay
-            // unavailable until Studio is back. Button enabled, but visibly warned.
-            toneClass = "warn"; warn = true;
-            msg = !A.bridge.connected
-              ? `Run <b>start.bat</b>`
-              : studioProcUp
-                ? `<b>Studio not connected</b>`
-                : `<b>Studio offline</b>`;
-            label = "▶︎ Start (offline)"; kind = "start-degraded";
-          } else {
-            toneClass = "warn"; warn = true;
-            msg = !A.bridge.connected
-              ? `Run <b>start.bat</b>`
-              : placeDown
-                ? `Open a <b>place</b> in Studio`
-                : (appDown || studioDown) && studioProcUp
-                  ? `Studio not connected`
-                  : appDown
-                    ? `Open <b>Studio</b>`
-                    : studioDown
-                      ? `Open <b>Studio</b>`
-                      : `Open <b>Studio</b>`;
-            label = `▶︎ Start`; kind = "start";
-          }
-          if (selectedTargetId === "roblox") disabled = !bridgeOk && !addonOk;
+          toneClass = "standby";
+          msg = `Ready.`;
+          label = `▶︎ Start`; kind = "start";
         }
       } else {
         toneClass = "noagent";
@@ -4312,130 +4228,58 @@
       A.bridge = s;
       if (!bar) return;
       const servers = s.servers || [];
-      if (selectedTargetId !== "roblox") {
-        const selected = servers.find((item) => item.id === selectedTargetId);
-        const serverConnected = !!s.connected && !!selected && !!selected.alive;
-        const ready = serverConnected &&
-          ((selected.tools || 0) > 0 || activeTools().length > 0);
-        bridgeOk = ready;
-        studioDown = false;
-        placeDown = false;
-        appDown = false;
-        studioProcUp = false;
-        addonOk = false;
-        setTarget(selectedTargetId);
-        if (wasConnected && !s.connected) bridgeAlert(true);
-        if (s.connected) bridgeAlert(false);
-        wasConnected = s.connected;
-        if (s.connected && !setupSeen) {
-          setupSeen = true;
-          try { chrome.storage.local.set({ zsSetupSeen: true }); } catch {}
-        }
-        // Workspace probe throttle. A 5 s floor was too tight: renderBar() is
-        // re-entrant (status timer + DOM mutations + this block's own finally()),
-        // so the probe could fire twice in a row and reach ~24 list_dir/min -
-        // measured 29,280 probe calls in one day, which starved real tool calls
-        // and made the bridge look unreachable. The success floor is 120 s: a live
-        // probe log showed 788 list_dir results (592 of them this exact probe) in
-        // six hours, i.e. one probe every 30 s, all of them saying the same thing.
-        // Backoff grows after a failure and success resets it to the floor.
-        const probeFloor = workspaceReady === false && workspaceProbeFails > 0
-          ? Math.min(5000 * Math.pow(2, Math.min(workspaceProbeFails, 5)), 300000)
-          : 120000;
-        if (selectedTargetId === "vscode" && serverConnected && !workspaceProbePending &&
-            Date.now() - workspaceProbeAt >= probeFloor) {
-          workspaceProbeAt = Date.now();
-          workspaceProbePending = true;
-          ensureTools(false).then(() => {
-            const workspaceTool = activeTools().find((tool) => bareToolName(tool.name) === "list_dir");
-            bridgeOk = serverConnected &&
-              ((selected.tools || 0) > 0 || activeTools().length > 0);
-            if (!workspaceTool) {
-              workspaceReady = false;
-              workspaceProbeFails += 1;
-              return;
-            }
-            return bg({
-              type: "call_tool",
-              name: workspaceTool.name,
-              arguments: { path: "." },
-              timeout: 5000,
-            }).then((result) => {
-              workspaceReady = !!(result && result.ok);
-              workspaceProbeFails = workspaceReady ? 0 : workspaceProbeFails + 1;
-            });
-          }).catch((error) => {
+      const selected = servers.find((item) => item.id === "vscode");
+      const serverConnected = !!s.connected && !!selected && !!selected.alive;
+      const ready = serverConnected &&
+        ((selected.tools || 0) > 0 || activeTools().length > 0);
+      bridgeOk = ready;
+      setTarget("vscode");
+      // Workspace probe throttle. A 5 s floor was too tight: renderBar() is
+      // re-entrant (status timer + DOM mutations + this block's own finally()),
+      // so the probe could fire twice in a row and reach ~24 list_dir/min -
+      // measured 29,280 probe calls in one day, which starved real tool calls
+      // and made the bridge look unreachable. The success floor is 120 s: a live
+      // probe log showed 788 list_dir results (592 of them this exact probe) in
+      // six hours, i.e. one probe every 30 s, all of them saying the same thing.
+      // Backoff grows after a failure and success resets it to the floor.
+      const probeFloor = workspaceReady === false && workspaceProbeFails > 0
+        ? Math.min(5000 * Math.pow(2, Math.min(workspaceProbeFails, 5)), 300000)
+        : 120000;
+      if (serverConnected && !workspaceProbePending &&
+          Date.now() - workspaceProbeAt >= probeFloor) {
+        workspaceProbeAt = Date.now();
+        workspaceProbePending = true;
+        ensureTools(false).then(() => {
+          const workspaceTool = activeTools().find((tool) => bareToolName(tool.name) === "list_dir");
+          bridgeOk = serverConnected &&
+            ((selected.tools || 0) > 0 || activeTools().length > 0);
+          if (!workspaceTool) {
             workspaceReady = false;
             workspaceProbeFails += 1;
-            console.warn("[snapgentV3] Could not verify VS Code workspace:", error);
-          }).finally(() => {
-            workspaceProbePending = false;
-            // Do NOT call renderBar() here: this block runs *inside* renderBar(),
-            // so it would recurse and re-arm the probe immediately - one of the
-            // causes of the list_dir probe storm.
+            return;
+          }
+          return bg({
+            type: "call_tool",
+            name: workspaceTool.name,
+            arguments: { path: "." },
+            timeout: 5000,
+          }).then((result) => {
+            workspaceReady = !!(result && result.ok);
+            workspaceProbeFails = workspaceReady ? 0 : workspaceProbeFails + 1;
           });
-        } else if (selectedTargetId === "vscode" && !serverConnected) {
+        }).catch((error) => {
           workspaceReady = false;
-        }
-        renderBar();
-        refreshSetup(s.connected);
-        return;
+          workspaceProbeFails += 1;
+          console.warn("[snapgentV3] Could not verify VS Code workspace:", error);
+        }).finally(() => {
+          workspaceProbePending = false;
+          // Do NOT call renderBar() here: this block runs *inside* renderBar(),
+          // so it would recurse and re-arm the probe immediately - one of the
+          // causes of the list_dir probe storm.
+        });
+      } else if (!serverConnected) {
+        workspaceReady = false;
       }
-      // snapgentV3 status tracks ONLY the primary Roblox MCP server. Every other
-      // server is an addon and must NEVER make the status/gate look connected while
-      // Roblox itself is down. Old bridges don't send per-server health, so fall
-      // back to the aggregate signals they do send (mcpAlive / total tools).
-      const roblox = servers.find((x) => x.id === "roblox");
-      const mcpUp = roblox ? !!roblox.alive : (!!s.mcpAlive || servers.some((x) => x.alive));
-      // Roblox-only count drives the connectivity gate; an addon must never make
-      // the Roblox target appear usable while Roblox itself is down...
-      const robloxTools = roblox ? (roblox.tools || 0) : (s.tools || 0);
-      const mcpOk = s.connected && (mcpUp || robloxTools > 0);
-      // ...but the DISPLAYED count is the aggregate across every server (Roblox +
-      // addons like Blender), so it stays consistent with the bar and doesn't
-      // under-report when addon servers are loaded.
-      const totalTools = servers.reduce((n, x) => n + (x.tools || 0), 0) || s.tools || robloxTools;
-      // studio === false means the MCP server answered but the Studio is not USABLE
-      // (no place loaded). studioApp tells the two sub-cases apart:
-      //   studioApp === false → no Studio connected at all (app closed OR its MCP
-      //                         server option is disabled - indistinguishable).
-      //   studioApp === true  → Studio open but no place loaded (home screen / place
-      //                         closed mid-session). THIS is the case that used to
-      //                         wrongly read "Connected".
-      // null/undefined = unknown (old bridge / probe busy) → don't degrade.
-      const studioOff = mcpOk && s.studio === false;
-      const noApp = studioOff && s.studioApp === false;
-      const noPlace = studioOff && s.studioApp === true;
-      const ok = mcpOk && !studioOff;
-      // Studio PROCESS running on the machine (bridge-side tasklist check).
-      // Splits noApp into its two truly different situations: Studio not
-      // launched at all vs Studio OPEN but its MCP plugin never registered
-      // with the bridge. The plugin only attempts to register ONCE (at Studio
-      // boot or on a panel/toggle interaction) and never retries by itself,
-      // so for the second case "open Roblox Studio" is dead-end advice - the
-      // action that actually works (validated live 3x, 2026-07-11) is opening
-      // Assistant Settings > MCP Servers inside the already-open Studio.
-      const procUp = s.studioProc === true;
-      let txt;
-      if (!s.connected) txt = "Bridge offline, run start.bat";
-      else if (!mcpOk) txt = "Bridge OK, open Roblox Studio";
-      else if (noPlace) txt = "Roblox Studio is open but no place is loaded - open a place";
-      else if (noApp) txt = procUp
-        ? "Studio is open but not connected - in Studio, open Assistant Settings > MCP Servers (or toggle its MCP server off/on)"
-        : "Roblox Studio not connected - open it and enable its MCP server";
-      else if (studioOff) txt = "Studio not connected";
-      else txt = `Connected · ${totalTools} tools ready`;
-      stateEl.title = txt;
-      bridgeOk = ok;
-      studioDown = studioOff;
-      placeDown = noPlace;
-      appDown = noApp;
-      studioProcUp = procUp;
-      // A non-Roblox MCP (Blender, Sketchfab, ...) that is actually alive. When
-      // Roblox itself is down but such a server is present, the session can still
-      // start in a DEGRADED mode - the agent just can't touch Roblox until Studio
-      // is back. Gated on s.connected so a dropped bridge never reads as usable.
-      addonOk = !!s.connected && servers.some((x) => x.id !== "roblox" && x.alive && (x.tools || 0) > 0);
       // Bridge-drop alert: a clear, persistent red banner the moment a
       // previously-connected bridge goes offline. Clears on reconnect.
       if (wasConnected && !s.connected) bridgeAlert(true);

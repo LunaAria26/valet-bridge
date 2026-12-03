@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:11 — Luna — F-REDESIGN F2.4c VS Code status paths (PASS)
+
+- Removed the unreachable Roblox-specific active/fresh-chat status branches and simplified `setStatus` to use the VS Code server only. Removed the now-unused Studio/place/addon status flags; workspace readiness checks and bridge alerts remain.
+- Kept Studio telemetry transport because a separate guarded Roblox health path in `core/main.js` still reads `s.studio`; remove that only after its remaining consumer is cleaned up.
+- Validation: `node --check gemini-extension/core/main.js` PASS; `node tests/test_gemini_parse.js` exits 0 with expected no-fixture SKIP; `git diff --check` PASS; search confirms removed status flags and status branches have no remaining references.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue independent F2 cleanup groups. The F2.3 legacy prompt cleanup remains blocked after repeated patch-context failures.
+
 ## 2026-12-04 02:10 — Luna — F-REDESIGN F2.3a VS Code tool categories (PASS)
 
 - Replaced the Roblox-specific tool-category lookup with the F1 mapping for all 28 VS Code tools (`read`, `search`, `edit`, `run`, `git`); protocol `list_commands` remains `read`, and unknown tools remain `tool`.
