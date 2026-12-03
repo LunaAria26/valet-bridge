@@ -3,12 +3,6 @@
   "name": "Gemini Connector",
   "version": "0.1.0",
   "description": "Turn Google Gemini into a VS Code agent through a local MCP bridge.",
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "gemini-connector@local",
-      "strict_min_version": "128.0"
-    }
-  },
   "permissions": ["storage"],
   "host_permissions": [
     "https://gemini.google.com/*",
@@ -19,8 +13,7 @@
     "extension_pages": "script-src 'self'; connect-src 'self' ws://127.0.0.1:18613 http://127.0.0.1:18613 ws://localhost:18613 http://localhost:18613;"
   },
   "background": {
-    "service_worker": "background.js",
-    "scripts": ["core/guard.js", "background.js"]
+    "service_worker": "background.js"
   },
   "icons": {
     "16": "icon.png",
