@@ -1,0 +1,29 @@
+# Runtime / local machine
+logs/
+config.json
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / build
+node_modules/
+dist/
+build/
+*.spec
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Binaries (kept on disk, not versioned)
+*.exe
+
+# Temporary agent artifacts
+tmp/
+scratch/
