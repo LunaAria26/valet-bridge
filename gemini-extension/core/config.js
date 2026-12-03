@@ -303,77 +303,6 @@ IMPORTANT: Your very first action is to write \`list_commands\` with no params (
     return `${SYS_MARKER}\n${prompt}${siteRules}${extra}`;
   }
 
-  // ── Curated, TESTED usage notes per command ─────────────────────────────────
-  // The MCP's own schema descriptions are thin, and the model makes the same
-  // mistakes repeatedly. These notes were validated by actually running each
-  // command against a live Roblox Studio (2026-06). Keyed by BARE command name;
-  // appended to that command in the list_commands output. Keep each note tight
-  // and concrete - it costs context on every reminder.
-  const TOOL_NOTES = {
-    execute_luau:
-      "Use `return` to produce output - `print()` is NOT captured (a script with only print() returns nil). " +
-      "Only the FIRST returned value is shown: `return a, b` shows just `a`; to return several values return ONE table, " +
-      "e.g. `return {ok=true, n=3}` (tables come back as JSON). " +
-      "Runs synchronously with a ~20s budget: a brief `task.wait(1)` is fine, but anything that can block or never resolve will TIME OUT. " +
-      "ALWAYS pass a timeout to WaitForChild - write `obj:WaitForChild(\"X\", 5)`, NEVER `obj:WaitForChild(\"X\")`: without the timeout it blocks until the budget kills the whole call. " +
-      "Same for `:Wait()` on events, infinite loops, HttpService/DataStore - set those up inside a real Script/LocalScript instance instead, never directly in execute_luau. " +
-      "Property types must match exactly (e.g. Position needs Vector3.new(...), not a string). " +
-      "On error you get a long internal stack prefix - the REAL message is the LAST segment after the final ':' " +
-      "(e.g. '... : Vector3 expected, got string', or 'Failed to parse command code' for a syntax error). " +
-      "Create objects with Instance.new and set .Parent; reach services via game:GetService(\"Name\").",
-    multi_edit:
-      "old_string must match the script's current text EXACTLY, byte-for-byte, including tabs and spaces - otherwise you get " +
-      "'old_string ... not found in current content'. ALWAYS script_read the file FIRST and copy the exact text. " +
-      "It replaces the FIRST match and does NOT warn on multiple matches, so a short old_string can silently edit the WRONG " +
-      "line and break the code - include enough surrounding context (whole lines) to be unique, or set replace_all:true for renames. " +
-      "old_string and new_string must differ ('identical old_string and new_string' otherwise). " +
-      "WATCH FOR BAD UNICODE in old_string: do NOT retype code that contains quotes or dashes - this chat can silently turn " +
-      "straight quotes \" into curly ones and -- into a long unicode dash, which then do NOT byte-match the script and the edit fails. " +
-      "Paste old_string verbatim from script_read. (new_string may contain unicode safely - it is written as-is.) " +
-      "Edits apply in order, each on the result of the previous, and are atomic (all succeed or none). " +
-      "To CREATE a script: set className (Script/LocalScript/ModuleScript) and make the first edit old_string:\"\" with the full initial source. " +
-      "datamodel_type must be \"Edit\".",
-    inspect_instance:
-      "Path is dot-notation and case-insensitive, e.g. 'Workspace.Model.Part'. Returns all readable properties, attributes, " +
-      "and a children summary (not the children's properties - inspect them separately). If several instances share the path, " +
-      "up to 20 matches are returned. Use this to read exact property names/values before editing them with execute_luau.",
-    script_read:
-      "Reads the WHOLE script by default with line numbers (LINE→CONTENT). Use it before multi_edit so your old_string " +
-      "matches exactly. target_file is a full dot-path; it never creates a script (use search/grep first to find the path).",
-    user_keyboard_input:
-      "Simulates a real player typing during PLAY. REQUIRES \"datamodel_type\":\"Client\" AND the game RUNNING - the Client " +
-      "datamodel only exists in play mode, so first call start_stop_play {\"is_start\": true}; in Edit mode this fails. " +
-      "(snapgentV3 auto-fills datamodel_type:\"Client\" if you omit it, but the game must still be running.) " +
-      "\"actions\" is an ORDERED array of OBJECTS - each step MUST be {\"action\": ...}, NOT a bare string (a missing/misnamed action " +
-      "gives 'Unknown ... action: nil'). action is one of: keyDown | keyUp | keyPress (down+up) | textInput | wait. " +
-      "key_code uses Roblox KeyCode NAMES, not raw characters: Enter=\"Return\", digits=\"Zero\"..\"Nine\", letters=single uppercase " +
-      "\"A\"..\"Z\", plus \"Space\", \"Backspace\", \"Tab\", arrows \"Up\"/\"Down\"/\"Left\"/\"Right\", modifiers \"LeftShift\"/\"LeftControl\"/\"LeftAlt\" " +
-      "- REQUIRED on keyDown/keyUp/keyPress ('key_code is required' otherwise). To type a whole string use ONE textInput step with " +
-      "\"text_inputs\":\"hello\" instead of many keyPress. A \"wait\" step MUST carry \"wait_time_ms\" (0-10000) ('wait_time_ms is required " +
-      "for wait action' otherwise). Optional \"instance_path\" routes input to a focused GUI element and must start with game, LocalPlayer " +
-      "or Workspace (e.g. \"LocalPlayer.PlayerGui.Menu.NameBox\"); omit it to send to whatever currently has focus. " +
-      "Example: {\"datamodel_type\":\"Client\",\"actions\":[{\"action\":\"textInput\",\"text_inputs\":\"hi\"},{\"action\":\"keyPress\",\"key_code\":\"Return\"}]}.",
-    generate_mesh:
-      "Unlike generate_procedural_model, this call YIELDS: it blocks until the AI mesh generation finishes and only then " +
-      "returns the result (the finished mesh) - there is no separate poll/wait step needed, just wait for the response.",
-    generate_procedural_model:
-      "Unlike generate_mesh, this call does NOT yield: it returns immediately with a generationId while the model builds " +
-      "in the background and auto-inserts into the workspace once done - do NOT run other commands assuming the model already " +
-      "exists yet. Do NOT call wait_job_finished as a reflex right after this - but DO call it (pass the generationId) whenever " +
-      "you actually need the finished result before continuing: either the user explicitly asked to wait, or your next step " +
-      "depends on the model being done (e.g. editing/coloring it, checking its geometry).",
-    user_mouse_input:
-      "Simulates real player mouse actions during PLAY. Same requirement as user_keyboard_input: \"datamodel_type\":\"Client\" (auto-filled " +
-      "if omitted) AND the game RUNNING (start_stop_play {\"is_start\": true} first; fails in Edit mode). " +
-      "\"actions\" is an ORDERED array of OBJECTS - each step MUST be {\"action\": ...}, NOT a bare string (a missing/misnamed action gives " +
-      "'Unknown mouse action: nil'). action is one of: moveTo | mouseButtonDown | mouseButtonUp | mouseButtonClick | scrollUp | scrollDown | wait. " +
-      "You MUST establish a position BEFORE any click/scroll: the FIRST step needs \"x\"/\"y\" (screen pixels) OR \"instance_path\" " +
-      "(starts with game/LocalPlayer/Workspace; if set, x/y are ignored) - else 'Either x and y, instance_path, or a prior action ... is " +
-      "required'. Later steps may omit x/y and reuse the last position (click then scroll at the same spot). " +
-      "mouseButtonDown/Up/Click need \"mouse_button\":\"left\" or \"right\". A \"wait\" step needs \"wait_time_ms\" (0-10000). " +
-      "Example: {\"datamodel_type\":\"Client\",\"actions\":[{\"action\":\"mouseButtonClick\",\"mouse_button\":\"left\",\"instance_path\":\"LocalPlayer.PlayerGui.Menu.PlayBtn\"}]}.",
-  };
-
   // A short, clearly-labelled reminder of the available commands, injected under
   // a tool result every so often so the model does not drift from the exact
   // command names over a long session. It is explicitly framed as an automatic
@@ -401,6 +330,5 @@ IMPORTANT: Your very first action is to write \`list_commands\` with no params (
     buildSystemPrompt,
     compactTools,
     toolsReminder,
-    TOOL_NOTES,
   };
 })();

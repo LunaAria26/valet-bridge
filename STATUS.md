@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:19 — Luna — F-REDESIGN F2.3c TOOL_NOTES removal (PASS)
+
+- Removed the Roblox-only `TOOL_NOTES` registry and its list_commands annotation lookup. Prior D2 audit confirmed none of its keys overlap the 28 VS Code commands; the active VS Code prompt and command schema output remain unchanged.
+- Validation: `node --check` for `core/config.js` and `core/main.js` PASS; parser test exits 0 with expected no-fixture SKIP; `git diff --check` PASS; search confirms no `TOOL_NOTES` references remain in `gemini-extension/`.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue safe F2 cleanup. The blocked large legacy prompt substep and twice-failed coordination-row update remain documented; do not retry either here.
+
 ## 2026-12-04 02:18 — Luna — F-REDESIGN F2.3b unused feedback cleanup (PASS)
 
 - Removed the unused `studioOffline` feedback and `memoryNudge` helper/export after confirming no callers remain. The active generic VS Code prompt and tool-category mapping are untouched.
