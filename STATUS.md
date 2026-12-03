@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:17 — Luna — F-REDESIGN F2.4h generic blocked-tool feedback (PASS)
+
+- Replaced Roblox-specific suggestions in blocked-tool errors with generic text-oriented/available-command guidance and removed the unsupported `execute_luau` chip-body special case. Provider-specific image handling remains unchanged.
+- Validation: `node --check gemini-extension/core/main.js` PASS; parser test exits 0 with expected no-fixture SKIP; `git diff --check` PASS; targeted search confirms the removed user-facing Roblox command suggestions are gone.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue safe F2 cleanup. The coordination row is intentionally not being retried after the prior twice-failed context update; F2.3 prompt cleanup remains blocked.
+
 ## 2026-12-04 02:16 — Luna — F-REDESIGN F2.4g unsupported Luau tool handling (PASS)
 
 - Removed Roblox-only `datamodel_type` defaults, player-input defaults, the 20-second `execute_luau` timeout, Luau-specific error rewriting, and code-specific chip argument summaries. The generic tool timeout and error handling remain; the VS Code tool set does not include those commands.

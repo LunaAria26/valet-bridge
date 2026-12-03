@@ -1016,8 +1016,8 @@
   };
 
   // ── Learned image tools (reload-proof "screen" chip) ──────────────────────
-  // The known Roblox vision tool (screen_capture) is themed "screen" by name via
-  // ZS.toolCategory. A custom MCP tool's NAME reveals nothing, so we learn which
+  // A known screenshot tool is themed "screen" by name via ZS.toolCategory.
+  // A custom MCP tool's NAME reveals nothing, so we learn which
   // ones return images and persist that across reloads: with it, a revisited or
   // reloaded conversation still shows the image-capture chip (not the generic
   // wrench), and the NEXT call of a known image tool is optimistic from the start.
@@ -1167,9 +1167,9 @@
     const bareName = bareToolName(name);
     if (isBlockedTool(name)) {
       if (VISION_TOOLS.has(bareName)) {
-        return `ERROR: '${bareName}' is unavailable here - this assistant cannot see images. Do NOT call it again. Inspect the place programmatically instead (e.g. inspect_instance, get_studio_state, search_game_tree, script_read).`;
+        return `ERROR: '${bareName}' is unavailable here - this assistant cannot inspect images. Do NOT call it again. Use an available text-based command to inspect the relevant data instead.`;
       }
-      return `ERROR: the '${bareName}' command timed out and is unavailable in this environment. Do NOT call it again - complete the task yourself using the other commands (execute_luau, multi_edit, etc.).`;
+      return `ERROR: the '${bareName}' command is unavailable in this environment. Do NOT call it again - use another available command or ask the user.`;
     }
     // Virtual command: list the selected MCP server's real health from the bridge.
     if (name === "list_mcp_servers") {
@@ -1495,7 +1495,6 @@
   // Full args / code, shown in a tool chip's expandable body.
   function callBody(call) {
     const a = call.arguments || {};
-    if (call.tool === "execute_luau") return (a.code || "").trim();
     try { return JSON.stringify(a, null, 2); } catch { return String(a); }
   }
 
