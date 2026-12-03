@@ -173,7 +173,9 @@
     try { chrome.storage.local.set({ [REMOTE_COMMANDS_KEY]: value }); } catch {}
     return value;
   }
-  let selectedTargetId = "none";
+  // Single-target build: default to VS Code so a fresh install can Start
+  // immediately. The user can still pick "None" in the dropdown to disable it.
+  let selectedTargetId = "vscode";
   try {
     chrome.storage.local.get(TARGET_STORAGE_KEY, (result) => {
       const saved = result && result[TARGET_STORAGE_KEY];
@@ -1044,7 +1046,7 @@
 
   function activeTools() {
     if (selectedTargetId === "none" || !isMcpEnabled(selectedTargetId)) return [];
-    return A.toolList.filter((tool) => (tool.server || "roblox") === selectedTargetId);
+    return A.toolList.filter((tool) => (tool.server || "vscode") === selectedTargetId);
   }
 
   function refreshActiveToolNames() {
@@ -1233,7 +1235,7 @@
       // Tools from a bridge that doesn't tag "server" yet (old version) have no
       // .server field at all - treat those as the primary server rather than
       // hiding everything.
-      const scoped = A.toolList.filter((t) => (t.server || "roblox") === requested);
+      const scoped = A.toolList.filter((t) => (t.server || "vscode") === requested);
       if (!A.toolList.length) return `Output of '${name}':\nNo commands available - the bridge or selected MCP server may be offline.`;
       if (!scoped.length) {
         return `Output of '${name}':\nERROR: the selected server "${requested}" has no commands available (it may be offline). Do NOT try other servers; tell the user to check the target in the snapgentV3 selector.`;
@@ -3539,7 +3541,6 @@
             <select id="zs-target" aria-label="MCP target" hidden tabindex="-1">
               <option value="none">None</option>
               <option value="vscode">VS Code</option>
-              <option value="roblox">Roblox Studio</option>
             </select>
             <button id="zs-target-btn" type="button" aria-haspopup="listbox" aria-label="Choose MCP target"><span id="zs-target-name"></span></button>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
@@ -3547,7 +3548,7 @@
           <button id="zs-switch" aria-label="Switch AI and options" title="Switch AI and options"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
           <button id="zs-bar-hide" type="button" aria-label="Hide status card" title="Hide status card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
         </div>
-        <button id="zs-dot" type="button" hidden aria-label="Show Snapgent status" title="Show Snapgent status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></button>
+        <button id="zs-dot" type="button" hidden aria-label="Show Gemini Connector status" title="Show Gemini Connector status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></button>
         <div id="zs-menu" hidden></div>
         <div id="zs-target-menu" hidden></div>
         ${P.unstableWarning ? `<button id="zs-unstable" aria-label="Provider may be unstable" hidden>⚠ unstable</button>` : ""}
@@ -3770,10 +3771,8 @@
       const options = [
         { id: "none", name: "None" },
         { id: "vscode", name: "VS Code" },
-        { id: "roblox", name: "Roblox Studio" },
-        { id: "effectcraft", name: "EffectCraft" },
         ...mergedMcpServers()
-          .filter((server) => !["vscode", "roblox", "effectcraft"].includes(server.id))
+          .filter((server) => server.id !== "vscode")
           .map((server) => ({ id: server.id, name: getTargetName(server.id) })),
       ].filter((option) => option.id === "none" || isMcpEnabled(option.id));
       if (!options.some((option) => option.id === id)) {
@@ -3844,8 +3843,6 @@
     function allMcpOptions() {
       const base = [
         { id: "vscode", name: "VS Code" },
-        { id: "roblox", name: "Roblox Studio" },
-        { id: "effectcraft", name: "EffectCraft" },
       ];
       const extra = mergedMcpServers()
         .filter((s) => !base.some((b) => b.id === s.id))

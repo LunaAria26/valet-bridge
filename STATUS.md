@@ -5,6 +5,28 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-03 23:24 — OpenCode — Bridge smoke test (PASS) + target cleanup
+
+- **Bridge verified live** on our dedicated ports with `ZS_BRIDGE_PORT=18613`:
+  `server listening on 127.0.0.1:18613`, progress channel on `18614`,
+  `[vscode] MCP server up (28 tools advertised)`, `ready 28 tools available`.
+  `/status` returned `{"version":"3.9.14", ...}`. Instance stopped afterwards.
+- Confirmed snapgent's own bridge stays on **17613** (untouched).
+- Note: the copied `bridge.exe` defaults to 17613 when no env is set; `start.bat`
+  exports `ZS_BRIDGE_PORT=18613` / `ZS_BRIDGE_STREAM_PORT=18614`, so normal use is
+  correct. Rebooting the exe from source is a later polish item (F3) if we want
+  the compiled default and "Gemini Connector" log branding.
+- Target UI reduced to **VS Code only**: removed the Roblox/EffectCraft entries
+  from the dropdown and the MCP settings list; `selectedTargetId` now defaults to
+  `"vscode"` on a fresh install; tool-server fallback switched from `"roblox"` to
+  `"vscode"`. Roblox-only code remains as dead legacy branches, not user-facing.
+- Rebranded the unstable-pill comment and `#zs-dot` tooltip to Gemini Connector.
+
+**Next:** user reloads the unpacked extension, runs `start.bat`, opens a fresh
+Gemini chat, and runs the `docs/TESTING.md` §2 diagnostic + click test.
+
+---
+
 ## 2026-12-03 — OpenCode — Bootstrap + bar fix (CODE DONE, LIVE TEST PENDING)
 
 - Created Gemini Connector skeleton in this workspace from snapgentV3.
