@@ -31,7 +31,7 @@ Newest entry on top. Format:
 ## 2026-12-04 01:41 — Luna — F-REDESIGN F2.4a comment cleanup (PASS)
 
 - Updated the `main.js` bridge description to VS Code and corrected the image-tool comment to match the new generic category lookup. No runtime logic changed.
-- Reordered the existing F1/F2 log entries so the previously misplaced F0 entry and adjacent phases are in descending order.
+- Reordered the F1/F2 entries into descending timestamp order; the earlier F0 entry remains below them as expected.
 - Validation: `node --check gemini-extension/core/main.js` and `core/config.js` PASS; parser test exits 0 with expected no-fixture SKIP; stale-comment search PASS.
 - F2.3 legacy prompt/feedback/notes cleanup remains blocked after two patch-context failures; no source changes from those failed attempts.
 - LIVE TEST PENDING: extension send/read behavior still needs browser validation after F2.
