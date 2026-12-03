@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:13 — Luna — F-REDESIGN F2.4e degraded-start cleanup (PASS)
+
+- Removed the now-unreachable degraded-start action branch/style and unused Roblox SVG icon. Generalized the stale bar-label comment.
+- Validation: `node --check gemini-extension/core/main.js` PASS; parser test exits 0 with expected no-fixture SKIP; overlay CSS brace counts match; search confirms no `start-degraded`, unused Roblox icon, or "Start Roblox agent" references.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue independent F2 cleanup groups. The F2.3 legacy prompt cleanup remains blocked after repeated patch-context failures.
+
 ## 2026-12-04 02:12 — Luna — F-REDESIGN F2.2b / F2.4d (PASS)
 
 - Removed the remaining Roblox-only health guard from the VS Code command-list path. With the last `s.studio` consumer gone, removed background Studio telemetry state, heartbeat polling, and status payload fields; bridge ping/reconnect and per-server status payloads remain unchanged.

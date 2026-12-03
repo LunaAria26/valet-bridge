@@ -247,13 +247,6 @@ html.zs-light #zs-bar-hide:hover { background: rgba(0, 0, 0, 0.07); }
   box-shadow: 0 2px 12px rgba(99, 102, 241, 0.45);
 }
 #zs-action[data-kind="start"]:hover { filter: brightness(1.08); }
-/* Degraded start: Roblox is down but another MCP server is live. Amber to signal
-   "startable, but not the full setup" - distinct from the blue full-ready start. */
-#zs-action[data-kind="start-degraded"] {
-  background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff; border-color: transparent;
-  box-shadow: 0 2px 12px rgba(217, 119, 6, 0.45);
-}
-#zs-action[data-kind="start-degraded"]:hover { filter: brightness(1.08); }
 #zs-action:disabled {
   background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.45);
   border-color: rgba(255, 255, 255, 0.10); box-shadow: none; cursor: not-allowed;
@@ -878,7 +871,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* Qwen's model list has an "Expand more models" fly-out submenu (the Qwen3.6
    family etc.) rendered as a SEPARATE body-portalled `.ant-dropdown` at z-index
    1050 - NOT the `.qwen-select-dropdown` above - so the snapgentV3 bar drew on
-   top of it (reported live: the bar's "Start Roblox agent" row covered the
+   top of it (reported live: the bar's start row covered the
    Qwen3.6-Max-Preview description). Scoped with :has() to the dropdown that
    actually holds model rows, so unrelated Ant dropdowns/tooltips are untouched. */
 .ant-dropdown:has([class*="model-item"]) { z-index: 2147483646 !important; }
