@@ -173,19 +173,19 @@
     try { chrome.storage.local.set({ [REMOTE_COMMANDS_KEY]: value }); } catch {}
     return value;
   }
-  // Single-target build: default to VS Code so a fresh install can Start
-  // immediately. The user can still pick "None" in the dropdown to disable it.
+  // This build always targets the VS Code MCP server.
   let selectedTargetId = "vscode";
   try {
     chrome.storage.local.get(TARGET_STORAGE_KEY, (result) => {
       const saved = result && result[TARGET_STORAGE_KEY];
-      if (typeof saved === "string" && saved) {
-        selectedTargetId = saved;
-        refreshActiveToolNames();
-        if (ui.setTarget) {
-          ui.setTarget(saved);
-          bg({ type: "status" }).then((status) => status && ui.setStatus(status));
-        }
+      if (saved !== "vscode") {
+        chrome.storage.local.set({ [TARGET_STORAGE_KEY]: "vscode" });
+      }
+      selectedTargetId = "vscode";
+      refreshActiveToolNames();
+      if (ui.setTarget) {
+        ui.setTarget(selectedTargetId);
+        bg({ type: "status" }).then((status) => status && ui.setStatus(status));
       }
     });
   } catch (error) {
@@ -3535,12 +3535,11 @@
           <span id="zs-state"></span>
           <button id="zs-action"></button>
           <button id="zs-stop" hidden>■ Stop</button>
-          <div class="zs-target-wrap" title="Choose which MCP server receives commands">
+          <div class="zs-target-wrap" title="VS Code MCP server">
             <select id="zs-target" aria-label="MCP target" hidden tabindex="-1">
-              <option value="none">None</option>
               <option value="vscode">VS Code</option>
             </select>
-            <button id="zs-target-btn" type="button" aria-haspopup="listbox" aria-label="Choose MCP target"><span id="zs-target-name"></span></button>
+            <button id="zs-target-btn" type="button" aria-haspopup="listbox" aria-label="VS Code MCP target"><span id="zs-target-name"></span></button>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
           <button id="zs-switch" aria-label="Switch AI and options" title="Switch AI and options"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -3602,10 +3601,8 @@
       if (swName) swName.textContent = P.displayName || P.id;
       setTarget(selectedTargetId);
       targetSelect.addEventListener("change", () => {
-        // Switching is always allowed (even while a session is running).
-        // After the new target is persisted, reload the page so the whole
-        // extension restarts cleanly against the newly selected MCP server.
-        selectedTargetId = targetSelect.value || "none";
+        selectedTargetId = "vscode";
+        targetSelect.value = selectedTargetId;
         const reloadPage = () => { try { location.reload(); } catch {} };
         try {
           chrome.storage.local.set({ [TARGET_STORAGE_KEY]: selectedTargetId }, reloadPage);
@@ -3711,71 +3708,24 @@
     } catch {}
     function getCustomPrompt() { return customPrompt; }
 
-    // ── Custom MCP servers (addons) ─────────────────────────────────────────
-    // Cached names for user-added MCP servers. The bridge remains the source of
-    // truth; this cache keeps addon names available in the target selector.
-    let customMcpServers = [];
-    try {
-      chrome.storage.local.get("zsCustomMcpServers", (r) => {
-        if (r && Array.isArray(r.zsCustomMcpServers)) {
-          customMcpServers = r.zsCustomMcpServers;
-        }
-      });
-    } catch {}
-    function saveCustomMcpServers() {
-      try { chrome.storage.local.set({ zsCustomMcpServers: customMcpServers }); } catch {}
-    }
-    // The bridge (config.json + live health) is the SOURCE OF TRUTH for which
-    // addon servers actually exist. Self-heal the local display-name cache when
-    // a configured server isn't already known.
     function mergedMcpServers() {
-      const live = ((A.bridge && A.bridge.servers) || []).filter((sv) => sv.id !== "roblox");
-      const byId = new Map(customMcpServers.map((s) => [s.id, s]));
-      const merged = live.map((sv) => {
-        const cached = byId.get(sv.id);
-        return {
-          id: sv.id, name: (cached && cached.name) || sv.id, command: cached && cached.command,
-          alive: sv.alive, tools: sv.tools,
-        };
-      });
-      // Self-heal: cache didn't know about a server the bridge actually has.
-      let healed = false;
-      for (const sv of live) {
-        if (!byId.has(sv.id)) { customMcpServers.push({ id: sv.id, name: sv.id }); healed = true; }
-      }
-      if (healed) saveCustomMcpServers();
-      // A server we just added/removed but the bridge hasn't reported back on
-      // yet (mid-restart) - still show it, health unknown, so it doesn't blink
-      // out of the list during the few seconds the bridge is restarting.
-      for (const s of customMcpServers) {
-        if (!merged.some((m) => m.id === s.id)) merged.push({ ...s, alive: undefined, tools: undefined });
-      }
-      return merged;
+      const server = ((A.bridge && A.bridge.servers) || []).find((item) => item.id === "vscode");
+      return server
+        ? [{ id: "vscode", name: "VS Code", alive: server.alive, tools: server.tools }]
+        : [];
     }
 
     function getTargetName(id = selectedTargetId) {
-      if (id === "none") return "None";
-      if (id === "roblox") return "Roblox Studio";
       if (id === "vscode") return "VS Code";
-      if (id === "effectcraft") return "EffectCraft";
-      const server = mergedMcpServers().find((item) => item.id === id);
-      return server ? server.name : id;
+      return "VS Code";
     }
     const targetNameHtml = () =>
       getTargetName().replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
-    function setTarget(id = selectedTargetId) {
+    function setTarget() {
       if (!targetSelect) return;
-      const options = [
-        { id: "none", name: "None" },
-        { id: "vscode", name: "VS Code" },
-        ...mergedMcpServers()
-          .filter((server) => server.id !== "vscode")
-          .map((server) => ({ id: server.id, name: getTargetName(server.id) })),
-      ].filter((option) => option.id === "none" || isMcpEnabled(option.id));
-      if (!options.some((option) => option.id === id)) {
-        options.push({ id, name: getTargetName(id) });
-      }
+      const id = "vscode";
+      const options = [{ id, name: "VS Code" }];
       const optionsKey = options.map((option) => `${option.id}:${option.name}`).join("|");
       if (targetSelect.dataset.optionsKey !== optionsKey) {
           targetSelect.innerHTML = options
@@ -3839,13 +3789,7 @@
     // One popover holding every secondary control. Opens above the bar.
     // ── MCP settings popup (toggle which servers are enabled) ───────────────
     function allMcpOptions() {
-      const base = [
-        { id: "vscode", name: "VS Code" },
-      ];
-      const extra = mergedMcpServers()
-        .filter((s) => !base.some((b) => b.id === s.id))
-        .map((s) => ({ id: s.id, name: getTargetName(s.id) }));
-      return [...base, ...extra];
+      return [{ id: "vscode", name: "VS Code" }];
     }
 
     function openMcpSettings() {
@@ -3855,7 +3799,7 @@
       const servers = mergedMcpServers();
       const rows = allMcpOptions().map((o) => {
         const sv = servers.find((s) => s.id === o.id);
-        const toolCount = (sv && sv.tools) || (o.id === "roblox" && A.bridge && A.bridge.tools) || 0;
+        const toolCount = (sv && sv.tools) || 0;
         const meta = toolCount ? `${toolCount} tools` : "";
         return `<label class="zs-mcp-row"><span class="zs-mcp-row-info"><span class="zs-mcp-row-name">${esc(o.name)}</span><span class="zs-mcp-row-meta">${esc(meta)}</span></span><input type="checkbox" class="zs-mcp-check" data-id="${esc(o.id)}" ${isMcpEnabled(o.id) ? "checked" : ""}><span class="zs-mcp-toggle"></span></label>`;
       }).join("");

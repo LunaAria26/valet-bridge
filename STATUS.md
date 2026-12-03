@@ -9,7 +9,7 @@ Newest entry on top. Format:
 
 - Replaced the Roblox-specific tool-category lookup with the F1 mapping for all 28 VS Code tools (`read`, `search`, `edit`, `run`, `git`); protocol `list_commands` remains `read`, and unknown tools remain `tool`.
 - Validation: `node --check gemini-extension/core/config.js` PASS; inline VM assertions for all 28 tools and both fallbacks PASS; `node tests/test_gemini_parse.js` exits 0 with expected no-fixture SKIP.
-- Blocker: two attempts to remove the large legacy prompt block with `apply_patch` failed to match; no config/main source edits were made by those attempts. Per plan, stopped this substep rather than retrying the same edit.
+- Blocker: repeated attempts to remove the large legacy prompt block with `apply_patch` failed to match; no partial changes were applied by those attempts. Per plan, stopped this substep rather than retrying the same edit.
 - Next: continue independent F2 cleanup groups; revisit the blocked prompt/API cleanup only after its patching blocker is resolved. Live browser validation remains pending.
 - LIVE TEST PENDING: browser DOM/send path remains user-only.
 
@@ -20,6 +20,12 @@ Newest entry on top. Format:
 - Deferred `studio_status` telemetry removal: `core/main.js` still consumes `studio`, `studioApp`, and `studioProc` when a stored Roblox target is selected. Removing those fields now would break that existing path before F2.4 migrates the target UI/state.
 - Validation: `node --check gemini-extension/background.js` PASS; parser test exits 0 with expected no-fixture SKIP; removed-comment search has no matches.
 - Next: finish safe F2.2 cleanup without disconnecting the current status contract; continue only after verifying each dependent call site.
+
+## 2026-12-04 01:48 — Luna — F-REDESIGN F2.4b single VS Code target (PASS)
+
+- Normalized saved target state to `vscode`, limited the target selector and MCP settings options to VS Code, and removed the custom-server display-name cache. The bridge's full `servers` status payload remains intact; the agent loop and tool-routing protocol were not changed.
+- Validation: `node --check` for `core/main.js` and `core/config.js` PASS; parser test exits 0 with expected no-fixture SKIP; search confirms the removed custom-server cache has no remaining references.
+- F2.3 prompt/feedback/notes cleanup remains blocked after repeated patch-context failures. Live browser test remains pending.
 
 ## 2026-12-04 01:45 — Luna — F-REDESIGN F2.1 manifest cleanup (PASS)
 
