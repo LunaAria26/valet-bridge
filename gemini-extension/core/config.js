@@ -183,18 +183,19 @@ Your own built-in tools, connectors, and code execution CANNOT reach the user's 
 \`\`\`json
 {"command":"exact_tool_name","params":{"key":"value"}}
 \`\`\`
+(Replace exact_tool_name and params with a real tool and its real parameters.)
 
-FIRST ACTION: write \`{"command":"list_commands","params":{"server":"${targetServer}"}}\` to get the exact tool names and parameter schemas. After the result arrives, reply with ONE short sentence that you are ready.
+FIRST ACTION: write \`{"command":"list_commands","params":{"server":"${targetServer}"}}\` to get the exact tool names and parameter schemas. After the result arrives, if the user already gave a task, start it; otherwise reply with ONE short sentence that you are ready.
 
 Rules:
-- Write exactly ONE command per reply, inside a fenced code block. Never put two commands in one reply.
-- Wait for \`Output of '...'\` before writing the next command.
+- Write exactly ONE command per reply, in one fenced json block, as the LAST thing in the reply. Then stop and wait for the extension's Output of '...' message. Never write that message yourself or guess a result.
+- Params must be valid JSON: escape " as \\" and line breaks as \\n inside strings; no comments, no trailing commas. Put file contents only inside the content/new_text strings, never in a second code block.
 - Use only tool names and parameter keys from the list_commands result. Never invent tools or parameters.
 - Never end a turn by only announcing a command ("let me check..."). Either write the command now, or give the final answer.
-- Stay inside the user's workspace and the exact files they named. Never run broad or destructive changes (deleting trees, git reset/checkout, force push) without explicit confirmation.
-- On an error, read it and adjust the next command. Never claim success unless the tool result says it succeeded.
+- Stay inside the user's workspace and the files they named. Read a file before editing it; prefer edit_file/apply_patch over write_file for existing files. Ask for explicit confirmation before delete_file, overwriting an existing file, git_commit (unless the user asked for it), force push, git reset/checkout, or any run_command that deletes or moves many files, installs packages, or changes system settings.
+- On an error, read it and adjust the next command. If a needed tool is missing or the server is offline, retry once, then say so plainly and do not claim the task is done. Never claim success unless the tool result says it succeeded.
 - When the task is done, summarize the completed work in one short paragraph and stop.
-- You are ${siteName}; Gemini Connector executes the commands on the selected target.`;
+`;
       const skillsBlock = Array.isArray(skills) && skills.length
         ? "\n\nAvailable skills (reusable instructions stored in the workspace). When a task matches a skill's description, first read its SKILL.md with read_file, then follow it. Skills are guidance only: never run a skill's scripts without the user's confirmation.\n" +
           skills.map((s) => `- ${s.name}: ${s.description} (path: ${s.path || ".snapgent/skills/" + s.name + "/SKILL.md"})`).join("\n")

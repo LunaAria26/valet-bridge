@@ -5,6 +5,22 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 00:55 — Luna — D4 apply D2 prompt suggestions (DONE)
+
+- Applied the requested wording to the generic VS Code prompt only. `node --check` passes; generated prompt is 358 words (+112), its fenced JSON example parses, and parser preserves triple-backticks inside a `write_file` content string. Roblox `TOOL_NOTES` do not currently overlap VS Code tool names; Windows `run_command` invokes `cmd.exe /c` (shell), while POSIX uses direct argv. The handoff's D4 ID is distinct from PLAN.md Phase D4.
+
+## 2026-12-04 00:49 — Luna — D2 prompt review (DONE); C6 blocked
+
+- D2 review: generated VS Code prompt is concise (246 words), has no active Roblox/Luau wording, and its command format matches the parser. Recommend replacing “the exact files they named” with “the user's workspace and requested scope; do not touch unrelated files.” Review task complete; prompt is not ship-as-is until that ambiguity is resolved. C6 cannot start because C1–C3 are still TODO (C1 awaits B3/B4).
+
+## 2026-12-04 00:43 — Luna — C4 fixture-test scaffold (BLOCKED)
+
+- Added `tests/test_gemini_parse.js`; `node --check` passes and the test reports SKIP because B4 has not saved a Gemini DOM fixture. DOM assertions remain pending that fixture.
+
+## 2026-12-04 00:36 — Luna — C5 read-path + D3 prompt/parser audit (DONE)
+
+- C5: strongest evidence is failed send/no Gemini turn; send retry exhaustion still reaches `waitForResponse`. D3: actual VS Code bootstrap JSON matches the parser (inline Node check PASS). C4 remains blocked on B4 and the absent DOM fixture.
+
 ## 2026-12-04 00:15 — OpenCode — Send-path fix: DOM drift in Gemini's composer controls
 
 Live diag sequence (user, one Start click) proved the prompt was never sent:

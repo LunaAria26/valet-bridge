@@ -478,7 +478,11 @@ const ZSProvider = (() => {
       // calls with 3 different files, and the model's replies stayed generic
       // - it never got one coherent image). So: only retype if the text isn't
       // already there, and only attach if nothing is pending yet.
-      if (editorText() !== text) await setEditorText(ed, text);
+      // Quill's textContent flattens/strips newlines across <p> and <br> nodes,
+      // so raw `editorText() !== text` always mismatches on multi-line prompts
+      // and retypes the entire text on every retry.
+      const normText = (s) => String(s || "").replace(/\s+/g, " ").trim();
+      if (normText(editorText()) !== normText(text)) await setEditorText(ed, text);
       // Second chance before giving up: the editor is still empty, so the
       // execCommand insert was refused. Let the composer's paste handler try.
       if (text && !editorText().trim()) {
@@ -493,7 +497,14 @@ const ZSProvider = (() => {
       // false makes the core retry and ultimately show "Message could not be
       // sent" instead of hanging silently.
       diag("send.inserted", { len: editorText().length, want: text.length });
-      if (text && !editorText().trim()) return false;
+      if (text && !editorText().trim()) {
+        // Name the reason in the log: an editor that is not RENDERED refuses
+        // focus, and execCommand then no-ops. A CSS rule that hides the composer
+        // (see overlay.css html.zs-cover-on) is the classic cause.
+        const e2 = getEditor();
+        diag("send.insertFailed", { visibility: e2 ? getComputedStyle(e2).visibility : "no-editor" });
+        return false;
+      }
       const hasPendingAttachment = () => {
         const box = document.querySelector(S.inputArea);
         return !!(box && box.querySelector("[class*='preview'], [class*='thumbnail']"));
@@ -516,7 +527,7 @@ const ZSProvider = (() => {
       // an empty editor and therefore no send button - the "Start did nothing,
       // the system prompt was never sent" report. Retyping now that the stop is
       // cleared is safe: the editor is either empty or holds our own text.
-      if (!sendButton() && editorText() !== text) {
+      if (!sendButton() && normText(editorText()) !== normText(text)) {
         diag("send.retype", {});
         await setEditorText(ed, text);
         await waitFor(() => !!sendButton(), 2000);

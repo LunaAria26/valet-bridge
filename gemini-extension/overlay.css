@@ -711,9 +711,27 @@ html.zs-light .zs-mcp-check:checked + .zs-mcp-toggle { background: #ca8a04; }
    same band. Hide the site's placeholder for as long as the cover is intended
    to be on; it comes back the moment inputCover(false) runs when the loop ends.
    Keyed on <html> (not the placeholder node) so an editor rebuild cannot bring
-   it back mid-run. */
-html.zs-cover-on [data-placeholder],
+   it back mid-run.
+
+   EXCEPTION - the editor element itself (2026-12, Gemini): Gemini's Quill host
+   is <div class="ql-editor ql-blank" data-placeholder="Minta Gemini">, i.e. the
+   composer carries data-placeholder. The blanket rule below made the WHOLE
+   editor visibility:hidden the moment the cover went on, and a hidden element
+   cannot take focus - so document.execCommand("insertText") silently returned
+   false and every prompt died in the composer. That is why Start hung for 60 s
+   and reported start.noToolCall { kind:"empty" } with zero <user-query> in the
+   DOM: nothing was ever sent. Scope the rule so it can never hide an editable.
+   (Verified live: with html.zs-cover-on the editor computed visibility:hidden
+   and execCommand returned false; after excluding editables the same call
+   inserts the text.) */
+html.zs-cover-on [data-placeholder]:not([contenteditable]):not(.ql-editor),
 html.zs-cover-on p.placeholder {
+  visibility: hidden !important;
+}
+/* Quill renders its placeholder on the editor's ::after pseudo-element, which
+   ignores the colour mask below, so hide that specifically - a pseudo-element
+   cannot break focus or typing the way a hidden host does. */
+html.zs-cover-on .ql-editor::after {
   visibility: hidden !important;
 }
 
