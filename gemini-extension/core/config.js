@@ -127,14 +127,6 @@ const ZS = (() => {
       `ERROR: unknown command "${name}". It does not exist. Valid commands are: ` +
       valid.join(", ") +
       ". Use an exact name and parameter keys from the system prompt.",
-    studioOffline:
-      "ERROR: no Roblox Studio instance is connected to the MCP server, so the command " +
-      "could not run. Roblox Studio is closed, has no place open, or its MCP server option " +
-      "is disabled. This is an environment problem on the user's machine, NOT your mistake. " +
-      "Tell the user in one short sentence to open their place in Roblox Studio and enable " +
-      "the MCP server (Assistant settings). Then: if the task NEEDS Roblox, stop until they " +
-      "confirm it is back; otherwise run list_mcp_servers and continue on another connected " +
-      "server for anything that does not need Roblox.",
     // The page outlived the extension build it was running (reload / auto-update
     // / disable+enable). Nothing here can recover it - only a page reload can -
     // so the model must NOT be told the bridge is down and must NOT retry, or it
@@ -400,17 +392,6 @@ IMPORTANT: Your very first action is to write \`list_commands\` with no params (
     );
   }
 
-  // One-line memory nudge, appended to the periodic reminder, so the model keeps
-  // its project memory current without us forcing a write. Clearly framed as an
-  // optional reminder, NOT a command to run right now.
-  function memoryNudge() {
-    return (
-      "(Reminder: if you've learned anything DURABLE about this project since your last memory update " +
-      "(architecture, where things live, conventions, decisions, user preferences), update your shared project memory at " +
-      "game.ServerStorage.snapgentV3.Memory with multi_edit - only useful, lasting facts. If nothing changed, ignore this.)"
-    );
-  }
-
   return {
     APP_NAME,
     SYS_MARKER,
@@ -420,7 +401,6 @@ IMPORTANT: Your very first action is to write \`list_commands\` with no params (
     buildSystemPrompt,
     compactTools,
     toolsReminder,
-    memoryNudge,
     TOOL_NOTES,
   };
 })();

@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 02:18 — Luna — F-REDESIGN F2.3b unused feedback cleanup (PASS)
+
+- Removed the unused `studioOffline` feedback and `memoryNudge` helper/export after confirming no callers remain. The active generic VS Code prompt and tool-category mapping are untouched.
+- Validation: `node --check gemini-extension/core/config.js` and `core/main.js` PASS; parser test exits 0 with expected no-fixture SKIP; `git diff --check` PASS; search confirms no `studioOffline`/`memoryNudge` references remain in `gemini-extension/`.
+- LIVE TEST PENDING: reload the extension in Gemini and verify bridge offline, workspace readiness, Start, and active tool count before F3.
+- Next: continue safe F2 cleanup. The blocked large legacy prompt substep and stale coordination-row note remain documented; do not retry either here.
+
 ## 2026-12-04 02:17 — Luna — F-REDESIGN F2.4h generic blocked-tool feedback (PASS)
 
 - Replaced Roblox-specific suggestions in blocked-tool errors with generic text-oriented/available-command guidance and removed the unsupported `execute_luau` chip-body special case. Provider-specific image handling remains unchanged.
