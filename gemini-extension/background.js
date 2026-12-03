@@ -39,21 +39,8 @@ const HEARTBEAT_MS = 10000;
 // reconnect. Must stay below the bridge ping_timeout (90s).
 const STALE_SOCKET_MS = 60000;
 const REQUEST_TIMEOUT_DEFAULT = 130000; // a bit above the 120s tool timeout
-// Cheap probe types (liveness pings, status reads) must not inherit the full
-// tool budget: a local bridge answers in single-digit milliseconds, so waiting
-// two minutes for a ping only delays the "offline" report the UI needs.
-//
-// MEASURED on a live bridge (v3.9.4, port 17613, 16 Nov 2026), including the
-// worst case of a target server that is NOT connected:
-//
-//   ping              0.4 ms     list_tools                   2.3 ms (0.8 ms again)
-//   get_tools         0.4 ms     get_tools(roblox, offline)   0.3 ms
-//   capabilities      0.3 ms     studio_status               46.3 ms (0.2 ms again)
-//   list_mcp_servers  0.8 ms     get_servers                  0.5 ms
-//
-// The slowest observed answer is one cold studio_status at 46 ms - three orders
-// of magnitude below the 6000 ms cap. A false timeout therefore needs a bridge
-// that is genuinely stuck, which is exactly what the cap is meant to surface.
+// Liveness and status probes use a short budget so a stuck bridge is surfaced
+// promptly instead of waiting for the full tool timeout.
 const FAST_TIMEOUT = 6000;
 // Probes the bridge answers instantly (single-digit ms on a healthy local
 // socket). They must not inherit the full tool budget, otherwise the loop sits
@@ -452,10 +439,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         break;
       case "list_tools": {
         // Prefer a live refresh; fall back to cache so the loop never stalls.
-        // 10s, not 25s: a catalogue request only blocks this long when one of the
-        // MCP servers is dead (typically Roblox in a degraded, Blender-only
-        // session), and in that exact case we already hold a perfectly good cached
-        // catalogue. Waiting the full 25s just froze the boot for no new data.
+        // 10s, not 25s: when a server is unavailable the cached catalogue is
+        // already more useful than delaying startup for a longer refresh.
         const r = await send({ type: "list_tools" }, 10000);
         if (r.ok) sendResponse({ ok: true, tools: r.tools });
         else sendResponse({ ok: toolsCache.length > 0, tools: toolsCache, error: r.error });

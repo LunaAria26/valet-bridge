@@ -19,6 +19,14 @@ Newest entry on top. Format:
 - Validation: JSON parse and manifest invariants PASS; removed-key search has no matches; `node tests/test_gemini_parse.js` exits 0 with the expected no-fixture SKIP. Browser load/live test remains pending.
 - Next: F2.2 background/popup-only cleanup; preserve bridge connection/retry and message behavior.
 
+## 2026-12-04 01:55 — Luna — F-REDESIGN F2.2a background comment cleanup (PASS)
+
+- Removed the obsolete bridge timing table (including old port/Roblox-offline measurements) and generalized the `list_tools` timeout rationale. No runtime logic, connection/retry behavior, or message fields changed.
+- `popup.js` has no matching Roblox/Studio/addon references, so it remains unchanged.
+- Deferred `studio_status` telemetry removal: `core/main.js` still consumes `studio`, `studioApp`, and `studioProc` when a stored Roblox target is selected. Removing those fields now would break that existing path before F2.4 migrates the target UI/state.
+- Validation: `node --check gemini-extension/background.js` PASS; parser test exits 0 with expected no-fixture SKIP; removed-comment search has no matches.
+- Next: finish safe F2.2 cleanup without disconnecting the current status contract; continue only after verifying each dependent call site.
+
 ## 2026-12-04 01:20 — Luna — F-REDESIGN Fase 0 (PASS)
 
 - Baseline snapshot: `3a083ea` (`[baseline] snapshot before frontend redesign`); excluded `config.json` and `logs/`.
