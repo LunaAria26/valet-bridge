@@ -1171,9 +1171,7 @@
       }
       return `ERROR: the '${bareName}' command timed out and is unavailable in this environment. Do NOT call it again - complete the task yourself using the other commands (execute_luau, multi_edit, etc.).`;
     }
-    // Virtual command: list the MCP server(s) snapgentV3 is currently connected
-    // to, with each one's REAL per-server health (from the bridge, never the
-    // merged tool count - a dead server must not borrow another's numbers).
+    // Virtual command: list the selected MCP server's real health from the bridge.
     if (name === "list_mcp_servers") {
       await ensureTools();
       // Isolation: the AI only ever sees the server selected in the dropdown (and only
@@ -1182,9 +1180,7 @@
         .filter((sv) => sv.id === selectedTargetId && isMcpEnabled(sv.id));
       const lines = servers.length
         ? servers.map((sv) => {
-            const label = sv.id === "vscode"
-              ? "VS Code"
-              : sv.id === "roblox" ? "Roblox Studio" : `${sv.id} (addon)`;
+            const label = sv.id === "vscode" ? "VS Code" : sv.id;
             return `- ${sv.id}: ${label} - ${sv.alive ? `${sv.tools || 0} commands available` : "offline (no tools)"}`;
           })
         : ["- vscode: VS Code - unknown (bridge did not report server health)"];
@@ -1194,9 +1190,7 @@
         `Use list_commands with a "server" param (one of the ids above) to see that server's exact commands. Without "server", list_commands defaults to "${selectedTargetId}".`
       );
     }
-    // Virtual command: list available commands with full details. Defaults to
-    // the primary Roblox server - a DIFFERENT server's tools only ever show up
-    // if the model explicitly asks via {"server": "<id>"} (see list_mcp_servers).
+    // Virtual command: list available commands with full details for the selected server.
     if (name === "list_commands" || name === "list_tools") {
       await ensureTools();
       const target = (selectedTargetId || "vscode").trim();
@@ -1210,24 +1204,6 @@
       const requested = target;
       if (!isMcpEnabled(requested)) {
         return `Output of '${name}':\nERROR: MCP server "${requested}" is disabled by the user. Do NOT use it. Tell the user to enable it in the MCP settings if it is needed.`;
-      }
-      // The MCP proxy keeps advertising Roblox's catalogue even with no Studio
-      // attached, so list_commands would hand back the full command list and read
-      // as "Roblox is fine" - then every command silently fails. When Roblox is
-      // actually unusable, short-circuit the DEFAULT (roblox) listing into a plain
-      // "Roblox is down" note that points the model at the other server(s), so it
-      // can keep working in degraded mode instead of firing dead Roblox commands.
-      if (requested === "roblox") {
-        const s = A.bridge || {};
-        const srv = s.servers || [];
-        const rbx = srv.find((x) => x.id === "roblox");
-        const rbxAlive = rbx ? !!rbx.alive : (!!s.mcpAlive || srv.some((x) => x.alive));
-        const rbxUsable = !!s.connected && rbxAlive && s.studio !== false;
-        if (!rbxUsable) {
-          // Isolation: never reveal other servers here.
-          const otherStr = "Do NOT try other servers; wait for the user to fix the target or switch it in the snapgentV3 selector.";
-          return `Output of '${name}':\nRoblox Studio is currently OFFLINE (closed, no place open, or its MCP server disabled), so its commands cannot run. This is an environment problem on the user's machine, not your mistake. Tell the user in one short sentence to open their place in Roblox Studio and enable its MCP server. ${otherStr}`;
-        }
       }
       const known = new Set(A.toolList.map((t) => t.server).filter(Boolean));
       // Tools from a bridge that doesn't tag "server" yet (old version) have no
@@ -2594,13 +2570,9 @@
           startRes.calls[0],
           startRes.item ? `${P.conversationKey()}|${turnKey(startRes.item)}` : undefined
         );
-        // Roblox down short-circuits list_commands into a plain "offline" note
-        // (main.js, list_commands handler) instead of the real catalogue - detect
-        // that and show it as such, rather than the STALE cached tool count below
-        // (the bridge keeps advertising Roblox's catalogue even with no Studio
-        // attached, so A.toolList still has 25+ entries that were never actually
-        // usable this boot).
-        if (/currently OFFLINE|No commands available|no server named/i.test(toolFeedback)) {
+        // Avoid showing a stale cached command count when the selected server is
+        // unavailable or reports no commands.
+        if (/No commands available|no server named/i.test(toolFeedback)) {
           decorate.toolBox(startRes.item, "Loading commands", "err", `${ui.getTargetName()} unavailable`, true);
         } else {
           decorate.toolBox(startRes.item, "Loading commands", "done", `${activeTools().length} commands`, true);
@@ -5191,7 +5163,7 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg && msg.type === "zs-status") {
-      ui.setStatus({ connected: msg.connected, mcpAlive: msg.mcpAlive, studio: msg.studio, studioApp: msg.studioApp, studioProc: msg.studioProc, tools: msg.tools, servers: msg.servers });
+      ui.setStatus({ connected: msg.connected, mcpAlive: msg.mcpAlive, tools: msg.tools, servers: msg.servers });
     }
     if (msg && msg.type === "zs-resume") {
       // Manual "resume the pending command" - from the popup's Resume button.
