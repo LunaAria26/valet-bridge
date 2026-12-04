@@ -136,7 +136,7 @@ def _validate_indent(value: Any, name: str) -> float:
     return float(value)
 
 
-def _line_spacing_value(value: Any, font_size: float) -> tuple[int, Optional[float]]:
+def _line_spacing_value(value: Any) -> tuple[int, Optional[float]]:
     if isinstance(value, str):
         key = value.strip().lower()
         if key in LINE_SPACING:
@@ -156,32 +156,56 @@ def _line_spacing_value(value: Any, font_size: float) -> tuple[int, Optional[flo
         return word_presets.WD_LINE_DOUBLE, None
     if not 0.5 <= spacing <= 5:
         raise ValueError("line_spacing multiple must be from 0.5 to 5.")
-    return word_presets.WD_LINE_MULTIPLE, font_size * spacing
+    return word_presets.WD_LINE_MULTIPLE, 12 * spacing
 
 
 def _apply_style_definition(app: Any, doc: Any, definition: Dict[str, Any]) -> None:
-    style = doc.Styles(definition["style_id"])
-    font = style.Font
-    paragraph = style.ParagraphFormat
-    font.Name = definition["font_name"]
-    font.Size = definition["font_size"]
-    font.Bold = -1 if definition["bold"] else 0
-    font.Italic = -1 if definition["italic"] else 0
-    font.Color = word_presets.WD_COLOR_AUTOMATIC
-    font.AllCaps = bool(definition["all_caps"])
-    paragraph.Alignment = definition["alignment"]
-    paragraph.LineSpacingRule = definition["line_spacing_rule"]
+    def assign(target: Any, label: str, compute: Any) -> None:
+        # Name the failing property so a raw COM HRESULT can be traced.
+        try:
+            setattr(target, label.rsplit(".", 1)[-1], compute())
+        except Exception as error:
+            raise RuntimeError(f"{label}: {error}") from error
+
+    try:
+        style = doc.Styles(definition["style_id"])
+        font = style.Font
+        paragraph = style.ParagraphFormat
+    except Exception as error:
+        raise RuntimeError(f"get style object: {error}") from error
+    assign(font, "Font.Name", lambda: definition["font_name"])
+    assign(font, "Font.Size", lambda: definition["font_size"])
+    assign(font, "Font.Bold", lambda: -1 if definition["bold"] else 0)
+    assign(font, "Font.Italic", lambda: -1 if definition["italic"] else 0)
+    assign(font, "Font.Color", lambda: word_presets.WD_COLOR_AUTOMATIC)
+    assign(font, "Font.AllCaps", lambda: bool(definition["all_caps"]))
+    assign(paragraph, "ParagraphFormat.Alignment", lambda: definition["alignment"])
+    assign(paragraph, "ParagraphFormat.LineSpacingRule", lambda: definition["line_spacing_rule"])
     if definition.get("line_spacing_points") is not None:
-        paragraph.LineSpacing = definition["line_spacing_points"]
-    paragraph.FirstLineIndent = app.CentimetersToPoints(definition["first_line_indent_cm"])
-    paragraph.LeftIndent = app.CentimetersToPoints(definition["left_indent_cm"])
-    paragraph.SpaceBefore = definition["space_before"]
-    paragraph.SpaceAfter = definition["space_after"]
+        assign(paragraph, "ParagraphFormat.LineSpacing", lambda: definition["line_spacing_points"])
+    assign(
+        paragraph,
+        "ParagraphFormat.FirstLineIndent",
+        lambda: app.CentimetersToPoints(definition["first_line_indent_cm"]),
+    )
+    assign(
+        paragraph,
+        "ParagraphFormat.LeftIndent",
+        lambda: app.CentimetersToPoints(definition["left_indent_cm"]),
+    )
+    assign(paragraph, "ParagraphFormat.SpaceBefore", lambda: definition["space_before"])
+    assign(paragraph, "ParagraphFormat.SpaceAfter", lambda: definition["space_after"])
     if definition.get("language_id") is not None:
-        style.LanguageID = definition["language_id"]
+        assign(style, "Style.LanguageID", lambda: definition["language_id"])
 
 
-def _apply_page_setup(app: Any, doc: Any, paper: str, orientation: str, margins: Dict[str, float]) -> None:
+def _apply_page_setup(
+    app: Any,
+    doc: Any,
+    paper: str,
+    orientation: str,
+    margins: Optional[Dict[str, float]],
+) -> None:
     paper_key = paper.strip().lower()
     orientation_key = orientation.strip().lower()
     if paper_key not in PAPER_SIZES:
@@ -192,10 +216,11 @@ def _apply_page_setup(app: Any, doc: Any, paper: str, orientation: str, margins:
         page_setup = doc.Sections.Item(index).PageSetup
         page_setup.PaperSize = PAPER_SIZES[paper_key]
         page_setup.Orientation = ORIENTATIONS[orientation_key]
-        page_setup.TopMargin = app.CentimetersToPoints(margins["top"])
-        page_setup.RightMargin = app.CentimetersToPoints(margins["right"])
-        page_setup.BottomMargin = app.CentimetersToPoints(margins["bottom"])
-        page_setup.LeftMargin = app.CentimetersToPoints(margins["left"])
+        if margins is not None:
+            page_setup.TopMargin = app.CentimetersToPoints(margins["top"])
+            page_setup.RightMargin = app.CentimetersToPoints(margins["right"])
+            page_setup.BottomMargin = app.CentimetersToPoints(margins["bottom"])
+            page_setup.LeftMargin = app.CentimetersToPoints(margins["left"])
 
 
 def _ensure_page_number(
@@ -241,11 +266,8 @@ def apply_report_template(
 
     settings = word_presets.PRESETS[preset_key]
     resolved_margins = margins_cm if margins_cm is not None else settings["margins_cm"]
-    if resolved_margins is None:
-        raise ValueError(
-            "academic_id requires explicit margins_cm until its default margin policy is approved."
-        )
-    resolved_margins = _validate_margins(resolved_margins)
+    if resolved_margins is not None:
+        resolved_margins = _validate_margins(resolved_margins)
     resolved_paper = paper or settings["paper"]
     if not isinstance(resolved_paper, str) or resolved_paper.strip().lower() not in PAPER_SIZES:
         raise ValueError("paper must be A4 or Letter.")
@@ -255,7 +277,7 @@ def apply_report_template(
         spacing_rule = settings["line_spacing_rule"]
         spacing_points = settings.get("line_spacing_points")
     else:
-        spacing_rule, spacing_points = _line_spacing_value(line_spacing, resolved_size)
+        spacing_rule, spacing_points = _line_spacing_value(line_spacing)
 
     style_definitions = []
     for original in settings["styles"]:
@@ -276,21 +298,35 @@ def apply_report_template(
         style_definitions.append(definition)
 
     app, doc = _get_active_doc(create_if_missing=False)
-    _apply_page_setup(app, doc, resolved_paper, settings["orientation"], resolved_margins)
+    try:
+        _apply_page_setup(app, doc, resolved_paper, settings["orientation"], resolved_margins)
+    except Exception as error:
+        raise RuntimeError(f"Failed to apply {preset_key} page setup: {error}") from error
     for definition in style_definitions:
-        _apply_style_definition(app, doc, definition)
+        try:
+            _apply_style_definition(app, doc, definition)
+        except Exception as error:
+            raise RuntimeError(
+                f"Failed to apply {preset_key} style ID {definition['style_id']}: {error}"
+            ) from error
     if settings["page_number"]:
         for index in range(1, int(doc.Sections.Count) + 1):
-            _ensure_page_number(
-                doc.Sections.Item(index),
-                word_presets.WD_PAGE_NUMBER_CENTER,
-                1,
-            )
+            try:
+                _ensure_page_number(
+                    doc.Sections.Item(index),
+                    word_presets.WD_PAGE_NUMBER_CENTER,
+                    1,
+                )
+            except Exception as error:
+                raise RuntimeError(
+                    f"Failed to apply {preset_key} page number in section {index}: {error}"
+                ) from error
     return {
         "status": "template_applied",
         "preset": preset_key,
         "paper": resolved_paper,
         "margins_cm": resolved_margins,
+        "margins_preserved": resolved_margins is None,
         "sections": int(doc.Sections.Count),
         "styles_updated": len(style_definitions),
     }
@@ -339,8 +375,7 @@ def configure_style(
             spaces[name] = _validate_nonnegative_number(value, name, maximum=1000)
     line_rule, line_points = (None, None)
     if line_spacing is not None:
-        size = float(font_size) if font_size is not None else 12.0
-        line_rule, line_points = _line_spacing_value(line_spacing, size)
+        line_rule, line_points = _line_spacing_value(line_spacing)
 
     app, doc = _get_active_doc(create_if_missing=False)
     word_style = doc.Styles(style_id)
@@ -400,8 +435,7 @@ def format_paragraph(
     if align is not None:
         paragraph_format.Alignment = ALIGNMENTS[align.strip().lower()]
     if line_spacing is not None:
-        size = float(paragraph_range.Font.Size or 12)
-        rule, points = _line_spacing_value(line_spacing, size)
+        rule, points = _line_spacing_value(line_spacing)
         paragraph_format.LineSpacingRule = rule
         if points is not None:
             paragraph_format.LineSpacing = points
@@ -1189,7 +1223,7 @@ TOOLS = [
         "col_widths_cm": {"type": "array", "items": NUM},
         "autofit": BOOL,
     }, ["rows", "cols"]),
-    _tool("apply_report_template", "Apply a built-in report preset to page setup and paragraph styles. academic_id requires explicit margins_cm until the default is approved.", {
+    _tool("apply_report_template", "Apply a built-in report preset to page setup and paragraph styles. For academic_id, omit margins_cm to preserve current margins; ask the user about margins after creating the document, then use set_page_setup if needed.", {
         "preset": {"type": "string", "enum": ["academic_id", "academic_en", "business"]},
         "font_name": STR,
         "font_size": {"type": "number", "minimum": 6, "maximum": 72},

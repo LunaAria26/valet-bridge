@@ -154,7 +154,7 @@ PRESETS = {
         "font_name": "Calibri",
         "font_size": 11,
         "line_spacing_rule": WD_LINE_MULTIPLE,
-        "line_spacing_points": 12.65,
+        "line_spacing_points": 13.8,
         "alignment": WD_ALIGN_LEFT,
         "first_line_indent_cm": 0,
         "language_id": WD_LANGUAGE_ENGLISH_US,

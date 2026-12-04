@@ -39,11 +39,70 @@ class WordFormattingTests(unittest.TestCase):
         self.word_app_patch.start()
         self.addCleanup(self.word_app_patch.stop)
 
-    def test_academic_id_requires_explicit_margin_policy(self):
-        with patch.object(word_mcp, "_get_active_doc") as get_doc:
-            with self.assertRaisesRegex(ValueError, "requires explicit margins_cm"):
+    def test_academic_id_preserves_existing_margins_until_set_later(self):
+        page = self.section.PageSetup
+        page.TopMargin = 72
+        page.RightMargin = 80
+        page.BottomMargin = 90
+        page.LeftMargin = 100
+
+        result = word_mcp.apply_report_template("academic_id")
+
+        self.assertIsNone(result["margins_cm"])
+        self.assertTrue(result["margins_preserved"])
+        self.assertEqual(page.PaperSize, word_presets.WD_PAPER_A4)
+        self.assertEqual(page.Orientation, word_presets.WD_ORIENT_PORTRAIT)
+        self.assertEqual(
+            (page.TopMargin, page.RightMargin, page.BottomMargin, page.LeftMargin),
+            (72, 80, 90, 100),
+        )
+        normal = self.styles[word_presets.WD_STYLE_NORMAL]
+        self.assertEqual(normal.Font.Name, "Times New Roman")
+        self.assertEqual(normal.ParagraphFormat.Alignment, word_presets.WD_ALIGN_JUSTIFY)
+
+    def test_apply_report_template_identifies_the_style_when_com_fails(self):
+        with patch.object(
+            word_mcp,
+            "_apply_style_definition",
+            side_effect=RuntimeError("COM failure"),
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                r"Failed to apply academic_id style ID -1: COM failure",
+            ):
                 word_mcp.apply_report_template("academic_id")
-        get_doc.assert_not_called()
+
+    def test_fractional_spacing_uses_word_line_unit_and_named_rules_stay_unchanged(self):
+        self.assertEqual(
+            word_mcp._line_spacing_value(1),
+            (word_presets.WD_LINE_SINGLE, None),
+        )
+        self.assertEqual(
+            word_mcp._line_spacing_value(1.5),
+            (word_presets.WD_LINE_ONE_AND_HALF, None),
+        )
+        self.assertEqual(
+            word_mcp._line_spacing_value(2),
+            (word_presets.WD_LINE_DOUBLE, None),
+        )
+        rule, points = word_mcp._line_spacing_value(1.15)
+        self.assertEqual(rule, word_presets.WD_LINE_MULTIPLE)
+        self.assertAlmostEqual(points, 13.8)
+        self.assertAlmostEqual(word_mcp._line_spacing_value(0.5)[1], 6)
+        self.assertAlmostEqual(word_mcp._line_spacing_value(5)[1], 60)
+        for value in (0.49, 5.01):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                word_mcp._line_spacing_value(value)
+
+    def test_business_preset_uses_correct_multiple_spacing(self):
+        word_mcp.apply_report_template("business")
+
+        normal = self.styles[word_presets.WD_STYLE_NORMAL]
+        self.assertEqual(
+            normal.ParagraphFormat.LineSpacingRule,
+            word_presets.WD_LINE_MULTIPLE,
+        )
+        self.assertAlmostEqual(normal.ParagraphFormat.LineSpacing, 13.8)
 
     def test_academic_en_applies_verified_ids_and_named_margins(self):
         result = word_mcp.apply_report_template("academic_en", paper="Letter")
@@ -64,6 +123,7 @@ class WordFormattingTests(unittest.TestCase):
         result = word_mcp.apply_report_template("academic_id", margins_cm=margins)
 
         self.assertEqual(result["margins_cm"], {"top": 3.0, "right": 3.0, "bottom": 3.0, "left": 4.0})
+        self.assertFalse(result["margins_preserved"])
         heading = self.styles[word_presets.WD_STYLE_HEADING_1]
         self.assertEqual(heading.ParagraphFormat.Alignment, word_presets.WD_ALIGN_CENTER)
         self.assertEqual(heading.Font.AllCaps, True)
