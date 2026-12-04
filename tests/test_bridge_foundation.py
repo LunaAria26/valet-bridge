@@ -328,6 +328,44 @@ class BridgeServerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         broadcast.assert_awaited_once()
         self.assertFalse(instance._server_lifecycle_lock.locked())
 
+    async def test_monitor_timeout_does_not_terminate_future_iterations(self):
+        instance = bridge.Bridge()
+        original_sleep = asyncio.sleep
+        sleep_calls = 0
+
+        class FakeServer:
+            server_id = "test"
+            alive = False
+            tools = []
+            error = None
+
+            async def start(self):
+                self.alive = True
+                return True
+
+        async def controlled_sleep(delay):
+            nonlocal sleep_calls
+            if delay == 5:
+                sleep_calls += 1
+                if sleep_calls > 1:
+                    raise asyncio.CancelledError()
+                await original_sleep(0)
+            else:
+                await original_sleep(delay)
+
+        async def hanging_broadcast(_message):
+            await asyncio.Event().wait()
+
+        instance.servers = {"test": FakeServer()}
+        with patch.object(bridge.asyncio, "sleep", controlled_sleep):
+            with patch.object(bridge, "MONITOR_BROADCAST_TIMEOUT", 0.01):
+                with patch.object(instance, "broadcast", side_effect=hanging_broadcast) as broadcast:
+                    monitor = asyncio.create_task(bridge._monitor_servers(instance))
+                    with self.assertRaises(asyncio.CancelledError):
+                        await asyncio.wait_for(monitor, timeout=1)
+
+        broadcast.assert_awaited_once()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -37,6 +37,8 @@ All notable changes to Gemini Connector. This project follows
   startup exceptions clean up the spawned child.
 - Server restart and monitor recovery now share a bridge-level lifecycle lock;
   restart failures are reported while connected clients still receive status.
+- Monitor iterations now log and recover from catalog/health/broadcast errors;
+  status broadcasts have a finite timeout.
 
 ## [0.1.0] — 2026-12-04
 

@@ -841,3 +841,13 @@ Newest entry on top. Format:
   An initial new-test failure was due to an incomplete fake server (`tools`
   omitted); corrected the test fixture, and rerun passed.
 - Next: R8.
+
+## 2026-12-05 00:58 +07 — Luna — LUNA audit R8 (PASS)
+
+- Verified monitor catalog rebuild, health log, and status broadcast were
+  outside a per-iteration guard; broadcast awaits connected client sends.
+- Added logged exception handling around each iteration (while preserving task
+  cancellation) and bounded the status broadcast to 5 seconds.
+- Validation: focused `test_bridge_foundation.py` (16 tests), including a
+  hanging broadcast timeout followed by another monitor iteration; passed.
+- Next: R9.

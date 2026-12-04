@@ -32,6 +32,7 @@ HOSTS = ["127.0.0.1", "::1"]
 STREAM_HOST = "127.0.0.1"
 STREAM_BACKLOG = 200
 MAX_STREAM_FRAME_BYTES = 256 * 1024
+MONITOR_BROADCAST_TIMEOUT = 5
 ALLOWED_STREAM_EVENTS = frozenset({
     "tool_start", "tool_end", "tool_loading", "stream", "progress", "stall",
 })
@@ -1432,39 +1433,47 @@ async def _monitor_servers(bridge: Bridge) -> None:
     last_state = _state()
     while True:
         await asyncio.sleep(5)
-        for server in list(bridge.servers.values()):
-            sid = server.server_id
-            if server.alive:
-                failures.pop(sid, None)
-                next_try.pop(sid, None)
-                continue
-            if time.monotonic() < next_try.get(sid, 0.0):
-                continue
-            count = failures.get(sid, 0)
-            if count < 3 or count % 20 == 0:
-                log(f"[{sid}] MCP server disconnected; restarting (attempt {count + 1}).")
-            try:
-                async with bridge._server_lifecycle_lock:
-                    if bridge.servers.get(sid) is not server:
-                        continue
-                    ok = await server.start()
-            except Exception as error:
-                server.error = str(error)
-                log(f"[{sid}] unexpected restart error: {error}")
-                ok = False
-            if ok:
-                failures.pop(sid, None)
-                next_try.pop(sid, None)
-            else:
-                failures[sid] = count + 1
-                delay = min(300.0, 5.0 * (2 ** min(count, 6)))
-                next_try[sid] = time.monotonic() + delay
-        state = _state()
-        if state != last_state:
-            last_state = state
-            bridge._rebuild_catalog()
-            bridge._log_health()
-            await bridge.broadcast(bridge._connected_message())
+        try:
+            for server in list(bridge.servers.values()):
+                sid = server.server_id
+                if server.alive:
+                    failures.pop(sid, None)
+                    next_try.pop(sid, None)
+                    continue
+                if time.monotonic() < next_try.get(sid, 0.0):
+                    continue
+                count = failures.get(sid, 0)
+                if count < 3 or count % 20 == 0:
+                    log(f"[{sid}] MCP server disconnected; restarting (attempt {count + 1}).")
+                try:
+                    async with bridge._server_lifecycle_lock:
+                        if bridge.servers.get(sid) is not server:
+                            continue
+                        ok = await server.start()
+                except Exception as error:
+                    server.error = str(error)
+                    log(f"[{sid}] unexpected restart error: {error}")
+                    ok = False
+                if ok:
+                    failures.pop(sid, None)
+                    next_try.pop(sid, None)
+                else:
+                    failures[sid] = count + 1
+                    delay = min(300.0, 5.0 * (2 ** min(count, 6)))
+                    next_try[sid] = time.monotonic() + delay
+            state = _state()
+            if state != last_state:
+                last_state = state
+                bridge._rebuild_catalog()
+                bridge._log_health()
+                await asyncio.wait_for(
+                    bridge.broadcast(bridge._connected_message()),
+                    timeout=MONITOR_BROADCAST_TIMEOUT,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            log(f"bridge monitor iteration failed: {type(error).__name__}: {error}")
 
 
 if __name__ == "__main__":
