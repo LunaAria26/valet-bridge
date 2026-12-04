@@ -256,6 +256,29 @@ class ToolDescriptionTests(unittest.TestCase):
         self.assertNotIn("safe script", tool["description"])
 
 
+class ToolArgumentValidationTests(unittest.TestCase):
+    def test_missing_and_mistyped_tool_parameters_are_reported(self):
+        with self.assertRaisesRegex(ValueError, "Missing required parameter.*command"):
+            vscode_mcp.tool_dispatch("run_command", {})
+        with self.assertRaisesRegex(ValueError, "Parameter 'args' must be array"):
+            vscode_mcp.tool_dispatch(
+                "run_command",
+                {"command": "echo hi", "args": "not-an-array"},
+            )
+        with self.assertRaisesRegex(ValueError, "Parameter 'max_depth' must be integer"):
+            vscode_mcp.tool_dispatch("list_tree", {"max_depth": "3"})
+        with self.assertRaisesRegex(ValueError, "Tool arguments must be an object"):
+            vscode_mcp.tool_dispatch("read_file", [])
+
+    def test_tools_call_rejects_non_object_params_with_invalid_params_error(self):
+        messages = []
+        with patch.object(vscode_mcp, "send_message", side_effect=messages.append):
+            vscode_mcp.handle_request({"method": "tools/call", "id": 9, "params": []})
+
+        self.assertEqual(messages[0]["error"]["code"], -32602)
+        self.assertIn("expected an object", messages[0]["error"]["message"])
+
+
 class ProcessExecutionTests(unittest.TestCase):
     def test_run_process_does_not_inherit_mcp_protocol_stdin(self):
         process = SimpleNamespace(returncode=0)

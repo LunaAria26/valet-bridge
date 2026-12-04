@@ -60,6 +60,8 @@ All notable changes to Gemini Connector. This project follows
   cap; truncated outlines include an explicit warning.
 - Workspace subprocess output now labels and includes both stdout and stderr,
   including on nonzero exits.
+- MCP tool dispatch now validates required parameters and JSON-schema types
+  before calling workspace operations.
 
 ## [0.1.0] — 2026-12-04
 

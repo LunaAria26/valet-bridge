@@ -862,7 +862,60 @@ TOOLS = [
 ]
 
 
+def _validate_parameter(name: str, value: Any, schema: Dict[str, Any]) -> None:
+    expected_type = schema.get("type")
+    valid = {
+        "array": isinstance(value, list),
+        "boolean": type(value) is bool,
+        "integer": type(value) is int,
+        "number": type(value) in (int, float),
+        "object": isinstance(value, dict),
+        "string": isinstance(value, str),
+    }.get(expected_type, True)
+    if not valid:
+        raise ValueError(f"Parameter '{name}' must be {expected_type}.")
+
+    if expected_type in ("integer", "number"):
+        if "minimum" in schema and value < schema["minimum"]:
+            raise ValueError(f"Parameter '{name}' must be at least {schema['minimum']}.")
+        if "maximum" in schema and value > schema["maximum"]:
+            raise ValueError(f"Parameter '{name}' must be at most {schema['maximum']}.")
+
+    if expected_type == "array":
+        item_schema = schema.get("items")
+        if isinstance(item_schema, dict):
+            for index, item in enumerate(value):
+                _validate_parameter(f"{name}[{index}]", item, item_schema)
+    elif expected_type == "object":
+        properties = schema.get("properties", {})
+        missing = [key for key in schema.get("required", []) if key not in value]
+        if missing:
+            raise ValueError(
+                f"Parameter '{name}' is missing required field(s): {', '.join(missing)}."
+            )
+        for key, item in value.items():
+            item_schema = properties.get(key)
+            if isinstance(item_schema, dict):
+                _validate_parameter(f"{name}.{key}", item, item_schema)
+
+
 def tool_dispatch(name: str, args: Dict[str, Any]) -> Any:
+    if not isinstance(name, str):
+        raise ValueError("Tool name must be a string.")
+    if not isinstance(args, dict):
+        raise ValueError("Tool arguments must be an object.")
+    tool = next((entry for entry in TOOLS if entry["name"] == name), None)
+    if tool is None:
+        raise ValueError(f"Unknown tool: {name}")
+    input_schema = tool["inputSchema"]
+    missing = [key for key in input_schema.get("required", []) if key not in args]
+    if missing:
+        raise ValueError(f"Missing required parameter(s): {', '.join(missing)}.")
+    for key, value in args.items():
+        schema = input_schema.get("properties", {}).get(key)
+        if isinstance(schema, dict):
+            _validate_parameter(key, value, schema)
+
     handlers = {
         "get_workspace_info": lambda: get_workspace_info(),
         "get_project_info": lambda: get_project_info(),
@@ -901,10 +954,7 @@ def tool_dispatch(name: str, args: Dict[str, Any]) -> Any:
         "git_add": lambda: git_add(args["paths"]),
         "git_commit": lambda: git_commit(args["message"]),
     }
-    handler = handlers.get(name)
-    if handler is None:
-        raise ValueError(f"Unknown tool: {name}")
-    return handler()
+    return handlers[name]()
 
 
 def send_message(message: Dict[str, Any]) -> None:
@@ -915,7 +965,7 @@ def send_message(message: Dict[str, Any]) -> None:
 def handle_request(request: Dict[str, Any]) -> None:
     method = request.get("method")
     request_id = request.get("id")
-    params = request.get("params") or {}
+    params = request.get("params", {})
 
     if method in ("initialize", "ping"):
         result = {
@@ -945,8 +995,15 @@ def handle_request(request: Dict[str, Any]) -> None:
         return
 
     if method == "tools/call":
+        if not isinstance(params, dict):
+            send_message({
+                "jsonrpc": "2.0",
+                "id": request_id,
+                "error": {"code": -32602, "message": "Invalid params: expected an object."},
+            })
+            return
         try:
-            output = tool_dispatch(params.get("name", ""), params.get("arguments") or {})
+            output = tool_dispatch(params.get("name", ""), params.get("arguments", {}))
             text = output if isinstance(output, str) else json.dumps(output, ensure_ascii=False)
             send_message({
                 "jsonrpc": "2.0",

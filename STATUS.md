@@ -974,3 +974,14 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (18 tests), `py_compile
   vscode_mcp.py`, and `git diff --check` passed.
 - Next: F3.
+
+## 2026-12-05 01:22 +07 — Luna — LUNA audit F3 (PASS)
+
+- Verified missing arguments leaked `KeyError` messages and malformed optional
+  values reached handlers without type checks.
+- Added schema-driven validation for required fields, primitive/nested types,
+  array item shapes, and declared numeric bounds; non-object MCP `params` now
+  returns an explicit invalid-params response.
+- Validation: focused `test_vscode_mcp.py` (20 tests), `py_compile
+  vscode_mcp.py`, and `git diff --check` passed.
+- Next: F4.
