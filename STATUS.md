@@ -5,6 +5,12 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:07 — Luna — LUNA_PLAN F17 Word COM error context (SKIP: already addressed)
+
+- Read current `apply_report_template`: Word-not-running/no-active-document failures are explicit, and page setup, each style (including style ID/property), and page-number failures are wrapped with the preset and failing phase.
+- Existing focused regression: `python -m unittest tests.test_word_mcp_formatting.WordFormattingTests.test_apply_report_template_identifies_the_style_when_com_fails -v` — PASS (1 test).
+- No source change needed. The historical live COM failure was not reproduced in Word during this audit `[VERIFY]`.
+
 ## 2026-12-05 01:07 — Luna — LUNA_PLAN F16 edit mismatch hints (PASS)
 
 - Verified `edit_file` exposed only `"The exact old_text was not found."` when text differed.
