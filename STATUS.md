@@ -7,6 +7,14 @@ Newest entry on top. Format:
 
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
 
+## 2026-12-04 - DeepSeek - VALET-001 F7 UI bar and popup (PASS; LIVE TEST PENDING - GATE F7)
+
+- `[V7a]` 5fad7f9 - persona toggle chip in the Gemini bar (`#zs-persona`, `zs-persona-off`). Mirrors `#zs-switch`, uses only `--gc-*` tokens (no hardcoded colors outside tokens), honors `prefers-reduced-motion`, has a `focus-visible` ring. ON = accent border, OFF = muted text/icon. Label 'Persona'/'Neutral'. Click writes `zsPersonaEnabled`; `storage.onChanged` refreshes the chip. Em-dash in titles/toast normalized to ASCII hyphen (previous double-encoding bug).
+- `[V7b]` 1e3815a - offline hints in bar, banner, setup list, popup.html, popup.js changed from 'Run start.bat' to 'Open the Valet tray app'. Internal comments aligned. No send/parse logic changed.
+- `[V7c]` 2501538 - popup: Persona switch button (same `zsPersonaEnabled` key, synced via `storage.onChanged`) labeled 'applies to new chats', and an 'Open live view' button (opens `http://127.0.0.1:18614/`). Status badge (dot ok/warn/bad) already present.
+- Validation per part: `npm test` fully green (static guard tokens+persona ON/OFF, parser, Gemini fixtures, layout, Python unittest) and `py_compile` on core modules passed. Production ports untouched; no parser/token-count/send logic changed.
+- GATE F7: live UI test by user - persona chip in bar (on/off, 'applies to new chats' label, synced with popup), offline hints pointing to the Valet tray, live view button opening 18614. Automation stops here until the test report.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F6 persona toggle (PASS; LIVE TEST PENDING)
 
 - `gemini-extension/core/config.js` `buildSystemPrompt(opts)`: opsi baru `persona` (default true). Persona ON menghasilkan teks byte-identik dengan sekarang (500 kata). Persona OFF: kalimat FIRST ACTION jadi `... otherwise reply with ONE short sentence that you are ready.` (tanpa Sensei) dan butir persona di `Voice and progress` diganti satu kalimat `- Use a clear, neutral, professional tone; do not adopt a character.` Butir progress lain tetap. OFF = 435 kata, tanpa `Sensei`/`saya`/`Peace, peace`/`maid`.
