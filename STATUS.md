@@ -5,6 +5,22 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 10:05 — OpenCode — Live validation of committed build + C1 read-path audit (PASS)
+
+- Build under test: commit `3db4390`, unpacked `gemini-extension` loaded in Chrome (Profile 9). Live header reports `2410631060058@student.unsika.ac.id`; UI is Indonesian (`Minta Gemini`, `Kirim pesan`).
+- Bootstrap on the committed build: Start sent the prompt, Gemini emitted `list_commands`, the connector ran it (`tools.cached {n:30}`), injected the result (`send.inserted {len:3107,want:3107}`, `send.click {found:true, via:"button{Kirim pesan}"}`, `send.cleared {tries:1}`), read the reply, and settled at bar `Active · 30 tools · VS Code`. No `start.noToolCall`.
+- Composer-cover fix verified live (the earlier root cause): with `html.zs-cover-on` applied, `.ql-editor` computes `visibility: visible` and the placeholder `::after` computes `hidden`; no `#zs-hotfix-test` style tag exists. The old failure chain (hidden editor → focus refused → `insertText` false) can no longer occur.
+- Real task round trip: typed "Jalankan tool get_workspace_info…" → `tool.runCat {category:"read"}`, `tool.start`, `tool.done {ok:true}`, chip `done`, result injected (`send.inserted {len:145,want:145}`), `loop.end`, `response {kind:"text"}`, final summary read back. Conversation ended with 4 `user-query` / 4 `model-response`.
+- C1 read-path live evidence:
+  - `user-query` 4, `model-response` 4, `message-content` 4 — one reply node per response, so `querySelector(S.reply)` is unambiguous.
+  - 16 `.cdk-visually-hidden` / screen-reader nodes present in the transcript, confirming `textWithout()` must skip them.
+  - `model-thoughts` 0 in this conversation — the thinking branch is still unverified live (no thinking turn was produced).
+  - `input-area-v2` 1; `.ql-editor[contenteditable='true']` matches; the send control only exists while the composer has text.
+  - Gemini renders commands fence-less as `JSON{"command":…,"params":…}` inside `code-block`; `parseToolCalls` still recognized both calls. `message-content.zs-cmd-mask` plus `display:none` hides the raw JSON from the user.
+  - Tool-result turns are `user-query` nodes whose only visible child is `.zs-chip`; the injected text sits under `.zs-hidden > *:not(.zs-chip){display:none}`. Every user-turn read passes `.zs-chip` as `excludeSel`, so chip labels never contaminate anchored matching.
+- Regression suite on the committed tree: `npm test` PASS (static guard, fixture parse, headless layout, 6 Python tests). `/status` reports 3.9.14 with `last_call {list_dir, ok:true}` and `recent_error: null`.
+- Coordination: released `F-REDESIGN`, `GEMINI-MODE-MIC`, `GEMINI-TOOLS`; recorded C1 as DONE. Remaining known gaps: thinking-model path untested live, C4 fixture still synthetic, and older STATUS headers still carry mixed-encoding mojibake.
+
 ## 2026-12-04 04:23 — Luna — GEMINI-TOOLS build and runtime verification (PASS; live Gemini DOM pending)
 
 - Runtime deployment completed after the user selected **rebuild and restart**:

@@ -14,18 +14,19 @@ One writer per file. See `AGENTS.md` for the full rules.
 | C4 fixture-test scaffold | Luna | BLOCKED | `tests/test_gemini_parse.js`, `COORDINATION.md`, `STATUS.md` | 12-04 | Explicit no-fixture skip passes; implement DOM assertions after B4 saves the fixture. |
 | D2 prompt review | Claude (review) / Luna (logged) | DONE | `COORDINATION.md`, `STATUS.md` | 12-04 | Review-only result recorded; handoff suggestions applied by Luna in D4. |
 | D4 apply prompt review (handoff-local ID) | Luna | DONE | `gemini-extension/core/config.js`, `COORDINATION.md`, `STATUS.md` | 12-04 | Generic VS Code branch only; `node --check` and prompt/parser checks pass. Distinct from PLAN.md Phase D4 (feedback strings). |
-| F-REDESIGN | Luna | IN PROGRESS | `gemini-extension/core/config.js`, `gemini-extension/core/main.js`, `gemini-extension/background.js`, `gemini-extension/overlay.css`, `gemini-extension/popup.html`, `gemini-extension/popup.js`, `gemini-extension/manifest.json`, `gemini-extension/icon.png`, `gemini-extension/icons/**`, `tests/**`, `docs/TESTING.md`, `README.md`, `handoff/**`, `COORDINATION.md`, `STATUS.md` | 12-04 | F0/F1 and F2.1, F2.2a/b, F2.3a, F2.4a/b/c/d/e, F2.5a complete; legacy F2.3 prompt cleanup remains blocked with no partial changes. Live bootstrap PASS: Start and authorized `list_commands` succeeded; bar showed `Active · 28 tools · VS Code`. A read-only two-step live check completed both `get_workspace_info` and `git_status`; Gemini produced an intermediate interpretation and final summary, but strict timing of that update before the second call is unverified. No project-file task or source content was submitted. Continue F3/F4 visual system, components, and branding; preserve the bridge contract. Protected files, Gemini selectors, and ports remain out of scope. |
-| GEMINI-TOOLS | Luna | REVIEW | `bridge.py`, `vscode_mcp.py`, `bridge.exe`, `vscode_mcp.exe`, `requirements-build.txt`, `tests/test_bridge_health.py`, `tests/test_vscode_mcp.py`, `tests/test_gemini_parse.js`, `tests/fixtures/gemini-connector.html`, `tests/test_browser_layout.js`, `package.json`, `package-lock.json`, `docs/TESTING.md`, `COORDINATION.md`, `STATUS.md` | 12-04 | Rebuilt binaries are live; bridge status and 30-tool MCP catalog verified. Review remains useful because the DOM fixture is synthetic and no user Gemini tab was shared for live UI/DOM validation. |
-| GEMINI-MODE-MIC | Luna | IN PROGRESS | `gemini-extension/providers/gemini.js`, `COORDINATION.md`, `STATUS.md` | 12-04 | User-authorized live follow-up: replace provider links with Gemini's native model picker; remove only the ambiguous send fallback after inspecting the live composer controls. |
+| F-REDESIGN | Luna | DONE | released | 12-04 | Committed in `3db4390`. Live bootstrap re-verified on the committed build: Start, `list_commands` (30 tools), result injection, reply read, bar `Active · 30 tools · VS Code`. The composer-cover CSS fix (`html.zs-cover-on [data-placeholder]:not([contenteditable]):not(.ql-editor)`) was proven live: editor stays `visibility:visible` while the cover is on. |
+| GEMINI-TOOLS | Luna | DONE | released | 12-04 | Rebuilt binaries live (`/status` 3.9.14, `last_call`/`recent_error`, 30 tools). Live Gemini DOM validation completed 10:05 against the real page: `user-query`/`model-response`/`message-content` 1:1, `code-block` command masking, chip exclusion. The synthetic fixture remains as a fast regression net, not as the only evidence. |
+| GEMINI-MODE-MIC | Luna | DONE | released | 12-04 | Committed in `3db4390`: native model picker entry, ambiguous last-control send fallback removed after inspecting live composer controls. Live send path now resolves the button by label (`Kirim pesan`). |
+| C1 selector/read-path audit | OpenCode | DONE | `COORDINATION.md`, `STATUS.md` | 12-04 | Live audit on a real conversation: counts 4/4/4, 16 screen-reader nodes skipped, `.ql-editor[contenteditable='true']` and `input-area-v2` match, command JSON is fence-less inside `code-block` and still parses, tool-result turns are chip-only `user-query` nodes. Details in STATUS 10:05. |
 
 ## Queue (unclaimed)
 
 | Task | Suggested owner | Depends on | Notes |
 |---|---|---|---|
 | B0 DevTools diagnosis | User | — | run `PLAN.md` §11.1 snippet, paste result |
-| B3 click test | User | B1–B2 | reload extension, verify Start/dropdown/⋯ |
-| C1 selector audit | OpenCode | B3 | needs live DOM or fixture |
-| C6 review of C1–C3 | Claude | C1–C3 | BLOCKED: C1–C3 remain TODO; C1 awaits B3/live DOM or B4 fixture |
+| B3 click test | User | B1–B2 | DONE live 10:05 (Start/send path exercised on the committed build); keep for a fresh-profile re-check |
+| C1 selector audit | OpenCode | B3 | DONE 12-04 10:05 — live DOM evidence recorded in STATUS |
+| C6 review of C1–C3 | Claude | C1–C3 | BLOCKED: C1 is DONE; C2/C3 still TODO |
 | F1 README/docs | Luna | E4 | after loop passes |
 
 ## Claude account rotation log
