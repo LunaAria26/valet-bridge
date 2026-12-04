@@ -92,7 +92,6 @@ const ZSGuard = (() => {
       },
       delete: (k) => (useWeak(k) ? strong.delete(k) : fallback.delete(k)),
     };
-    const liveKeys = new Set();
     if (!weak) {
       // Without a WeakMap, `last` IS the fallback map; keep them identical.
       store.get = (k) => fallback.get(k);
@@ -104,16 +103,11 @@ const ZSGuard = (() => {
       observe(key, top) {
         const prev = store.get(key);
         store.set(key, top);
-        liveKeys.add(key);
         if (prev == null) return false;
         return top < prev - min;
       },
       forget(key) {
         store.delete(key);
-        liveKeys.delete(key);
-      },
-      size() {
-        return liveKeys.size;
       },
     };
   }

@@ -470,11 +470,20 @@ def create_file(path: str, content: str = "") -> str:
     return f"Created {_relative(target, root)}"
 
 
+def _read_text_for_edit(target: Path) -> str:
+    try:
+        with target.open("r", encoding="utf-8", newline="") as file:
+            return file.read()
+    except UnicodeDecodeError as error:
+        raise ValueError(f"File is not valid UTF-8; refusing to modify it: {target}") from error
+
+
 def write_file(path: str, content: str) -> str:
     root = get_root()
     target = normalize_target(path, root)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
+    with target.open("w", encoding="utf-8", newline="") as file:
+        file.write(content)
     return f"Saved {_relative(target, root)}"
 
 
@@ -485,14 +494,15 @@ def edit_file(path: str, old_text: str, new_text: str, replace_all: bool = False
     target = normalize_target(path, root)
     if not target.is_file():
         raise FileNotFoundError(f"File not found: {path}")
-    content = target.read_text(encoding="utf-8", errors="replace")
+    content = _read_text_for_edit(target)
     occurrences = content.count(old_text)
     if occurrences == 0:
         raise ValueError("The exact old_text was not found.")
     if not replace_all and occurrences != 1:
         raise ValueError(f"old_text occurs {occurrences} times; provide a unique snippet or set replace_all.")
     updated = content.replace(old_text, new_text) if replace_all else content.replace(old_text, new_text, 1)
-    target.write_text(updated, encoding="utf-8")
+    with target.open("w", encoding="utf-8", newline="") as file:
+        file.write(updated)
     return f"Updated {_relative(target, root)} ({occurrences if replace_all else 1} replacement(s))"
 
 
@@ -575,7 +585,7 @@ def apply_patch(path: str, edits: List[Dict[str, Any]]) -> str:
     target = normalize_target(path, root)
     if not target.is_file():
         raise FileNotFoundError(f"File not found: {path}")
-    content = target.read_text(encoding="utf-8", errors="replace")
+    content = _read_text_for_edit(target)
     for index, edit in enumerate(edits, start=1):
         if not isinstance(edit, dict):
             raise ValueError(f"Edit {index} must be an object with old_text and new_text.")
@@ -587,7 +597,8 @@ def apply_patch(path: str, edits: List[Dict[str, Any]]) -> str:
         if occurrences != 1:
             raise ValueError(f"Edit {index}: old_text occurs {occurrences} times; it must match exactly once. No changes were written.")
         content = content.replace(old_text, new_text, 1)
-    target.write_text(content, encoding="utf-8")
+    with target.open("w", encoding="utf-8", newline="") as file:
+        file.write(content)
     return f"Patched {_relative(target, root)} ({len(edits)} edit(s))"
 
 

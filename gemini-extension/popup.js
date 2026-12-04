@@ -1,8 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 const SUPPORTED_HOSTS = ["gemini.google.com"];
 const DEFAULT_AI_URL = "https://gemini.google.com/app";
+const TARGET_STORAGE_KEY = "zsSelectedMcpTarget";
+let targetBadgeGeneration = 0;
 
 
+function renderTargetBadge(target) {
+  document.getElementById("target-badge").textContent =
+    target === "word" ? "Microsoft Word" : "VS Code";
+}
+
+function refreshTargetBadge() {
+  const generation = targetBadgeGeneration;
+  chrome.storage.local.get(TARGET_STORAGE_KEY, (stored) => {
+    if (chrome.runtime.lastError) {
+      console.error("[Gemini Connector] Could not load selected MCP target:", chrome.runtime.lastError);
+      return;
+    }
+    if (generation !== targetBadgeGeneration) return;
+    renderTargetBadge(stored && stored[TARGET_STORAGE_KEY]);
+  });
+}
 
 function render(s) {
   const state = document.getElementById("state");
@@ -92,5 +110,12 @@ document.getElementById("settings").addEventListener("click", () => {
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === "zs-status") render(msg);
 });
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes[TARGET_STORAGE_KEY]) {
+    targetBadgeGeneration += 1;
+    renderTargetBadge(changes[TARGET_STORAGE_KEY].newValue);
+  }
+});
+refreshTargetBadge();
 refresh();
 setInterval(refresh, 2000);

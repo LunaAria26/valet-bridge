@@ -24,7 +24,7 @@ const PORT = 18613;
 const URLS = [`ws://127.0.0.1:${PORT}`, `ws://localhost:${PORT}`];
 let currentUrlIndex = 0;
 
-// Chat sites where a snapgentV3 provider content script runs. Status pushes go
+// Chat sites where a Gemini Connector provider content script runs. Status pushes go
 // to every tab matching these. Add the new provider's URL pattern here (and in
 // manifest.json content_scripts + host_permissions) when integrating another AI.
 const PROVIDER_URLS = ["https://gemini.google.com/*"];
@@ -46,8 +46,7 @@ const FAST_TIMEOUT = 6000;
 // socket). They must not inherit the full tool budget, otherwise the loop sits
 // waiting two minutes just to learn the bridge is offline.
 const FAST_TYPES = new Set([
-  "ping", "list_mcp_servers", "get_servers",
-  "list_tools", "get_tools", "capabilities",
+  "ping", "list_tools",
 ]);
 // How long to wait for a socket that is not open before declaring it offline.
 // The reconnect ceiling is 2s and connecting to a LOCAL socket takes a few ms,
@@ -217,7 +216,7 @@ function waitForConnection(timeout = 8000) {
 async function send(obj, timeout = REQUEST_TIMEOUT_DEFAULT) {
   // The MV3 service worker can be suspended; the first message after a wake-up
   // arrives before the socket has re-opened. Wait for it instead of failing -
-  // otherwise Kimi wrongly hears "bridge offline". Probe types fail fast so the
+  // otherwise the Gemini session wrongly hears "bridge offline". Probe types fail fast so the
   // loop learns "offline" quickly instead of staring at a spinner; a real tool
   // run still waits the longer budget.
   const fast = FAST_TYPES.has(obj && obj.type);
@@ -305,13 +304,6 @@ function handleBridgeMessage(msg) {
     broadcastStatus();
     return;
   }
-  if (msg.type === "server_changed") {
-    // The bridge acks, then restarts itself to reload config.json. The socket
-    // will drop right after this - the content script shows a spinner until the
-    // reconnect lands and a fresh status arrives.
-    resolvePending(msg.id, { ok: !!msg.ok, error: msg.error, restarting: !!msg.restarting });
-    return;
-  }
   if (msg.type === "error") {
     resolvePending(msg.id, { ok: false, error: msg.error });
     return;
@@ -337,7 +329,7 @@ function failAllPending(reason) {
   pending.clear();
 }
 
-// ── status push to any open DeepSeek tab + popup ─────────────────────────
+// ── status push to any open Gemini tab + popup ────────────────────────────
 function statusObj() {
   return { type: "zs-status", connected, mcpAlive, bridgeVersion, tools: toolsCache.length, servers: serversCache };
 }
@@ -409,19 +401,6 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         break;
       case "restart_mcp": {
         const r = await send({ type: "restart_mcp" }, 30000);
-        sendResponse(r);
-        break;
-      }
-      case "add_server": {
-        const r = await send({
-          type: "add_server", server_id: msg.server_id,
-          command: msg.command, args: msg.args, env: msg.env,
-        }, 15000);
-        sendResponse(r);
-        break;
-      }
-      case "remove_server": {
-        const r = await send({ type: "remove_server", server_id: msg.server_id }, 15000);
         sendResponse(r);
         break;
       }

@@ -53,6 +53,29 @@ for (const name of ["logo.svg", "mark.svg"]) {
 
 const background = read(path.join(extension, "background.js"));
 check(/\bconst\s+PORT\s*=\s*18613\b/.test(background), "background must use port 18613");
+const startBat = read(path.join(root, "start.bat"));
+check(
+  /set "ZS_BRIDGE_ALLOWED_EXTENSION_IDS=[a-p]{32}"/i.test(startBat),
+  "start.bat must configure the verified unpacked Chrome extension ID"
+);
+const fastTypes = background.match(/const FAST_TYPES = new Set\(\[([\s\S]*?)\]\);/);
+check(fastTypes, "could not locate the background fast-request types");
+for (const removedType of ["list_mcp_servers", "get_servers", "get_tools", "capabilities"]) {
+  check(!fastTypes[1].includes(`"${removedType}"`), `unknown fast-request type remains: ${removedType}`);
+}
+check(!background.includes("server_changed"), "unsupported server_changed handler must be removed");
+const guard = read(path.join(extension, "core", "guard.js"));
+const scrollTrackerStart = guard.indexOf("function createScrollTracker(");
+const scrollTrackerEnd = guard.indexOf("// ── Heartbeat decision", scrollTrackerStart);
+check(scrollTrackerStart !== -1 && scrollTrackerEnd > scrollTrackerStart, "could not locate scroll tracker");
+check(
+  !/\bliveKeys\b|\bsize\s*\(/.test(guard.slice(scrollTrackerStart, scrollTrackerEnd)),
+  "scroll tracker must not retain weak keys just to expose an unused size()"
+);
+const wordMcp = read(path.join(root, "word_mcp.py"));
+const wordToolNames = [...wordMcp.matchAll(/^\s*_tool\("([^"]+)"/gm)].map((match) => match[1]);
+check(wordToolNames.length === 26, `Word MCP tool count must be 26, found ${wordToolNames.length}`);
+check(fs.existsSync(path.join(root, "word_presets.py")), "Word report preset module is missing");
 
 const textFiles = [];
 function collectTextFiles(directory) {
@@ -65,8 +88,7 @@ function collectTextFiles(directory) {
 collectTextFiles(extension);
 const forbidden = /\b(?:roblox|luau|effectcraft|figcraft|blender|sketchfab)\b/i;
 const documentedLegacyFiles = new Set([
-  "core/config.js", // F2.3 legacy prompt branch is blocked; VS Code prompt is checked below.
-  "core/parser.js", // Legacy command-shape parsing remains protected from redesign edits.
+  "core/config.js", // Legacy Lua parse-error feedback remains; the active system prompt is checked below.
   "core/main.js", // Historical provider-path comments remain; active Gemini menu is checked below.
 ]);
 for (const file of textFiles) {
@@ -82,6 +104,64 @@ for (const port of ["17613", "17614"]) {
 }
 
 const main = read(path.join(extension, "core", "main.js"));
+const chooseDocumentMarkup = main.match(/<button id="zs-choose-document"([^>]*)>/);
+check(
+  chooseDocumentMarkup && /\bhidden\b/.test(chooseDocumentMarkup[1]) &&
+    /\baria-label="Choose a Word document"/.test(chooseDocumentMarkup[1]) &&
+    /\btitle="Choose a Word document"/.test(chooseDocumentMarkup[1]),
+  "Word choose-document button must start hidden and have accessible labels"
+);
+const chooseDocumentStart = main.indexOf("async function chooseWordDocument(button)");
+const chooseDocumentEnd = main.indexOf("\n  function systemPrompt()", chooseDocumentStart);
+check(chooseDocumentStart !== -1 && chooseDocumentEnd > chooseDocumentStart, "could not locate Word choose-document handler");
+const chooseDocumentHandler = main.slice(chooseDocumentStart, chooseDocumentEnd);
+check(
+  chooseDocumentHandler.includes('type: "call_tool"') &&
+    chooseDocumentHandler.includes('name: "choose_document"') &&
+    chooseDocumentHandler.includes('server: "word"') &&
+    chooseDocumentHandler.includes("timeout: 300000"),
+  "Word picker must call choose_document directly with its long timeout and server"
+);
+check(
+  /button\.disabled = true/.test(chooseDocumentHandler) &&
+    /button\.disabled = false/.test(chooseDocumentHandler) &&
+    !/\b(?:hardCap|stopWatch)\b/.test(chooseDocumentHandler),
+  "Word picker must disable during its standalone call, without agent watchdogs"
+);
+check(
+  chooseDocumentHandler.includes('result.kind === "disconnected"') &&
+    chooseDocumentHandler.includes('result.kind === "unknown_tool"') &&
+    chooseDocumentHandler.includes('outcome.status === "cancelled"') &&
+    chooseDocumentHandler.includes('outcome.status !== "opened"'),
+  "Word picker must report offline, stale-tool, cancelled, and unconfirmed results"
+);
+check(
+  /selectedTargetId === "word" && selectedWordDocumentName/.test(main) &&
+    /Current Microsoft Word document filename \(JSON-encoded data\)/.test(main) &&
+    /chooseDocumentBtn\.hidden = selectedTargetId !== "word"/.test(main),
+  "selected document must enter the Word prompt only, and the button must follow the target"
+);
+const startSessionStart = main.indexOf("async function startSession()");
+const startSessionGuard = main.slice(startSessionStart, startSessionStart + 900);
+check(
+  startSessionStart !== -1 &&
+    startSessionGuard.includes('selectedTargetId === "word" && !selectedWordDocumentName') &&
+    startSessionGuard.includes('ui.toast("Choose a Word document before starting.")'),
+  "Word sessions must be rejected before bootstrap until a document is selected"
+);
+const renderBarStart = main.indexOf("function renderBar()");
+const renderBarEnd = main.indexOf("\n    let lastBarSig =", renderBarStart);
+const renderBar = main.slice(renderBarStart, renderBarEnd);
+check(
+  renderBar.includes('const wordDocumentMissing = selectedTargetId === "word" && !selectedWordDocumentName') &&
+    renderBar.includes("!wordDocumentMissing") &&
+    renderBar.includes("Choose a <b>Word document</b> before starting"),
+  "Word Start must be visibly disabled until a document is selected"
+);
+check(
+  chooseDocumentHandler.includes("ui.updateStartGate();"),
+  "choosing a Word document must refresh the Start gate"
+);
 for (const match of main.matchAll(/<button\b([^>]*)>/g)) {
   if (/class="zs-chip-head"/.test(match[1])) continue;
   check(/\baria-label=/.test(match[1]) && /\btitle=/.test(match[1]), "every in-page button needs aria-label and title");
@@ -104,6 +184,12 @@ check(
 
 const popupHtml = read(path.join(extension, "popup.html"));
 const popupJs = read(path.join(extension, "popup.js"));
+check(
+  /id="target-badge">VS Code<\/span>/.test(popupHtml) &&
+    popupJs.includes('"zsSelectedMcpTarget"') &&
+    popupJs.includes('target === "word" ? "Microsoft Word" : "VS Code"'),
+  "popup target badge must follow the persisted Word/VS Code selection"
+);
 for (const match of popupJs.matchAll(/getElementById\(["']([^"']+)["']\)/g)) {
   check(popupHtml.includes(`id="${match[1]}"`), `popup.html is missing #${match[1]}`);
 }
@@ -132,6 +218,12 @@ check(componentStart !== -1, "token-based component styles are missing");
 check(
   !/(?:#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\()/i.test(overlay.slice(componentStart)),
   "new component styles must use design tokens rather than literal colors"
+);
+const chooseDocumentStyle = overlay.match(/#zs-choose-document\s*\{([^}]*)\}/);
+check(
+  chooseDocumentStyle && /var\(--gc-/.test(chooseDocumentStyle[1]) &&
+    /#zs-choose-document\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/.test(overlay),
+  "Word picker button must use design tokens and remain hidden outside Word"
 );
 
 function declarations(block) {
@@ -183,8 +275,14 @@ const prompt = configContext.__ZS.buildSystemPrompt({ targetServer: "vscode", ta
 check(!forbidden.test(prompt), "active VS Code prompt must not contain legacy provider/target wording");
 const promptWords = prompt.trim().split(/\s+/).length;
 check(promptWords >= 400 && promptWords <= 470, `active prompt word count outside expected range: ${promptWords}`);
-check(prompt.includes("Always address the user as Sensei"), "active prompt must use the requested address");
-check(prompt.includes("refer to yourself as saya"), "active prompt must use the requested first person");
+check(
+  prompt.includes("original tactical-assistant persona") &&
+    prompt.includes("maid-like demeanor") &&
+    prompt.includes("Address the user as Sensei and yourself as saya") &&
+    prompt.includes("calm, formal, precise, and deadpan") &&
+    prompt.includes('Only after major successes, occasionally say "Peace, peace."'),
+  "active prompt must use the approved original tactical-assistant persona"
+);
 check(
   prompt.includes("after each result, report what it actually confirmed and what comes next"),
   "active prompt must require grounded progress updates between tool calls"

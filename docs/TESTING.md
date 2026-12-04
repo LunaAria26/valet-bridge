@@ -28,7 +28,7 @@ node --check gemini-extension/popup.js
 node tests/test_parser.js
 node tests/test_gemini_parse.js
 node tests/test_static_guard.js
-python -m py_compile bridge.py vscode_mcp.py
+python -m py_compile bridge.py vscode_mcp.py word_mcp.py
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
@@ -56,7 +56,10 @@ content-script placement loop. Keep the live Gemini checklist below for that.
 
 
 The Python tests cover whole-word symbol references, bridge health response
-validation, and health-tool availability without an active workspace.
+validation, extension-origin allowlist behavior, UTF-8/newline-safe file edits,
+and health-tool availability without an active workspace. Word file-policy
+tests cover supported extensions and explicit overwrite behavior using COM
+mocks.
 
 ## 2. DevTools diagnostic (before/after the bar fix)
 
@@ -164,8 +167,21 @@ does not re-run historical commands.
 
 ### In-page bar and menu
 - [ ] The bar sits above the Gemini composer and the composer remains usable.
-- [ ] The bar shows the fixed **VS Code** target; no other AI/provider choices
-  are listed.
+- [ ] The bar's target control offers the enabled **VS Code** and **Microsoft
+  Word** MCP targets; no other AI/provider choices are listed.
+- [ ] **Choose file** is hidden for VS Code and visible for Microsoft Word.
+- [ ] With Microsoft Word selected and no file chosen in the current page, the
+  status asks to choose a Word document and **Start** is disabled. Clicking
+  Start must not begin a session.
+- [ ] Choose a safe test document before **Start**; confirm the selected filename
+  appears on the button, then Start and confirm a harmless read-only Word status
+  check refers to the selected document.
+- [ ] While the agent is active, open the picker again; confirm the button is
+  disabled while the dialog is open and updates after a document is selected.
+- [ ] Cancel after a document is already open; confirm a clear cancellation
+  message and that the active document did not change.
+- [ ] If the bridge is offline, the Word tool is missing, or Word cannot start,
+  confirm the UI reports the error and does not claim a document was selected.
 - [ ] The model control opens Gemini's native picker and shows the choices
   available to the signed-in account; do not select a model for this check.
 - [ ] Open the menu and verify Connection, Behavior, About, VS Code tool count,
@@ -176,6 +192,38 @@ does not re-run historical commands.
   overflow; long labels are clipped with a useful title.
 - [ ] When they occur naturally, Ready, Starting, Active, Error, Stopping,
   bridge-offline, and MCP-not-ready states include text as well as color.
+
+The Word picker requires the running bridge to have the `choose_document` tool.
+Restart the bridge manually when safe before testing it; the connector must not
+restart the production bridge automatically.
+
+### Word report formatting tools
+- [ ] After updating `word_mcp.py`, restart only the Word MCP server from the
+  extension popup when no Word task is active; confirm its catalogue includes
+  26 Word tools.
+- [ ] Save As accepts `.doc`, `.docx`, and `.pdf`; verify the resulting file
+  format in Word. Existing files are refused unless `overwrite: true` is
+  explicitly provided.
+
+### Bridge extension-origin allowlist
+- [ ] Verify the unpacked extension ID in `chrome://extensions` and configure
+  `ZS_BRIDGE_ALLOWED_EXTENSION_IDS` in `start.bat` before rebuilding the bridge.
+- [ ] After the approved staged rebuild/restart, confirm the listed extension
+  connects and an unlisted Chrome extension origin is rejected. Requests
+  without an Origin header remain allowed for native clients and tests.
+- [ ] Choose a safe test document before Start, then apply `academic_en` (A4)
+  or `business`; confirm a repeated application leaves page setup and styles
+  unchanged.
+- [ ] Do not use the `academic_id` preset without explicit `margins_cm` until
+  Sensei approves its default margin policy.
+- [ ] Use one `append_blocks` request for a heading, paragraph, bullet, and
+  populated table. Confirm the whole input is rejected before writing if a
+  later block is malformed.
+- [ ] Call `get_document_format` and verify the actual section margins, paper,
+  orientation, and Normal/Heading/C caption/table/bibliography styles in Word.
+- [ ] Check the document visually in Microsoft Word, including proofing
+  language, page numbers, and table cell contents. COM-mock tests do not replace
+  this live verification.
 
 ### Tool chips and send path
 - [ ] A harmless approved tool call shows its name, short arguments, state icon,

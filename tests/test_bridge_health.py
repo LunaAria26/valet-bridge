@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import patch
 
+import bridge
 from bridge import EventHub
 
 
@@ -23,6 +25,25 @@ class EventHubHealthTests(unittest.TestCase):
         self.assertEqual(snapshot["recent_error"]["tool"], "read_file")
         self.assertEqual(snapshot["recent_error"]["summary"], "missing file " + ("x" * 187))
         self.assertLessEqual(len(snapshot["recent_error"]["summary"]), 200)
+
+
+class BridgeOriginPolicyTests(unittest.TestCase):
+    def test_allowed_chrome_extension_origin_is_accepted(self):
+        with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset({"a" * 32})):
+            self.assertTrue(bridge._origin_allowed(f"chrome-extension://{'a' * 32}"))
+
+    def test_unlisted_chrome_extension_origin_is_rejected(self):
+        with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset({"a" * 32})):
+            self.assertFalse(bridge._origin_allowed(f"chrome-extension://{'b' * 32}"))
+
+    def test_missing_origin_and_empty_allowlist_preserve_legacy_behavior(self):
+        with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset()):
+            self.assertTrue(bridge._origin_allowed(None))
+            self.assertTrue(bridge._origin_allowed("chrome-extension://any-extension-id"))
+
+    def test_chrome_extension_origin_with_path_is_rejected(self):
+        with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset()):
+            self.assertFalse(bridge._origin_allowed("chrome-extension://extension-id/path"))
 
 
 if __name__ == "__main__":

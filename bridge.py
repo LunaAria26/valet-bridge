@@ -9,7 +9,6 @@ import os
 import re
 import signal
 import socket
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -48,6 +47,11 @@ EXTRA_ORIGINS = tuple(
     for origin in os.environ.get("ZS_BRIDGE_EXTRA_ORIGINS", "").split(",")
     if origin.strip()
 )
+ALLOWED_EXTENSION_IDS = frozenset(
+    extension_id.strip().lower()
+    for extension_id in os.environ.get("ZS_BRIDGE_ALLOWED_EXTENSION_IDS", "").split(",")
+    if extension_id.strip()
+)
 
 
 def _origin_allowed(origin: Optional[str]) -> bool:
@@ -56,10 +60,17 @@ def _origin_allowed(origin: Optional[str]) -> bool:
     candidate = origin.strip().lower()
     if not candidate:
         return True
+    scheme, separator, rest = candidate.partition("://")
+    if not separator or not rest:
+        return False
+    if scheme == "chrome-extension":
+        extension_id, path_separator, _ = rest.partition("/")
+        if path_separator or not extension_id:
+            return False
+        return not ALLOWED_EXTENSION_IDS or extension_id in ALLOWED_EXTENSION_IDS
     if candidate in EXTRA_ORIGINS:
         return True
-    scheme, separator, rest = candidate.partition("://")
-    return bool(separator) and bool(rest) and scheme in EXTENSION_ORIGIN_SCHEMES
+    return scheme in EXTENSION_ORIGIN_SCHEMES
 
 
 def _websocket_origin(websocket: Any) -> Optional[str]:
@@ -109,7 +120,7 @@ def _build_origin_gate() -> Optional[Any]:
 # /status poll for the "running now" elapsed time.
 INDEX_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>snapgentV3 bridge · live</title>
+<title>Gemini Connector bridge · live</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
  :root{color-scheme:dark}
@@ -130,7 +141,7 @@ INDEX_HTML = """<!doctype html>
  tr.end.bad td:nth-child(2){color:#ef6b6b}
  td.cmd{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
-<header><span class="dot" id="dot"></span><h1>snapgentV3 bridge</h1>
+<header><span class="dot" id="dot"></span><h1>Gemini Connector bridge</h1>
  <span class="muted mono" id="meta">connecting…</span></header>
 <div id="now"><div class="row muted"><span>running now</span><span class="mono" id="queue">0</span></div><div id="busy"></div></div>
 <table><thead><tr><th>time</th><th>event</th><th>tool</th><th>ms</th><th>tok</th><th>detail</th></tr></thead>
@@ -283,7 +294,7 @@ class MCPServer:
                     {
                         "protocolVersion": MCP_PROTOCOL_VERSION,
                         "capabilities": {},
-                        "clientInfo": {"name": "snapgent-bridge", "version": BRIDGE_VERSION},
+                        "clientInfo": {"name": "gemini-connector-bridge", "version": BRIDGE_VERSION},
                     },
                     timeout=12,
                 )
@@ -582,7 +593,6 @@ class Bridge:
         self.clients = set()
         self._client_lock = asyncio.Lock()
         self._catalog: List[Dict[str, Any]] = []
-        self._last_studio: Optional[bool] = None
         self.hub = EventHub()
         # Replay guard state, keyed by a monotonic per-connection token instead of
         # id(websocket): the interpreter reuses an object id after a disconnect, and
@@ -813,18 +823,6 @@ class Bridge:
             log(f"[call] conn={id(websocket) % 100000} peer={peer} keys={sorted(request.keys())}")
         if kind == "ping":
             await self._send_client(websocket, {"type": "pong", "id": request_id})
-        elif kind == "studio_status":
-            studio, studio_app, studio_proc = await self._studio_status()
-            await self._send_client(
-                websocket,
-                {
-                    "type": "studio_status",
-                    "id": request_id,
-                    "studio": studio,
-                    "studio_app": studio_app,
-                    "studio_proc": studio_proc,
-                },
-            )
         elif kind == "list_tools":
             await self._send_client(
                 websocket,
@@ -852,10 +850,6 @@ class Bridge:
                 response = {"type": "mcp_status", "id": request_id, "ok": False, "alive": False, "error": str(error)}
             await self._send_client(websocket, response)
             await self.broadcast(self._connected_message())
-        elif kind == "add_server":
-            await self._change_server(websocket, request, remove=False)
-        elif kind == "remove_server":
-            await self._change_server(websocket, request, remove=True)
         elif kind in ("stream", "progress"):
             # Fire-and-forget progress frame (from the extension or any client): relay it
             # to every websocket client and to the HTTP /events subscribers. No reply is
@@ -1082,110 +1076,6 @@ class Bridge:
             return matches[0][0], name
         return None, name
 
-    async def _studio_status(self) -> Tuple[Optional[bool], Optional[bool], Optional[bool]]:
-        studio_server = self.servers.get("roblox")
-        studio_proc = await _process_running("RobloxStudioBeta.exe" if os.name == "nt" else "RobloxStudio")
-        if not studio_server or not studio_server.alive:
-            return None, None, studio_proc
-        if not any(tool["name"] == "get_studio_state" for tool in studio_server.tools):
-            return None, None, studio_proc
-        try:
-            result = await studio_server.call_tool("get_studio_state", {}, 8)
-        except (asyncio.TimeoutError, RuntimeError, OSError, ValueError):
-            return False, studio_proc, studio_proc
-        text = " ".join(
-            item.get("text", "")
-            for item in result.get("content", [])
-            if isinstance(item, dict) and isinstance(item.get("text"), str)
-        )
-        if result.get("isError") or re.search(
-            r"Unable to find an active Studio instance|previously active Studio has disconnected",
-            text,
-            re.IGNORECASE,
-        ):
-            return False, studio_proc, studio_proc
-        return True, True, studio_proc
-
-    async def _change_server(
-        self, websocket: Any, request: Dict[str, Any], remove: bool
-    ) -> None:
-        request_id = request.get("id")
-        server_id = request.get("server_id")
-        if (
-            not isinstance(server_id, str)
-            or server_id == "roblox"
-            or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", server_id)
-        ):
-            await self._send_client(
-                websocket,
-                {"type": "server_changed", "id": request_id, "ok": False, "error": "Invalid or protected MCP server id."},
-            )
-            return
-        try:
-            config = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else {}
-            servers = config.setdefault("mcpServers", {})
-            if not isinstance(servers, dict):
-                raise RuntimeError("mcpServers must be a JSON object.")
-            if remove:
-                if server_id == "vscode":
-                    raise RuntimeError("The VS Code MCP server cannot be removed.")
-                servers.pop(server_id, None)
-            else:
-                command = request.get("command")
-                args = request.get("args", [])
-                env = request.get("env", {})
-                if not isinstance(command, str) or not command.strip():
-                    raise RuntimeError("MCP server command is required.")
-                if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
-                    raise RuntimeError("MCP server args must be an array of strings.")
-                if not isinstance(env, dict) or not all(isinstance(k, str) for k in env):
-                    raise RuntimeError("MCP server env must be an object.")
-                servers[server_id] = {"command": command, "args": args, "env": env}
-            temp_path = CONFIG_PATH.with_suffix(".json.tmp")
-            temp_path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            temp_path.replace(CONFIG_PATH)
-            await self.stop_servers()
-            await self.start_servers()
-            await self._send_client(
-                websocket,
-                {"type": "server_changed", "id": request_id, "ok": True, "restarting": False},
-            )
-            await self.broadcast(self._connected_message())
-        except (OSError, json.JSONDecodeError, RuntimeError) as error:
-            await self._send_client(
-                websocket,
-                {"type": "server_changed", "id": request_id, "ok": False, "error": str(error)},
-            )
-
-
-async def _process_running(process_name: str) -> Optional[bool]:
-    try:
-        if os.name == "nt":
-            result = await asyncio.to_thread(
-                subprocess_run,
-                ["tasklist", "/FI", f"IMAGENAME eq {process_name}", "/NH"],
-                5,
-            )
-            return process_name.lower() in result.lower()
-        result = await asyncio.to_thread(subprocess_run, ["pgrep", "-f", process_name], 5)
-        return bool(result.strip())
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-
-
-def subprocess_run(command: List[str], timeout: int) -> str:
-    result = subprocess.run(
-        command,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-        check=False,
-    )
-    return result.stdout
-
-
 def _build_stream_app(hub: "EventHub") -> Any:
     """Build the progress app without binding a port.
 
@@ -1286,6 +1176,11 @@ async def run() -> None:
             "The 'websockets' package is required. Install it with "
             f"'{sys.executable} -m pip install websockets'."
         )
+    if not ALLOWED_EXTENSION_IDS:
+        log(
+            "SECURITY WARNING: ZS_BRIDGE_ALLOWED_EXTENSION_IDS is empty; "
+            "all extension origins are allowed."
+        )
     bridge = Bridge()
     server = await _serve_bridge(bridge)
     listening_msg = f"listening on ws://127.0.0.1:{PORT}"
@@ -1295,7 +1190,7 @@ async def run() -> None:
             listening_msg = f"listening on ws://127.0.0.1:{PORT} and ws://[::1]:{PORT}"
     except Exception:
         pass
-    log(f"snapgent bridge v{BRIDGE_VERSION}")
+    log(f"Gemini Connector bridge v{BRIDGE_VERSION}")
     log(f"{listening_msg} - load the extension and open a supported AI chat")
     stream_runner = None
     try:

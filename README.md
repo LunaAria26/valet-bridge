@@ -3,7 +3,6 @@
 Turn **Google Gemini** (`gemini.google.com`) into an agent that can read and edit
 your VS Code workspace through a local MCP bridge.
 
-This is a Gemini-only fork of [snapgentV3](https://github.com/herdodp/snapgent-connector).
 It drives the normal Gemini web UI — no API key, no subscription.
 
 > Status: **v0.1.0**. Live-verified on Gemini (2026-12-04) on the committed build:
@@ -14,41 +13,71 @@ It drives the normal Gemini web UI — no API key, no subscription.
 ## How it works
 
 ```
-Gemini web chat  →  Gemini Connector extension  →  local bridge (:18613)  →  vscode_mcp  →  workspace
+Gemini web chat  →  Gemini Connector extension  →  local bridge (:18613)  →  VS Code MCP / Word MCP
 ```
 
 1. Open a fresh chat on `gemini.google.com`.
-2. Confirm the bar shows **VS Code**, then click **Start**.
+2. Select **VS Code** or **Microsoft Word** in the bar, then click **Start**.
 3. Describe your task. Gemini replies with a JSON command in a code block.
 4. The extension runs it through the bridge and pastes the result back.
 5. Gemini continues until the task is done.
+
+For an existing Word file, select **Microsoft Word**, click **Choose file**,
+and select a `.doc` or `.docx` file in Word's native picker. **Start** remains
+disabled until a document is selected. Canceling the picker leaves the current
+document unchanged.
+
+### Word report tools
+
+The Word MCP source exposes 26 tools, including `apply_report_template`,
+`append_blocks`, and `get_document_format`. After updating `word_mcp.py`, restart
+the Word MCP server from the extension popup before using the new tools.
+
+Available presets are `academic_id`, `academic_en`, and `business`.
+`academic_id` requires an explicit `margins_cm` object
+(`top`, `right`, `bottom`, `left`) until its default margin policy is approved.
+For example, `academic_en` defaults to A4 and supports `paper: "Letter"`;
+`append_blocks` can write headings, paragraphs, lists, tables, captions, and
+page breaks in one validated request. Use `get_document_format` to inspect the
+result rather than assuming Word applied every setting. Save As accepts `.doc`,
+`.docx`, or `.pdf`; replacing an existing file requires the explicit
+`overwrite: true` argument.
 
 ## Requirements
 
 - Windows (this build), Chromium browser (Chrome/Edge/Brave).
 - VS Code open on the folder you want the agent to work on.
-- Python 3.9+ only if you run `bridge.py` instead of the bundled `bridge.exe`.
+- Microsoft Word desktop installed to use the Microsoft Word target.
+- Python 3.9+ with `requirements.txt` dependencies to run `bridge.py` or use the Word target. Keep `python` on `PATH` for the configured Word MCP server; the bridge's source fallback uses the Windows Python Launcher (`py -3`).
 
 ## Install
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Enable **Developer mode**.
 3. **Load unpacked** → select `gemini-extension/`.
-4. Double-click `start.bat`. Keep the window open.
-5. Open `https://gemini.google.com/app`. The Gemini Connector bar appears above
+4. To use the Word target, install the Python dependencies with
+   `python -m pip install -r requirements.txt`.
+5. Double-click `start.bat`. Keep the window open.
+6. Open `https://gemini.google.com/app`. The Gemini Connector bar appears above
    the composer.
+
+`start.bat` sets the current Gemini Connector ID in the bridge's
+`ZS_BRIDGE_ALLOWED_EXTENSION_IDS` allowlist. An unpacked extension's ID depends
+on its folder path; if you move or reload it from another folder, verify its ID
+in `chrome://extensions` and update `start.bat`. When the variable is empty,
+the bridge retains legacy origin behavior and logs a security warning.
 
 The model button opens Gemini's own account-specific model picker. The connector
 does not maintain a separate list of AI providers or hardcode model availability.
 
-## Coexistence with snapgent
+## Coexistence with the Claude connector
 
-snapgent (used for Claude) runs on ports **17613/17614**. Gemini Connector runs on
-**18613/18614**, so both bridges can run at the same time.
+The separate Claude connector runs on ports **17613/17614**. Gemini Connector
+runs on **18613/18614**, so both bridges can run at the same time.
 
-snapgent also injects on Gemini. To avoid two bars, either:
+If that extension also injects on Gemini, avoid two bars by either:
 
-- `chrome://extensions` → snapgent → Details → Site access → "On specific sites",
+- `chrome://extensions` → the Claude connector → Details → Site access → "On specific sites",
   and remove `gemini.google.com`; or
 - use a separate browser profile for Gemini Connector.
 
@@ -84,7 +113,7 @@ Multi-agent workflow — read `AGENTS.md` first. Plan: `PLAN.md`.
 
 ## License
 
-GPL-3.0-or-later. Gemini Connector is a fork of
-[snapgentV3](https://github.com/herdodp/snapgent-connector) by herdodp; the
-original bridge protocol, parser, and provider structure are derived from it.
+GPL-3.0-or-later. Gemini Connector is derived from
+[snapgentV3](https://github.com/herdodp/snapgent-connector) by herdodp. The
+bridge protocol, parser, and provider structure retain that project's lineage.
 See `LICENSE` and `CHANGELOG.md`.
