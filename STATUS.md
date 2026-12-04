@@ -5,6 +5,15 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:35 — Luna — GitHub source preparation (PARTIAL; VALIDATION BLOCKED)
+
+- Removed the 12 completed historical `handoff/*.md` briefs and `docs/STATUS_ARCHIVE.md` from the current source tree. Kept the protected project instructions and the latest status/audit documents.
+- Updated public install guidance for source checkouts: the repository does not track executables, so `config.json` must select `py -3 vscode_mcp.py` and the actual VS Code workspace. Updated stale product/release wording in README, AGENTS, CLAUDE, PLAN, and CHANGELOG.
+- Replaced the real local path and workspace name in the sanitized Gemini fixture with generic values. Current tracked-tree scan found no personal email, user-home path, or workspace-root path; no `.exe`, `config.json`, `dist/`, or `logs/` files are tracked.
+- `python -m py_compile` for all application modules — PASS. All six extension `node --check` commands — PASS. The four JS stages of `npm.cmd test` (static guard, parser, Gemini fixtures, browser layout) — PASS. Python unittest discovery could not be completed: the Windows asyncio Proactor loop stalled in `socket.accept` while creating its loopback self-pipe inside the network-restricted sandbox. This is an environment block, not a reported test assertion failure. `git diff --check` — PASS.
+- GitHub audit: tag `v0.1.0` points to `f5c2055`; current HEAD `e7c4e9c` is 77 commits beyond it. No remote/upstream or `.github/workflows` CI file is configured. Historical commit author metadata still contains prior email addresses; no history rewrite or push was performed.
+- Future commits for this preparation use the requested `Lunaria` author identity without changing global Git settings. Release version/artifact policy and any history rewrite remain approval gates.
+
 ## 2026-12-05 01:20 — Luna — Repository cleanup (BLOCKED)
 
 - Confirmed tracked Git worktree was clean before cleanup. Ignored local artifacts include production `dist/`, dependencies, logs, two dated backup folders, temporary build/staging outputs, scratch files, and generated Python caches.

@@ -1,4 +1,10 @@
-# Gemini Connector — Master Plan (Multi-Agent)
+# Gemini Connector — Historical Bootstrap Plan (Multi-Agent)
+
+> This is the original 2026-12-03 bootstrap plan and is retained for project
+> history. It predates the Valet Bridge rebrand, Word MCP support, and current
+> audit work. Use `README.md`, `CHANGELOG.md`, and the newest `STATUS.md` entry
+> for current product and release information; old TODO tables below are not a
+> live task board.
 
 | Field | Value |
 |---|---|

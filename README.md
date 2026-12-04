@@ -5,7 +5,9 @@ your VS Code workspace through a local MCP bridge.
 
 It drives the normal Gemini web UI — no API key, no subscription.
 
-> Status: **v0.1.0**. Live-verified on Gemini (2026-12-04) on the committed build:
+> Release status: the local `v0.1.0` tag predates this development branch; the
+> current source has not been published as a GitHub release. The Gemini loop was
+> live-verified on 2026-12-04:
 > Start → bootstrap → `list_commands` (30 tools) → read-only `get_workspace_info`
 > round trip → Stop → page reload, with the composer left usable throughout. See
 > `STATUS.md` for the evidence and `docs/TESTING.md` for the checklist.
@@ -56,10 +58,28 @@ result rather than assuming Word applied every setting. Save As accepts `.doc`,
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Enable **Developer mode**.
 3. **Load unpacked** → select `gemini-extension/`.
-4. To use the Word target, install the Python dependencies with
+4. For a source checkout or the Word target, install the Python dependencies with
    `python -m pip install -r requirements.txt`.
-5. Double-click `start.bat`. Keep the window open.
-6. Open `https://gemini.google.com/app`. The Valet Bridge bar appears above
+5. In a source checkout, copy `config.example.json` to `config.json`. Since
+   executable files are not tracked in Git, change the `vscode` entry in
+   `config.json` to run the Python server:
+
+   ```json
+   "vscode": {
+     "command": "py",
+     "args": ["-3", "vscode_mcp.py"],
+     "env": {
+       "VSCODE_WORKSPACE": "C:\\workspace\\your-project"
+     }
+   }
+   ```
+
+   Replace the example path with the folder VS Code has open. The `word` entry
+   can stay as-is if Microsoft Word is installed; remove it if you do not need
+   the Word target. `config.json` is local and ignored by Git.
+6. Double-click `start.bat`. In a source checkout without `bridge.exe`, it runs
+   `bridge.py` via `py -3`. Keep the window open.
+7. Open `https://gemini.google.com/app`. The Valet Bridge bar appears above
    the composer.
 
 `start.bat` sets the current Valet Bridge ID in the bridge's
@@ -110,8 +130,9 @@ If that extension also injects on Gemini, avoid two bars by either:
   inside `message-content`, re-audit before trusting it.
 - Behaviour depends on Gemini's own model picker; the connector does not pin a
   model. Model choice is account-specific and may change between sessions.
-- Windows build only (`bridge.exe` / `vscode_mcp.exe` are prebuilt). On other
-  platforms run `bridge.py` with Python 3.9+.
+- The packaged tray application targets Windows. Executables are not committed
+  to this repository; source checkouts can run `bridge.py` with Python 3.9+ and
+  a source-based `config.json` as described above.
 - `academic_en` does not add page numbers automatically. APA-style top-right
   numbering can be added explicitly with `insert_page_number` using
   `position="header"` and `align="right"`.

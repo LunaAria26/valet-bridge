@@ -1,6 +1,6 @@
 # Claude — start here
 
-You are working on **Gemini Connector** in `<workspace>`.
+You are working on **Valet Bridge** in `<workspace>`.
 
 Read, in this order:
 
@@ -9,10 +9,10 @@ Read, in this order:
 3. `COORDINATION.md` — who currently owns which files.
 4. `STATUS.md` — latest progress and blockers.
 
-Your tasks arrive as briefs in `handoff/`. Keep each session short (~10 messages).
-If you run out of quota or context: stop, update `STATUS.md`, and leave a handoff
-note so the next account can continue. All state must live on disk, never only in
-this chat.
+Task briefs may be supplied directly by the user. Historical handoff briefs are
+not kept in the public source tree. Keep each session short (~10 messages). If
+you run out of quota or context: stop and update `STATUS.md` with a concise
+resume note. All durable state must live in the repository, not only in chat.
 
 Do not edit a file that `COORDINATION.md` lists as owned by another agent.
 Do not run `git reset`, `git checkout -- .`, `git clean`, or `git stash`.

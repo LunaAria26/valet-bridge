@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Gemini Connector. This project follows
+All notable changes to Valet Bridge. This project follows
 [Semantic Versioning](https://semver.org/) once a public release exists.
 
 ## Unreleased

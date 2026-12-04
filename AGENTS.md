@@ -5,9 +5,10 @@ Read this file first, then `PLAN.md`. This project is built by multiple agents i
 
 ## Project
 
-**Gemini Connector** — a Gemini-only fork of snapgentV3. A browser extension turns
-`gemini.google.com` into an agent that runs VS Code MCP tools through a local
-bridge. Target release: `v0.1.0`.
+**Valet Bridge** — a Gemini-only browser extension and local MCP bridge, derived
+from snapgentV3. It supports VS Code workspace tools and an optional Microsoft
+Word target. The local `v0.1.0` tag predates this branch; the next release
+version is not set.
 
 - Workspace: `<workspace>`
 - Extension folder: `gemini-extension/`
