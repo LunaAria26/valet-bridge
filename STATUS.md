@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:08 — Luna — LUNA_PLAN F18 source/runtime consistency audit (NEEDS-OWNER-REVIEW)
+
+- Read-only check: 30 `_tool(...)` declarations in `vscode_mcp.py`; README reports 30. The historical 28-tool `list_commands` result was not rerun. Root `vscode_mcp.exe` is not tracked by Git and has a 2026-12-04 18:58:39 file timestamp; the stale-binary explanation is plausible but `[VERIFY]`.
+- Confirmed source observations: MCP `clientInfo.name` is still `gemini-connector-bridge`; `get_bridge_health` contains literal default `18613` while `bridge.py` defines `DEFAULT_PORT`; monitor change detection compares only server IDs/alive flags; Windows `add_signal_handler` errors are ignored and the CLI wrapper does not explicitly catch `KeyboardInterrupt`.
+- No `.snapgent/skills` literal or matching entry was found in the inspected source/log paths, so the historical failure cause remains `[VERIFY]`.
+- Per F18, did not execute/rebuild an `.exe` or modify source. Owner review needed to decide whether to rename protocol client info, centralize the port default, alter Windows shutdown handling, and refresh a live MCP tool catalog. Commit records this audit only.
+
 ## 2026-12-05 01:07 — Luna — LUNA_PLAN F17 Word COM error context (SKIP: already addressed)
 
 - Read current `apply_report_template`: Word-not-running/no-active-document failures are explicit, and page setup, each style (including style ID/property), and page-number failures are wrapped with the preset and failing phase.
