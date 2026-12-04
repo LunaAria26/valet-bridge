@@ -2121,6 +2121,7 @@
       ].filter(Boolean).join("\n\n"),
       targetServer: selectedTargetId,
       targetName: ui.getTargetName(),
+      persona: ui.getPersonaEnabled(),
     });
   }
 
@@ -3521,6 +3522,20 @@
     } catch {}
     function getCustomPrompt() { return customPrompt; }
 
+    // â”€â”€ Persona toggle (persisted) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Default ON when the key is absent so existing behaviour is unchanged. The
+    // value is cached synchronously for startSession/resend; the UI (F7) writes
+    // the key and listens via storage.onChanged.
+    let personaEnabled = true;
+    try {
+      chrome.storage.local.get("zsPersonaEnabled", (r) => {
+        if (r && typeof r.zsPersonaEnabled === "boolean") {
+          personaEnabled = r.zsPersonaEnabled;
+        }
+      });
+    } catch {}
+    function getPersonaEnabled() { return personaEnabled !== false; }
+
     function mergedMcpServers() {
       return ((A.bridge && A.bridge.servers) || [])
         .filter((server) => server && typeof server.id === "string" && server.id)
@@ -4682,7 +4697,7 @@
     }
 
     build();
-    return { setStatus, setTarget, getTargetName, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, setCoverDetail, toast, banner, showImages, nudgeStart, updateStartGate, refreshSetup, getCustomPrompt, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
+    return { setStatus, setTarget, getTargetName, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, setCoverDetail, toast, banner, showImages, nudgeStart, updateStartGate, refreshSetup, getCustomPrompt, getPersonaEnabled, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
   })();
 
   // ── Live token + timer, shown ONLY on a tool call's chip detail. The

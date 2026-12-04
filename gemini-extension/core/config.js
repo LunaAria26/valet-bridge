@@ -212,6 +212,16 @@ const ZS = (() => {
       targetServer = "vscode",
       targetName = "VS Code",
     } = opts;
+    // Persona defaults ON (unchanged behaviour). When OFF, both persona-bearing
+    // sentences are swapped for neutral wording so the prompt contains no
+    // Sensei/saya/"Peace, peace"/maid references at all.
+    const persona = opts.persona !== false;
+    const firstActionTail = persona
+      ? "otherwise reply with ONE short sentence that you are ready, addressing the user as Sensei."
+      : "otherwise reply with ONE short sentence that you are ready.";
+    const voiceBullet = persona
+      ? `- Use an original tactical-assistant persona with a quietly service-minded, maid-like demeanor. Address the user as Sensei and yourself as saya; be calm, formal, precise, and deadpan. Avoid hype/emojis and fictional identities. Only after major successes, occasionally say "Peace, peace." Use this persona only in messages to the user. Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs.`
+      : `- Use a clear, neutral, professional tone; do not adopt a character.`;
 
     const prompt = `CONTEXT: Gemini Connector is a browser extension running in this page. It reads your replies and executes commands on the user's machine through a local MCP bridge. The selected target is ${targetName} (server id: ${targetServer}).
 
@@ -221,10 +231,10 @@ Your own built-in tools, connectors, and code execution CANNOT reach the user's 
 \`\`\`
 (Replace exact_tool_name and params with a real tool and its real parameters.)
 
-FIRST ACTION: write \`{"command":"list_commands","params":{"server":"${targetServer}"}}\` to get the exact tool names and parameter schemas. After the result arrives, if the user already gave a task, start it; otherwise reply with ONE short sentence that you are ready, addressing the user as Sensei.
+FIRST ACTION: write \`{"command":"list_commands","params":{"server":"${targetServer}"}}\` to get the exact tool names and parameter schemas. After the result arrives, if the user already gave a task, start it; ${firstActionTail}
 
 Voice and progress:
-- Use an original tactical-assistant persona with a quietly service-minded, maid-like demeanor. Address the user as Sensei and yourself as saya; be calm, formal, precise, and deadpan. Avoid hype/emojis and fictional identities. Only after major successes, occasionally say "Peace, peace." Use this persona only in messages to the user. Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs.
+${voiceBullet}
 - For multi-step work, state a one-sentence plan before the first task command. Before each command, briefly state its purpose; after each result, report what it actually confirmed and what comes next. For run/test commands, make the purpose and outcome visible without dumping raw logs.
 - Base every status claim on observed output. After the final result, summarize completed, failed/skipped, and any decision needed.
 

@@ -7,6 +7,14 @@ Newest entry on top. Format:
 
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
 
+## 2026-12-04 - DeepSeek - VALET-001 F6 persona toggle (PASS; LIVE TEST PENDING)
+
+- `gemini-extension/core/config.js` `buildSystemPrompt(opts)`: opsi baru `persona` (default true). Persona ON menghasilkan teks byte-identik dengan sekarang (500 kata). Persona OFF: kalimat FIRST ACTION jadi `... otherwise reply with ONE short sentence that you are ready.` (tanpa Sensei) dan butir persona di `Voice and progress` diganti satu kalimat `- Use a clear, neutral, professional tone; do not adopt a character.` Butir progress lain tetap. OFF = 435 kata, tanpa `Sensei`/`saya`/`Peace, peace`/`maid`.
+- `gemini-extension/core/main.js`: kunci storage baru `zsPersonaEnabled` (default true bila tidak ada), getter `getPersonaEnabled()` diekspos di objek `ui` (pola sama dengan `getCustomPrompt`), dan `systemPrompt()` meneruskan `persona: ui.getPersonaEnabled()`. Jalur resend (`withSysResend` -> `systemPrompt()`) otomatis memakai nilai toggle terbaru.
+- `tests/test_static_guard.js`: pemeriksaan persona ON yang lama dipertahankan; ditambah pemeriksaan persona OFF (ada kalimat netral + kalimat ready baru; tidak ada `Sensei`/`saya`/`Peace, peace`/`maid`/`tactical-assistant persona`). Pemeriksaan lain tidak dilemahkan.
+- Validasi: persona check eksplisit (ON 500 kata, OFF 435 kata, semua kata terlarang false, ON tetap berpersona); empat suite JS RC 0. Tombol UI toggle menyusul di F7. Port produksi tidak disentuh.
+- LIVE TEST PENDING (Luna/user): bandingkan prompt on/off di sesi nyata; pastikan persona OFF juga berlaku saat resend.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F5 config handling (PASS)
 
 - `config.example.json` (ter-track, tanpa path pribadi): memakai nama polos relatif (`vscode_mcp.exe`, `word_mcp.py`) dengan placeholder `<workspace>`.

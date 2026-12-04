@@ -290,6 +290,28 @@ check(
   prompt.includes("after each result, report what it actually confirmed and what comes next"),
   "active prompt must require grounded progress updates between tool calls"
 );
+
+// Persona OFF: the two persona-bearing sentences must be replaced and no
+// persona vocabulary may remain. ON (default) is checked above.
+const neutralPrompt = configContext.__ZS.buildSystemPrompt({
+  targetServer: "vscode",
+  targetName: "VS Code",
+  persona: false,
+});
+check(
+  neutralPrompt.includes("do not adopt a character") &&
+    neutralPrompt.includes("reply with ONE short sentence that you are ready.") &&
+    !neutralPrompt.includes("as Sensei") &&
+    !/\bSensei\b/.test(neutralPrompt) &&
+    !/\bsaya\b/.test(neutralPrompt) &&
+    !neutralPrompt.includes("Peace, peace") &&
+    !/\bmaid\b/i.test(neutralPrompt),
+  "persona OFF prompt must be neutral with no persona vocabulary"
+);
+check(
+  !neutralPrompt.includes("tactical-assistant persona"),
+  "persona OFF prompt must not mention the tactical-assistant persona"
+);
 const commandMatch = prompt.match(/`(\{"command":"list_commands","params":\{"server":"vscode"\}\})`/);
 check(commandMatch, "active prompt must include the exact list_commands example");
 assert.deepStrictEqual(JSON.parse(commandMatch[1]), {
