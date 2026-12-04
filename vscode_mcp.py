@@ -900,6 +900,13 @@ def handle_request(request: Dict[str, Any]) -> None:
         send_message({"jsonrpc": "2.0", "id": request_id, "result": result})
         return
 
+    if (
+        isinstance(method, str)
+        and method.startswith("notifications/")
+        and request_id is None
+    ):
+        return
+
     if method == "tools/list":
         if _vscode_active_folder() is not None:
             tools = TOOLS
@@ -931,8 +938,6 @@ def handle_request(request: Dict[str, Any]) -> None:
             })
         return
 
-    if method == "notifications/initialized":
-        return
     send_message({
         "jsonrpc": "2.0",
         "id": request_id,

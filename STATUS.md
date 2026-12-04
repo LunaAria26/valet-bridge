@@ -918,3 +918,13 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (14 tests) and `git diff --check`
   passed; the regression checks both the warning and the health-only catalog.
 - Next: R15.
+
+## 2026-12-05 01:12 +07 — Luna — LUNA audit R15 (PASS; residuals [VERIFY])
+
+- Verified unknown `notifications/*` messages fell through to method-not-found
+  with `id: null`; no-ID notifications are now ignored without a response.
+- Validation: focused `test_vscode_mcp.py` (15 tests), `py_compile
+  vscode_mcp.py`, and `git diff --check` passed.
+- `[VERIFY]` Malformed JSON remains ignored without a parse-error response, and
+  initialization continues to advertise the existing fixed protocol version.
+- Next: R16.

@@ -50,6 +50,8 @@ All notable changes to Gemini Connector. This project follows
   Windows editor process names exactly.
 - MCP `tools/list` now logs why workspace tools are hidden when no active
   project folder can be detected; bridge health remains available.
+- Unknown MCP notifications are ignored instead of receiving an invalid
+  method-not-found response with a null ID.
 
 ## [0.1.0] — 2026-12-04
 

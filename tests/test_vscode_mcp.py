@@ -276,5 +276,15 @@ class StdioRequestIsolationTests(unittest.TestCase):
         self.assertIn("request failed", stderr.getvalue())
 
 
+class MCPNotificationTests(unittest.TestCase):
+    def test_unknown_notifications_are_ignored_without_response(self):
+        messages = []
+        with patch.object(vscode_mcp, "send_message", side_effect=messages.append):
+            vscode_mcp.handle_request({"method": "notifications/initialized"})
+            vscode_mcp.handle_request({"method": "notifications/cancelled"})
+
+        self.assertEqual(messages, [])
+
+
 if __name__ == "__main__":
     unittest.main()
