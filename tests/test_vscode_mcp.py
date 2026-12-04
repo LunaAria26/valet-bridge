@@ -4,8 +4,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.error import URLError
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import vscode_mcp
 
@@ -166,12 +167,30 @@ class ToolDescriptionTests(unittest.TestCase):
 
 class ProcessExecutionTests(unittest.TestCase):
     def test_run_process_does_not_inherit_mcp_protocol_stdin(self):
-        result = type("Result", (), {"stdout": "ok", "stderr": "", "returncode": 0})()
-        with patch.object(vscode_mcp.subprocess, "run", return_value=result) as run:
+        process = SimpleNamespace(returncode=0)
+        process.communicate = Mock(return_value=("ok", ""))
+        with patch.object(vscode_mcp.subprocess, "Popen", return_value=process) as popen:
             output = vscode_mcp._run_process(["tool"], Path("."), timeout=5)
 
         self.assertEqual(output, "ok")
-        self.assertIs(run.call_args.kwargs["stdin"], vscode_mcp.subprocess.DEVNULL)
+        self.assertIs(popen.call_args.kwargs["stdin"], vscode_mcp.subprocess.DEVNULL)
+
+    def test_windows_timeout_terminates_process_tree_and_reaps_parent(self):
+        process = SimpleNamespace(pid=1234, returncode=None)
+        process.communicate = Mock(
+            side_effect=[
+                vscode_mcp.subprocess.TimeoutExpired(["tool"], 1),
+                ("", ""),
+            ]
+        )
+        taskkill = SimpleNamespace(returncode=0, stderr="")
+        with patch.object(vscode_mcp.subprocess, "Popen", return_value=process):
+            with patch.object(vscode_mcp.subprocess, "run", return_value=taskkill) as run:
+                with patch.object(vscode_mcp.os, "name", "nt"):
+                    with self.assertRaises(vscode_mcp.subprocess.TimeoutExpired):
+                        vscode_mcp._run_process(["tool"], Path("."), timeout=1)
+
+        self.assertEqual(run.call_args.args[0], ["taskkill", "/PID", "1234", "/T", "/F"])
 
 
 class StdioRequestIsolationTests(unittest.TestCase):

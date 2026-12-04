@@ -483,6 +483,15 @@ class MCPServer:
                 }
             )
             response = await asyncio.wait_for(future, timeout=timeout)
+        except asyncio.TimeoutError:
+            await self._cancel_pending_request(request_id, "Request timed out.")
+            raise
+        except asyncio.CancelledError:
+            try:
+                await self._cancel_pending_request(request_id, "Request cancelled.")
+            except asyncio.CancelledError:
+                pass
+            raise
         finally:
             self._pending.pop(request_id, None)
         if "error" in response:
@@ -491,6 +500,21 @@ class MCPServer:
                 raise RuntimeError(str(detail.get("message") or detail))
             raise RuntimeError(str(detail))
         return response.get("result")
+
+    async def _cancel_pending_request(self, request_id: int, reason: str) -> None:
+        notification = asyncio.create_task(
+            self._notify(
+                "notifications/cancelled",
+                {"requestId": request_id, "reason": reason},
+            )
+        )
+        try:
+            await asyncio.wait_for(asyncio.shield(notification), timeout=1)
+        except asyncio.CancelledError:
+            notification.cancel()
+            raise
+        except Exception as error:
+            log(f"[{self.server_id}] MCP cancellation notification failed: {error}")
 
     async def _notify(self, method: str, params: Optional[Dict[str, Any]] = None) -> None:
         await self._send(

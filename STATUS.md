@@ -872,3 +872,17 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (18 tests), including a
   stalled drain timeout and lock-release assertion; passed.
 - Next: R11.
+
+## 2026-12-05 01:04 +07 — Luna — LUNA audit R11 (PASS)
+
+- Verified request timeout/disconnect removed only the pending future, while
+  `subprocess.run` could not terminate a Windows child process tree.
+- MCP requests now send bounded `notifications/cancelled`; timed-out workspace
+  commands use `Popen`, attempt `taskkill /T /F` on Windows, reap the child,
+  and retain a direct-process fallback.
+- Validation: focused `test_bridge_foundation.py` (19 tests) and
+  `test_vscode_mcp.py` (11 tests), plus `git diff --check`, passed. The first
+  cancellation-test run exposed a missing `json` import in its fixture; fixed
+  the fixture and reran successfully.
+- Next: R12. As required by the plan, R12 is an owner-review architecture
+  decision; if not approved, mark it `NEEDS-OWNER-REVIEW` and continue to R13.

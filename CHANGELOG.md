@@ -43,6 +43,8 @@ All notable changes to Gemini Connector. This project follows
   shutdown even if an earlier teardown step fails.
 - MCP stdin writes now bound `drain()` waits so a full/stalled pipe cannot hold
   the per-server write lock forever.
+- MCP request timeouts/disconnects now send `notifications/cancelled`; timed-out
+  Windows workspace commands attempt to terminate their full process tree.
 
 ## [0.1.0] — 2026-12-04
 

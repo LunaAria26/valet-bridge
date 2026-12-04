@@ -173,23 +173,62 @@ def _iter_files(base: Path) -> Iterable[Path]:
                 yield candidate
 
 
+def _terminate_process_tree(process: subprocess.Popen) -> None:
+    if os.name == "nt":
+        try:
+            result = subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=5,
+                check=False,
+            )
+            if result.returncode == 0:
+                return
+            detail = result.stderr.strip() or f"taskkill exited with status {result.returncode}"
+        except (OSError, subprocess.SubprocessError) as error:
+            detail = f"{type(error).__name__}: {error}"
+        try:
+            sys.stderr.write(f"Could not terminate subprocess tree: {detail}\n")
+        except (OSError, ValueError):
+            pass
+    try:
+        process.kill()
+    except OSError:
+        pass
+
+
 def _run_process(command: List[str], root: Path, timeout: int = 30) -> str:
-    result = subprocess.run(
+    process = subprocess.Popen(
         command,
         cwd=str(root),
         stdin=subprocess.DEVNULL,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
         errors="replace",
         shell=False,
-        timeout=timeout,
-        check=False,
     )
-    output = result.stdout.strip() or result.stderr.strip() or "(no output)"
-    if result.returncode:
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _terminate_process_tree(process)
+        try:
+            process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                process.kill()
+            except OSError:
+                pass
+            process.communicate()
+        raise
+    output = stdout.strip() or stderr.strip() or "(no output)"
+    if process.returncode:
         raise RuntimeError(
-            f"Command exited with status {result.returncode}:\n{output[:MAX_FILE_CHARS]}"
+            f"Command exited with status {process.returncode}:\n{output[:MAX_FILE_CHARS]}"
         )
     return output[:MAX_FILE_CHARS]
 

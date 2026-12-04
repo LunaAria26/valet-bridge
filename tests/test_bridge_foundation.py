@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import sys
 import unittest
@@ -237,6 +238,40 @@ class MCPWriteTimeoutTests(unittest.IsolatedAsyncioTestCase):
                 await server._send({"jsonrpc": "2.0", "method": "ping"})
 
         self.assertFalse(server._write_lock.locked())
+
+
+class MCPRequestCancellationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_timeout_and_disconnect_send_cancellation_notifications(self):
+        class FakeStdin:
+            def __init__(self):
+                self.messages = []
+                self.first_write = asyncio.Event()
+
+            def write(self, data):
+                self.messages.append(json.loads(data.decode("utf-8")))
+                self.first_write.set()
+
+            async def drain(self):
+                return None
+
+        stdin = FakeStdin()
+        server = bridge.MCPServer("test", {})
+        server.process = SimpleNamespace(returncode=None, stdin=stdin)
+        with self.assertRaises(asyncio.TimeoutError):
+            await server._request("tools/call", {}, timeout=0.01)
+
+        self.assertEqual(stdin.messages[1]["method"], "notifications/cancelled")
+        self.assertEqual(stdin.messages[1]["params"]["requestId"], 1)
+
+        stdin.messages.clear()
+        stdin.first_write.clear()
+        request = asyncio.create_task(server._request("tools/call", {}, timeout=30))
+        await stdin.first_write.wait()
+        request.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await request
+        self.assertEqual(stdin.messages[1]["method"], "notifications/cancelled")
+        self.assertEqual(stdin.messages[1]["params"]["requestId"], 2)
 
 
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
