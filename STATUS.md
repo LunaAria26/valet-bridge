@@ -5,6 +5,15 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 (jam tidak diketahui, setelah 19:21) â€” Claude â€” VALET-PLAN brief VALET-001/002 (PASS; dokumen saja)
+
+- Membaca `handoff/valet-001-deepseek-build.md` (brief untuk DeepSeek, ditulis agen perencana sebelumnya). Isinya konsisten dengan keputusan user: pystray + Pillow, satu exe dengan flag `--mcp`, PyInstaller onedir `--noconsole`, autostart default mati, persona default ON, port dan allowlist origin tidak diubah.
+- Mengubah valet-001: nama final **Valet Bridge** (keputusan user) menggantikan "Valet" dan pertanyaan akhiran Bridge/Link; gerbang awal F9 dihapus. Menambah catatan di F0: jika `git status` tidak bersih (perubahan lama dari LUNA-008 dan sebelumnya masih belum ter-commit), DeepSeek tidak boleh commit, stage, atau membuang perubahan itu dan harus berhenti di F0 untuk keputusan user.
+- Membuat `handoff/valet-002-luna-testing.md` (sebelumnya dirujuk valet-001 tetapi belum ada): Luna sebagai penguji tanpa mengedit source, dengan gate per fase F1-F9.
+- Tidak ada source, build, git, atau produksi yang disentuh. Tidak ada tes dijalankan karena hanya dokumen yang berubah.
+- Pemeriksaan git_status kemudian: worktree ternyata bersih kecuali 4 file milik entri ini (COORDINATION.md, STATUS.md, dua brief valet). Daftar file kotor di entri LUNA-008 G6 sudah usang. Keempat file di-commit path-spesifik agar F0 DeepSeek mulai dari worktree bersih.
+- Gap terbuka: `apply_report_template` dan keputusan margin `academic_id` masih tertunda seperti sebelumnya.
+
 ## 2026-12-04 19:21 — Luna — LUNA-008 G6 (PASS; task complete)
 
 - After explicit user approval, staged only `bridge.py` and

@@ -37,6 +37,7 @@ One writer per file. See `AGENTS.md` for the full rules.
 | LUNA-007 | Luna | BLOCKED | released | 12-04 | F1/F2/F3 pass; F4 `apply_report_template` remains a known issue and is deferred per LUNA-007-DIAG. Test document is mixed-state; no further Word writes. See STATUS 15:58. |
 | LUNA-007-DIAG | Claude (atas permintaan user, Luna mentok) | DONE (apply_report_template DITUNDA, known issue) | `word_mcp.py`, `tests/test_word_mcp_formatting.py`, `STATUS.md`, `COORDINATION.md` | 12-04 | Diagnosis error COM `-2147467259` di `apply_report_template`. Tambah nama properti di pesan error + tes COM palsu. Tidak menyentuh bridge.py, prompt, atau produksi. Uji live Word dijalankan user. |
 | LUNA-008 | Luna | DONE | released | 12-04 | G0–G6 complete. Promoted and verified R3 build on 18613/18614; user-reported Choose file + Start showed `active 26 tools Tes003.docx`, connection accepted. Commit `38545a070bfe4a769e670060718b498628b8c143` contains only `bridge.py` and `tests/test_bridge_health.py`. |
+| VALET-PLAN | Claude | DONE | released | 12-04 | Rapikan brief VALET-001 (nama final Valet Bridge, catatan git status kotor) dan tulis brief tes Luna VALET-002. Hanya dokumen; tanpa source, build, atau git. |
 
 ## Queue (unclaimed)
 
