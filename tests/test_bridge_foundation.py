@@ -351,6 +351,31 @@ class MCPRequestCancellationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stdin.messages[1]["params"]["requestId"], 2)
 
 
+class MCPToolResultNormalizationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_non_object_results_become_typed_text_blocks(self):
+        server = bridge.MCPServer("test", {})
+        server.process = SimpleNamespace(returncode=None)
+        with patch.object(server, "_request", AsyncMock(side_effect=["plain", None])):
+            string_result = await server.call_tool("echo", {}, timeout=1)
+            null_result = await server.call_tool("echo", {}, timeout=1)
+
+        self.assertEqual(
+            string_result["content"],
+            [{"type": "text", "text": "plain"}],
+        )
+        self.assertEqual(
+            null_result["content"],
+            [{"type": "text", "text": "null"}],
+        )
+
+    async def test_invalid_content_is_reported_instead_of_success_shaped(self):
+        server = bridge.MCPServer("test", {})
+        server.process = SimpleNamespace(returncode=None)
+        with patch.object(server, "_request", AsyncMock(return_value={"content": None})):
+            with self.assertRaisesRegex(RuntimeError, "invalid content; expected an array"):
+                await server.call_tool("echo", {}, timeout=1)
+
+
 class ToolReplayGuardTests(unittest.IsolatedAsyncioTestCase):
     def _server(self, server_id, read_only=True):
         annotations = {"readOnlyHint": True} if read_only else {}

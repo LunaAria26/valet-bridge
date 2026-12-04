@@ -550,7 +550,15 @@ class MCPServer:
             {"name": tool_name, "arguments": arguments},
             timeout=timeout,
         )
-        return result if isinstance(result, dict) else {"content": [{"text": str(result)}]}
+        if not isinstance(result, dict):
+            text = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
+            return {"content": [{"type": "text", "text": text}]}
+        content = result.get("content")
+        if not isinstance(content, list):
+            raise RuntimeError("MCP tools/call returned invalid content; expected an array.")
+        if any(not isinstance(item, dict) for item in content):
+            raise RuntimeError("MCP tools/call returned an invalid content block.")
+        return result
 
     async def _read_stdout(self) -> None:
         process = self.process

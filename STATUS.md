@@ -1033,3 +1033,14 @@ Newest entry on top. Format:
   `py_compile bridge.py`, and `git diff --check` passed. Regression holds
   concurrent calls from two clients using the same request ID.
 - Next: F8.
+
+## 2026-12-05 01:32 +07 — Luna — LUNA audit F8 (PASS)
+
+- Verified non-dict MCP results produced untyped blocks, `None` became the
+  literal text `"None"`, and invalid `content` failed downstream.
+- Non-object values now become typed text blocks (`None` as JSON `"null"`).
+  Object results require an array of object content blocks and report malformed
+  results explicitly.
+- Validation: focused `test_bridge_foundation.py` (31 tests),
+  `py_compile bridge.py`, and `git diff --check` passed.
+- Next: F9.
