@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import patch
 
@@ -25,6 +26,46 @@ class EventHubHealthTests(unittest.TestCase):
         self.assertEqual(snapshot["recent_error"]["tool"], "read_file")
         self.assertEqual(snapshot["recent_error"]["summary"], "missing file " + ("x" * 187))
         self.assertLessEqual(len(snapshot["recent_error"]["summary"]), 200)
+
+
+class StreamFrameValidationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_client_progress_event_is_whitelisted_and_internal_fields_are_reserved(self):
+        instance = bridge.Bridge()
+        await instance._handle_request(None, {
+            "type": "stream",
+            "event": "stream\nforged: yes",
+            "seq": -1,
+        })
+        self.assertEqual(instance.hub._recent, [])
+
+        await instance._handle_request(None, {
+            "type": "stream",
+            "event": "stream",
+            "seq": -1,
+            "at": -1,
+            "self": "invalid keyword",
+            "message": "safe",
+        })
+        frame = instance.hub._recent[-1]
+        self.assertEqual(frame["seq"], 1)
+        self.assertNotEqual(frame["at"], -1)
+        self.assertEqual(frame["event"], "stream")
+        self.assertNotIn("self", frame)
+
+    async def test_oversized_progress_frame_is_reduced_to_bounded_metadata(self):
+        hub = EventHub()
+        frame = hub.publish("stream", message="x" * bridge.MAX_STREAM_FRAME_BYTES)
+
+        self.assertTrue(frame["truncated"])
+        self.assertNotIn("message", frame)
+        self.assertLess(
+            len(json.dumps(frame).encode("utf-8")),
+            bridge.MAX_STREAM_FRAME_BYTES,
+        )
+
+    async def test_event_hub_rejects_unknown_event_names(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported progress event"):
+            EventHub().publish("invalid\nevent")
 
 
 class BridgeOriginPolicyTests(unittest.TestCase):

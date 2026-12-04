@@ -31,6 +31,10 @@ LOG_PATH = ROOT / "logs" / "bridge_debug.log"
 HOSTS = ["127.0.0.1", "::1"]
 STREAM_HOST = "127.0.0.1"
 STREAM_BACKLOG = 200
+MAX_STREAM_FRAME_BYTES = 256 * 1024
+ALLOWED_STREAM_EVENTS = frozenset({
+    "tool_start", "tool_end", "tool_loading", "stream", "progress", "stall",
+})
 
 # Internal defaults used when the matching environment variable is absent. The
 # extension ID mirrors start.bat, so a tray-launched valet.exe with no environment
@@ -625,8 +629,14 @@ class EventHub:
         self._active_clients = count
 
     def publish(self, event: str, **payload: Any) -> Dict[str, Any]:
+        if event not in ALLOWED_STREAM_EVENTS:
+            raise ValueError(f"Unsupported progress event: {event}")
+        payload = {key: value for key, value in payload.items() if key not in {"seq", "at"}}
         self._seq += 1
-        frame = {"seq": self._seq, "at": time.time(), "event": event, **payload}
+        frame = {**payload, "seq": self._seq, "at": time.time(), "event": event}
+        if len(json.dumps(frame, ensure_ascii=False).encode("utf-8")) > MAX_STREAM_FRAME_BYTES:
+            log(f"progress frame too large for event={event!r}; publishing truncated metadata")
+            frame = {"seq": self._seq, "at": time.time(), "event": event, "truncated": True}
         self._recent.append(frame)
         if len(self._recent) > self._backlog:
             del self._recent[: len(self._recent) - self._backlog]
@@ -962,7 +972,12 @@ class Bridge:
             if isinstance(nested, dict):
                 payload.update(nested)
             event = payload.pop("event", None) or ("stream" if kind == "stream" else "progress")
-            self.hub.publish(str(event), **payload)
+            if not isinstance(event, str) or event not in ALLOWED_STREAM_EVENTS:
+                log(f"rejected progress event={event!r}")
+                return
+            for reserved in ("seq", "at", "self"):
+                payload.pop(reserved, None)
+            self.hub.publish(event, **payload)
         elif kind == "stream_status":
             await self._send_client(
                 websocket,
@@ -1246,7 +1261,8 @@ def _build_stream_app(hub: "EventHub") -> Any:
                 except asyncio.CancelledError:
                     raise
                 body = json.dumps(frame, ensure_ascii=False)
-                chunk = f"id: {frame['seq']}\nevent: {frame['event']}\ndata: {body}\n\n"
+                event = str(frame["event"]).replace("\r", "").replace("\n", "")
+                chunk = f"id: {frame['seq']}\nevent: {event}\ndata: {body}\n\n"
                 await response.write(chunk.encode("utf-8"))
         return response
 

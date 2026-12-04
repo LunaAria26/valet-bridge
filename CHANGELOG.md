@@ -13,6 +13,8 @@ All notable changes to Gemini Connector. This project follows
   directories, preventing reads outside the selected workspace.
 - The progress HTTP server now requires a loopback Host header on its configured
   port and only reflects explicitly allowed origins in CORS responses.
+- Client progress frames now use a fixed event allowlist, reserved sequence/time
+  fields, and a bounded payload size.
 
 ## [0.1.0] — 2026-12-04
 

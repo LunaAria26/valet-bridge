@@ -703,3 +703,15 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_stream_origin.py` (9 tests) and
   `git diff --check` passed.
 - Next: S5.
+
+## 2026-12-05 00:34 +07 — Luna — LUNA audit S5 (PASS)
+
+- Verified client progress events entered `EventHub.publish` without event
+  validation; `seq`/`at` could override internal values, and `self` could make
+  the keyword call fail.
+- Added fixed event names, rejects unknown names, strips reserved client fields,
+  builds internal sequence/time after payload, sanitizes SSE event newlines,
+  and truncates oversized progress frames to bounded metadata at 256 KiB.
+- Validation: focused `test_bridge_health.py` (9 tests), including event
+  injection, reserved fields, unknown event, and oversize frame cases; all pass.
+- Next: S6.
