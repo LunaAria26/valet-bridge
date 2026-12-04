@@ -5,6 +5,11 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 02:21 — Luna — Public history gate (BLOCKED)
+
+- The owner authorized scrubbing historical local workspace paths. The repository's `AGENTS.md` restricts history-changing/destructive Git actions to the human or OpenCode, so Luna did not rewrite history. No force-push or other remote action was performed.
+- The user will connect the `LunaAria26` GitHub account before publication. Until a human/OpenCode completes the authorized history scrub and the target account is available, the local commits and Windows ZIP remain unpushed.
+
 ## 2026-12-05 02:18 — Luna — Windows distribution final review (LOCAL COMPLETE; PUBLISH BLOCKED)
 
 - Finalized the Windows portable ZIP flow, renamed the extension directory to `valet-extension/`, updated the beginner-facing README, and added Windows CI plus tag-triggered release automation. Updated the active fixture label and project instruction to use Valet Bridge.
