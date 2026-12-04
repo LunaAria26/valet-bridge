@@ -707,6 +707,7 @@ class Bridge:
         self.servers: Dict[str, MCPServer] = {}
         self.clients = set()
         self._client_lock = asyncio.Lock()
+        self._server_lifecycle_lock = asyncio.Lock()
         self._catalog: List[Dict[str, Any]] = []
         self.hub = EventHub()
         # Replay guard state, keyed by a monotonic per-connection token instead of
@@ -746,6 +747,10 @@ class Bridge:
             return filtered
 
     async def start_servers(self) -> None:
+        async with self._server_lifecycle_lock:
+            await self._start_servers_unlocked()
+
+    async def _start_servers_unlocked(self) -> None:
         config = self.load_config()
         self.servers = {
             server_id: MCPServer(server_id, server_config)
@@ -766,6 +771,10 @@ class Bridge:
         self._log_health()
 
     async def stop_servers(self) -> None:
+        async with self._server_lifecycle_lock:
+            await self._stop_servers_unlocked()
+
+    async def _stop_servers_unlocked(self) -> None:
         await asyncio.gather(*(server.stop() for server in self.servers.values()))
         self.servers.clear()
         self._catalog = []
@@ -962,8 +971,9 @@ class Bridge:
             await self._call_tool(websocket, request)
         elif kind == "restart_mcp":
             try:
-                await self.stop_servers()
-                await self.start_servers()
+                async with self._server_lifecycle_lock:
+                    await self._stop_servers_unlocked()
+                    await self._start_servers_unlocked()
                 response = {
                     "type": "mcp_status",
                     "id": request_id,
@@ -972,7 +982,8 @@ class Bridge:
                     "tools": self._catalog,
                     "servers": self._server_status(),
                 }
-            except (OSError, RuntimeError) as error:
+            except Exception as error:
+                log(f"MCP restart failed: {type(error).__name__}: {error}")
                 response = {"type": "mcp_status", "id": request_id, "ok": False, "alive": False, "error": str(error)}
             await self._send_client(websocket, response)
             await self.broadcast(self._connected_message())
@@ -1433,7 +1444,10 @@ async def _monitor_servers(bridge: Bridge) -> None:
             if count < 3 or count % 20 == 0:
                 log(f"[{sid}] MCP server disconnected; restarting (attempt {count + 1}).")
             try:
-                ok = await server.start()
+                async with bridge._server_lifecycle_lock:
+                    if bridge.servers.get(sid) is not server:
+                        continue
+                    ok = await server.start()
             except Exception as error:
                 server.error = str(error)
                 log(f"[{sid}] unexpected restart error: {error}")

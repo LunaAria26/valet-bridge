@@ -828,3 +828,16 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (12 tests), including
   concurrent stop/start and unexpected startup exception cleanup; passed.
 - Next: R7.
+
+## 2026-12-05 00:56 +07 — Luna — LUNA audit R7 (PASS)
+
+- Verified restart called stop/start without coordinating with the monitor and
+  did not catch unexpected exception types.
+- Added one bridge lifecycle lock used by initial start, stop, restart, and
+  monitor recovery. Restart now reports unexpected errors and still broadcasts
+  the status update.
+- Validation: focused `test_bridge_foundation.py` (15 tests), covering startup/
+  restart serialization, monitor lock acquisition, and failure broadcast.
+  An initial new-test failure was due to an incomplete fake server (`tools`
+  omitted); corrected the test fixture, and rerun passed.
+- Next: R8.

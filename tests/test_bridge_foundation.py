@@ -239,5 +239,95 @@ class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("unexpected", server.error)
 
 
+class BridgeServerLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_restart_waits_for_in_progress_server_start(self):
+        instance = bridge.Bridge()
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        call_count = 0
+
+        async def start_server(_server):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                entered.set()
+                await release.wait()
+            return True
+
+        async def stop_server(_server):
+            return None
+
+        with patch.object(instance, "load_config", return_value={"test": {"command": "fake"}}):
+            with patch.object(bridge.MCPServer, "start", start_server):
+                with patch.object(bridge.MCPServer, "stop", stop_server):
+                    with patch.object(instance, "broadcast", AsyncMock()):
+                        with patch.object(instance, "_send_client", AsyncMock()):
+                            start_task = asyncio.create_task(instance.start_servers())
+                            await entered.wait()
+                            restart_task = asyncio.create_task(
+                                instance._handle_request(None, {"type": "restart_mcp", "id": 5})
+                            )
+                            await asyncio.sleep(0)
+                            self.assertFalse(restart_task.done())
+                            release.set()
+                            await start_task
+                            await restart_task
+
+        self.assertEqual(call_count, 2)
+
+    async def test_monitor_restart_uses_bridge_lifecycle_lock(self):
+        instance = bridge.Bridge()
+        started = asyncio.Event()
+        original_sleep = asyncio.sleep
+        sleep_calls = 0
+
+        class FakeServer:
+            server_id = "test"
+            alive = False
+            tools = []
+
+            async def start(self):
+                started.set()
+                self.alive = True
+                return True
+
+        async def controlled_sleep(delay):
+            nonlocal sleep_calls
+            if delay == 5:
+                sleep_calls += 1
+                if sleep_calls > 1:
+                    raise asyncio.CancelledError()
+                await original_sleep(0)
+            else:
+                await original_sleep(delay)
+
+        instance.servers = {"test": FakeServer()}
+        await instance._server_lifecycle_lock.acquire()
+        with patch.object(bridge.asyncio, "sleep", controlled_sleep):
+            with patch.object(instance, "_rebuild_catalog"):
+                with patch.object(instance, "_log_health"):
+                    with patch.object(instance, "broadcast", AsyncMock()):
+                        monitor = asyncio.create_task(bridge._monitor_servers(instance))
+                        await original_sleep(0)
+                        self.assertFalse(started.is_set())
+                        instance._server_lifecycle_lock.release()
+                        await asyncio.wait_for(started.wait(), timeout=1)
+                        with self.assertRaises(asyncio.CancelledError):
+                            await monitor
+
+    async def test_restart_broadcasts_failure_for_unexpected_exception(self):
+        instance = bridge.Bridge()
+        send_client = AsyncMock()
+        broadcast = AsyncMock()
+        with patch.object(instance, "_stop_servers_unlocked", AsyncMock(side_effect=KeyError("boom"))):
+            with patch.object(instance, "_send_client", send_client):
+                with patch.object(instance, "broadcast", broadcast):
+                    await instance._handle_request(None, {"type": "restart_mcp", "id": 6})
+
+        self.assertFalse(send_client.await_args.args[1]["ok"])
+        broadcast.assert_awaited_once()
+        self.assertFalse(instance._server_lifecycle_lock.locked())
+
+
 if __name__ == "__main__":
     unittest.main()

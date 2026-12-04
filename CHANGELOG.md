@@ -35,6 +35,8 @@ All notable changes to Gemini Connector. This project follows
   process has already exited.
 - MCP server start/stop operations now share a lifecycle lock, and unexpected
   startup exceptions clean up the spawned child.
+- Server restart and monitor recovery now share a bridge-level lifecycle lock;
+  restart failures are reported while connected clients still receive status.
 
 ## [0.1.0] — 2026-12-04
 
