@@ -229,13 +229,10 @@ html.zs-light #zs-bar.zs-bar-anchored {
   margin: 0 -8px 14px;
   width: auto;
   /* The card's corner radius is 28px and the bar sits flush with its top edge,
-     so the bar's outermost controls land inside the corner arc. With the
-     generic 16px padding the Discord button ended up 8px from the card edge and
-     7.3px from its top - its top-right corner falls OUTSIDE the rounded rect and
-     was being sliced off by the card's `overflow-clip` (measured live). 24px
-     puts both ends 16px in from the card edge, which clears the arc with room to
-     spare and keeps the controls clear of the left curve. Same problem, and same
-     fix, as the Meta AI rule below. */
+     so its outermost controls must stay inside the corner arc. The generic
+     16px padding placed their top-right corners outside the rounded rect and
+     they were clipped by `overflow-clip` (measured live). 24px puts both ends
+     16px in from the card edge, clearing the arc and the left curve. */
   padding-left: 24px;
   padding-right: 24px;
 }
@@ -374,7 +371,7 @@ html.zs-light #zs-bar-hide:hover { background: rgba(0, 0, 0, 0.07); }
 }
 #zs-stop[data-state="stopping"]:hover { background: #eab308; }
 
-/* Target and model selectors follow the Snapgent header pill style. */
+/* Target and model selectors follow the Gemini Connector header pill style. */
 .zs-target-wrap {
   flex: none; position: relative; display: inline-flex; align-items: center;
   height: 32px; padding: 0 10px 0 12px;
@@ -596,11 +593,6 @@ button.zs-site-opt:hover .zs-site-go { opacity: 1; transform: translateX(0); }
 .zs-mcp-check:checked + .zs-mcp-toggle { background: #34d399; }
 .zs-mcp-check:checked + .zs-mcp-toggle::after { transform: translateX(15px); }
 .zs-mcp-check:focus-visible + .zs-mcp-toggle { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: 2px; }
-/* Skills section in the Gemini model menu: dimmed row when the skill does not apply to the selected MCP target */
-.zs-skill-row { padding: 6px 4px; }
-.zs-skill-row.zs-skill-dim { opacity: 0.38; cursor: not-allowed; }
-.zs-skill-row.zs-skill-dim:hover { background: transparent; }
-.zs-skill-row.zs-skill-dim .zs-mcp-toggle { pointer-events: none; }
 html.zs-light .zs-mcp-pop-card { background: #ffffff; color: #1f2937; border-color: rgba(0, 0, 0, 0.1); }
 html.zs-light .zs-mcp-pop-head, html.zs-light .zs-mcp-row-name { color: #111827; }
 html.zs-light .zs-mcp-pop-head { border-bottom-color: rgba(0, 0, 0, 0.07); }
@@ -904,7 +896,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* Qwen (Ant Design) renders its model / thinking-mode select popup AND the
    composer "+" attachment menu (Upload attachment / Deep Research / Create
    image / Web Dev / Slides / More) at z-index 1050-1150 - far below #zs-root
-   (2147483600) - so the snapgentV3 bar covered the bottom of whichever menu was
+   (2147483600) - so the Gemini Connector bar covered the bottom of whichever menu was
    open (reported live: the "+" menu's "More" row and the bar's own "Tools"
    toggle drew on top of each other). Both popups are portalled to <body>, so
    raising their z-index above the bar lifts them back on top. Inert when a
@@ -914,7 +906,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 
 /* Qwen's model list has an "Expand more models" fly-out submenu (the Qwen3.6
    family etc.) rendered as a SEPARATE body-portalled `.ant-dropdown` at z-index
-   1050 - NOT the `.qwen-select-dropdown` above - so the snapgentV3 bar drew on
+   1050 - NOT the `.qwen-select-dropdown` above - so the Gemini Connector bar drew on
    top of it (reported live: the bar's start row covered the
    Qwen3.6-Max-Preview description). Scoped with :has() to the dropdown that
    actually holds model rows, so unrelated Ant dropdowns/tooltips are untouched. */
@@ -925,7 +917,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
    photos / Presets / Plugins / Skills / Web search), and that same button's
    OWN hover tooltip ("Add files & photos…") - into a
    .v-binder-follower-container at z-index ~20-2001, far below #zs-root
-   (2147483600) - so the snapgentV3 bar/pill covered the open menu/tooltip
+   (2147483600) - so the Gemini Connector bar/pill covered the open menu/tooltip
    (reported live: opening "+", or just hovering it, while the agent was
    working drew the "unstable" pill and composer cover through it). Lift the
    container above the bar. :has scopes this to those known popovers
@@ -947,7 +939,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* GLM / Z.ai (bits-ui floating library) portals its composer-toolbar popovers -
    the Search / Advanced Search hover card, and similar tooltips/dropdowns - into
    a [data-bits-floating-content-wrapper] at z-index ~9999, far below #zs-root
-   (2147483600), so the snapgentV3 bar sat in front of them (the popover appeared
+   (2147483600), so the Gemini Connector bar sat in front of them (the popover appeared
    "behind" the bar on hover). The wrapper is the positioned/stacking element, so
    lifting it above the bar fixes every bits-ui popover anchored near the bar. */
 [data-bits-floating-content-wrapper] { z-index: 2147483646 !important; }
@@ -955,10 +947,10 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* Gemini (Angular Material) portals its composer "+" menu (Import files /
    Create image / Canvas / Deep Research…) and its other dialogs into a single
    body-level .cdk-overlay-container at z-index 1000 - far below #zs-root
-   (2147483600) / #zs-unstable (2147483601). The snapgentV3 bar and its
+   (2147483600) / #zs-unstable (2147483601). The Gemini Connector bar and its
    floating "unstable" pill sat OVER the open menu (reported live: opening "+"
    while the agent was working drew the pill straight through the menu).
-   Lift the whole overlay container above every snapgentV3 surface. */
+   Lift the whole overlay container above every Gemini Connector surface. */
 .cdk-overlay-container { z-index: 2147483646 !important; }
 
 /* DeepSeek (its own "ds-" design system) portals tooltips and popovers - e.g.
@@ -968,7 +960,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
    over the input during agent activity, it visually covered the tooltip
    (reported live: hovering DeepThink while the agent was working showed the
    tooltip clipped/behind the bar). Lift every DeepSeek floating portal above
-   snapgentV3's own overlays. */
+   Gemini Connector's own overlays. */
 .ds-floating-container { z-index: 2147483646 !important; }
 
 /* Arena (Radix UI) portals its header dropdowns - the model picker and the
@@ -1345,7 +1337,7 @@ html.zs-light .zs-banner-acts .zs-banner-x { color: #a16207; }
 }
 #zs-setup-dismiss:hover { background: rgba(255, 255, 255, 0.06); }
 
-/* ── capture preview popup (left-hand, snapgentV3 style) ─────── */
+/* ── capture preview popup (left-hand, Gemini Connector style) ─────── */
 .zs-shot {
   position: fixed; left: 18px; top: 72px; width: 300px; max-width: 32vw;
   background: #161618; color: #ececee;
@@ -1679,6 +1671,33 @@ html.zs-light #zs-switch {
 html.zs-light #zs-switch:hover,
 html.zs-light .zs-target-wrap:hover { background: var(--gc-control-hover); }
 
+#zs-choose-document {
+  display: inline-flex;
+  flex: 0 1 180px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 180px;
+  min-height: 36px;
+  overflow: hidden;
+  padding: 0 var(--gc-space-2);
+  color: var(--gc-text);
+  background: var(--gc-surface);
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-sm);
+  font: var(--gc-weight-strong) var(--gc-size-1)/1.2 var(--gc-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background var(--gc-motion-fast) var(--gc-ease), border-color var(--gc-motion-fast) var(--gc-ease);
+}
+#zs-choose-document:hover { background: var(--gc-control-hover); }
+#zs-choose-document:disabled {
+  color: var(--gc-text-subtle);
+  background: var(--gc-control-disabled);
+  cursor: wait;
+}
+#zs-choose-document[hidden] { display: none !important; }
+
 #zs-bar-hide {
   width: 32px;
   height: 32px;
@@ -1997,7 +2016,8 @@ html.zs-light .zs-shot-x:hover { color: var(--gc-text); }
   #zs-action,
   #zs-stop { order: 3; flex: 1 1 80px; }
   .zs-target-wrap { order: 4; flex: 1 1 96px; max-width: none; }
-  #zs-switch { order: 5; flex: 1 1 90px; max-width: none; }
+  #zs-choose-document { order: 5; flex: 1 1 110px; max-width: 100%; }
+  #zs-switch { order: 6; flex: 1 1 90px; max-width: none; }
   #zs-target-btn { max-width: 100%; }
 }
 @media (max-width: 380px) {
@@ -2006,6 +2026,7 @@ html.zs-light .zs-shot-x:hover { color: var(--gc-text); }
   #zs-action,
   #zs-stop,
   .zs-target-wrap,
+  #zs-choose-document,
   #zs-switch { min-width: 0; padding-left: var(--gc-space-2); padding-right: var(--gc-space-2); }
 }
 

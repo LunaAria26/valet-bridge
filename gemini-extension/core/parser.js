@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// core/parser.js - snapgentV3 command parsing. PURE string logic, zero DOM:
+// core/parser.js - Gemini Connector command parsing. PURE string logic, zero DOM:
 // the provider extracts a turn's text from the site's DOM; everything here
 // operates on that text. The command formats (###LUA### blocks, {"command":…}
 // JSON) are defined by OUR system prompt, so they are the same on every AI site
@@ -14,21 +14,17 @@ const ZSParse = (() => {
   // Whitespace-tolerant markers: site markdown can insert spaces around the
   // hashes (e.g. "### LUA ###") or render END_LUA with a dash. These regexes
   // match those variants so a marker mangled by markdown still parses.
-  // The optional `:Edit|:Server|:Client` suffix selects the Roblox datamodel
-  // execute_luau runs against (the MCP REQUIRES datamodel_type; a bare
-  // ###LUA### defaults to "Edit" so the model never has to think about it
-  // outside play-testing).
-  const LUA_START_RE = /###\s*lua(?:\s*[:\-_ ]\s*(edit|client|server))?\s*(?:###|---)/i;
+  // A bare marker uses the MCP's default Edit datamodel. Target suffixes are
+  // intentionally unsupported.
+  const LUA_START_RE = /###\s*lua\s*(?:###|---)/i;
   const LUA_END_RE = /###\s*end[_\- ]?lua\s*###/i;
   const LUA_DEFAULT_DM = "Edit";
-  const dmName = (m) => (m ? m[0].toUpperCase() + m.slice(1).toLowerCase() : LUA_DEFAULT_DM);
 
   // Find the first LUA start marker at or after `from`. Returns { pos, len, dm }
-  // where len is the marker's own length to skip past it and dm the requested
-  // datamodel ("Edit" when unspecified).
+  // where len is the marker's own length to skip past it and dm is "Edit".
   function findLuaStart(text, from = 0) {
     const m = LUA_START_RE.exec(text.slice(from));
-    return m ? { pos: from + m.index, len: m[0].length, dm: dmName(m[1]) } : { pos: -1, len: 0, dm: LUA_DEFAULT_DM };
+    return m ? { pos: from + m.index, len: m[0].length, dm: LUA_DEFAULT_DM } : { pos: -1, len: 0, dm: LUA_DEFAULT_DM };
   }
 
   // Find the first LUA end marker at or after `from`. Returns its start index or -1.
@@ -41,7 +37,7 @@ const ZSParse = (() => {
   // language token like "json") that some sites bleed into the block's text
   // right after the opening marker. Seen live on Kimi: its code-block chrome
   // renders as `###lua### Copy <code>`, so the bare-marker slice below would
-  // capture `Copy task.wait(...)` as the Lua code - not valid Lua, so StudioMCP
+  // capture `Copy task.wait(...)` as the Lua code - not valid Lua, so the tool
   // rejects it with "Failed to parse command code". The JSON path already does
   // this at line ~206; mirror it for the raw ###LUA### extraction. Requires
   // trailing whitespace (\s+) so it never eats a legitimate identifier like
@@ -59,7 +55,7 @@ const ZSParse = (() => {
   const CMD_KEY_RE = /"(?:command|tool)"\s*:\s*"/;
 
   // DeepSeek's OWN agentic tool-call markup ("DSML"), which it sometimes emits
-  // instead of a snapgentV3 command - seen live in user reports, DeepSeek only:
+  // instead of a Gemini Connector command - seen live in user reports, DeepSeek only:
   //   <|DSML|>tool_calls>
   //   <|DSML|>invoke name="script_read">
   //   <|DSML|>parameter name="target_file" string="true">…</|DSML|>parameter>
@@ -113,7 +109,7 @@ const ZSParse = (() => {
   }
 
   // Normalise a parsed JSON object into { tool, arguments }, accepting both the
-  // new snapgentV3 schema ("command"/"params") and the legacy/function-calling
+  // new Gemini Connector schema ("command"/"params") and the legacy/function-calling
   // schema ("tool"/"arguments"/"name"/"args"). Returns null if not a valid call.
   function normalizeCall(o) {
     if (!o || typeof o !== "object") return null;
@@ -268,8 +264,8 @@ const ZSParse = (() => {
   //   {"command":"execute_luau","params":{"code":"###LUA###\n<lua>\n###END_LUA###"}}
   // Once JSON-decoded the code still starts with the literal markers, which the
   // MCP rejects ("Failed to parse command code"). Strip a leading start marker
-  // and a trailing end marker from execute_luau's code, and adopt the marker's
-  // datamodel when none was given. No-op for a clean code string.
+  // and a trailing end marker from execute_luau's code, defaulting to Edit when
+  // no datamodel was given. No-op for a clean code string.
   function cleanLuaCall(call) {
     if (!call || call.tool !== "execute_luau") return call;
     const code = call.arguments && call.arguments.code;
@@ -358,7 +354,7 @@ const ZSParse = (() => {
            /^\s*\(System note:/.test(txt);
   }
 
-  // The assistant emitted a snapgentV3 command (JSON or a ###LUA### block), or a
+  // The assistant emitted a Gemini Connector command (JSON or a ###LUA### block), or a
   // command-turn ATTEMPT the camouflage sweep should still mask. DSML counts:
   // the turn IS the model calling a tool, just in the wrong dialect, so it gets a
   // chip like any other command turn instead of dumping raw markup at the user

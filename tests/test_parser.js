@@ -84,6 +84,16 @@ test("###MCP_TOOL### envelope is parsed", () => {
   assert.strictEqual(calls[0].tool, "git_status");
 });
 
+test("Lua markers default to Edit and reject former Roblox datamodel suffixes", () => {
+  const bare = P.parseToolCalls("###LUA###\nreturn true\n###END_LUA###");
+  assert.deepStrictEqual(bare, [{
+    tool: "execute_luau",
+    arguments: { code: "return true", datamodel_type: "Edit" },
+  }]);
+  const suffixed = P.parseToolCalls("###LUA:Server###\nreturn true\n###END_LUA###");
+  assert.deepStrictEqual(suffixed, []);
+});
+
 test("cut-off command missing one closer is salvaged", () => {
   const text = '{"command":"multi_edit","params":{"edits":[{"path":"a.js","new_text":"x"}]}';
   const call = P.salvageCutOff(text);
