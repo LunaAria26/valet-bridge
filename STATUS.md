@@ -884,5 +884,14 @@ Newest entry on top. Format:
   `test_vscode_mcp.py` (11 tests), plus `git diff --check`, passed. The first
   cancellation-test run exposed a missing `json` import in its fixture; fixed
   the fixture and reran successfully.
-- Next: R12. As required by the plan, R12 is an owner-review architecture
-  decision; if not approved, mark it `NEEDS-OWNER-REVIEW` and continue to R13.
+- Next: R13 after recording R12 as `NEEDS-OWNER-REVIEW` below.
+
+## 2026-12-05 01:06 +07 — Luna — LUNA audit R12 (NEEDS-OWNER-REVIEW)
+
+- Verified `serve_stdio()` calls `handle_request()` inline, blocking later
+  requests until a slow tool call completes.
+- Left the synchronous behavior unchanged. A worker-thread implementation
+  requires serialized stdout writes and is an architectural compatibility
+  decision; deferred it for owner approval as directed.
+- No runtime change or test was needed for this review-only disposition.
+- Next: R13.
