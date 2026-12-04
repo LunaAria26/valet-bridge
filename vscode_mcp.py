@@ -4,7 +4,9 @@ import fnmatch
 import json
 import os
 import re
+import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -614,12 +616,43 @@ def _read_text_for_edit(target: Path) -> str:
         raise ValueError(f"File is not valid UTF-8; refusing to modify it: {target}") from error
 
 
+def _write_text_atomically(target: Path, content: str) -> None:
+    try:
+        target_mode = stat.S_IMODE(target.stat().st_mode)
+    except FileNotFoundError:
+        target_mode = None
+
+    temporary = None
+    try:
+        for _ in range(100):
+            candidate = target.with_name(f".{target.name}.{secrets.token_hex(8)}.tmp")
+            try:
+                output = candidate.open("x", encoding="utf-8", newline="")
+            except FileExistsError:
+                continue
+            temporary = candidate
+            break
+        if temporary is None:
+            raise FileExistsError(f"Could not create a temporary file beside {target}")
+
+        with output:
+            output.write(content)
+        if target_mode is not None:
+            os.chmod(temporary, target_mode)
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+
+
 def write_file(path: str, content: str) -> str:
     root = get_root()
     target = normalize_target(path, root, for_write=True)
     target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="") as file:
-        file.write(content)
+    _write_text_atomically(target, content)
     return f"Saved {_relative(target, root)}"
 
 
@@ -637,8 +670,7 @@ def edit_file(path: str, old_text: str, new_text: str, replace_all: bool = False
     if not replace_all and occurrences != 1:
         raise ValueError(f"old_text occurs {occurrences} times; provide a unique snippet or set replace_all.")
     updated = content.replace(old_text, new_text) if replace_all else content.replace(old_text, new_text, 1)
-    with target.open("w", encoding="utf-8", newline="") as file:
-        file.write(updated)
+    _write_text_atomically(target, updated)
     return f"Updated {_relative(target, root)} ({occurrences if replace_all else 1} replacement(s))"
 
 
@@ -740,8 +772,7 @@ def apply_patch(path: str, edits: List[Dict[str, Any]]) -> str:
         if occurrences != 1:
             raise ValueError(f"Edit {index}: old_text occurs {occurrences} times; it must match exactly once. No changes were written.")
         content = content.replace(old_text, new_text, 1)
-    with target.open("w", encoding="utf-8", newline="") as file:
-        file.write(content)
+    _write_text_atomically(target, content)
     return f"Patched {_relative(target, root)} ({len(edits)} edit(s))"
 
 

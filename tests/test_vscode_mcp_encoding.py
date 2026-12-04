@@ -1,4 +1,6 @@
 import io
+import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,6 +29,30 @@ class VscodeFileEncodingTests(unittest.TestCase):
                 with patch.object(vscode_mcp, "get_root", return_value=root):
                     vscode_mcp.write_file("sample.txt", content)
                 self.assertEqual((root / "sample.txt").read_bytes(), content.encode("utf-8"))
+
+    def test_write_file_replace_failure_preserves_original_and_cleans_temporary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "sample.txt"
+            target.write_text("before", encoding="utf-8")
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                with patch.object(vscode_mcp.os, "replace", side_effect=OSError("replace failed")):
+                    with self.assertRaisesRegex(OSError, "replace failed"):
+                        vscode_mcp.write_file("sample.txt", "after")
+            self.assertEqual(target.read_text(encoding="utf-8"), "before")
+            self.assertEqual(list(root.glob(".sample.txt.*.tmp")), [])
+
+    def test_edit_file_preserves_existing_mode(self):
+        if os.name == "nt":
+            self.skipTest("POSIX permission bits are not available on Windows")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "sample.txt"
+            target.write_text("before", encoding="utf-8")
+            target.chmod(0o640)
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                vscode_mcp.edit_file("sample.txt", "before", "after")
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o640)
 
     def test_edit_file_preserves_lf_and_crlf(self):
         for newline in ("\n", "\r\n"):

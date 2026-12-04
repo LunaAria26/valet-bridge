@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 00:58 — Luna — LUNA_PLAN F12 atomic workspace text writes (PASS)
+
+- Verified `write_file`, `edit_file`, and `apply_patch` opened destinations with `"w"` and could truncate them before the replacement text was fully written.
+- Added one same-directory temporary-write helper using exclusive creation and `os.replace`; it preserves existing mode bits and newline bytes, and cleans up the temporary file when writing/replacement fails.
+- Regression tests verify an `os.replace` failure leaves existing contents intact and removes the temp file, existing edit tests retain LF/CRLF, and POSIX mode bits are retained (mode test is skipped on Windows).
+- Focused test: `python -m unittest tests.test_vscode_mcp_encoding -v` — PASS (11 tests, 1 platform skip).
+- Commit: `[F12] Write workspace text files atomically`.
+
 ## 2026-12-05 00:58 — Luna — LUNA_PLAN F11 apply_patch semantics (PASS)
 
 - Verified `apply_patch` applies each replacement against the result of earlier replacements, then writes once only after the full edit list succeeds. Kept this behavior for compatibility and clarified both the function docstring and MCP tool description.

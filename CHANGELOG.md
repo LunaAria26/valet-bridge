@@ -78,6 +78,8 @@ All notable changes to Gemini Connector. This project follows
   progress frames are handled inline and never receive error replies.
 - `apply_patch` now documents that edits match sequentially against prior
   results and that a failed edit leaves the file unchanged.
+- Workspace text writes and edits now use a same-directory temporary file and
+  atomic replacement, preserving existing mode bits and line endings.
 
 ## [0.1.0] — 2026-12-04
 
