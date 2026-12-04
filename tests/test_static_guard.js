@@ -4,9 +4,10 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const crypto = require("crypto");
 
 const root = path.resolve(__dirname, "..");
-const extension = path.join(root, "gemini-extension");
+const extension = path.join(root, "valet-extension");
 const read = (file) => fs.readFileSync(file, "utf8");
 const check = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -16,6 +17,16 @@ const manifest = JSON.parse(read(path.join(extension, "manifest.json")));
 check(manifest.manifest_version === 3, "manifest_version must be 3");
 check(manifest.name === "Valet Bridge", "manifest name must be Valet Bridge");
 check(manifest.version === "0.1.0", "extension version must remain 0.1.0");
+check(typeof manifest.key === "string", "extension public key must pin a stable ID");
+const extensionIdDigest = crypto.createHash("sha256")
+  .update(Buffer.from(manifest.key, "base64"))
+  .digest()
+  .subarray(0, 16);
+let extensionId = "";
+for (const byte of extensionIdDigest) {
+  extensionId += String.fromCharCode(97 + (byte >> 4), 97 + (byte & 15));
+}
+check(extensionId === "enoacjlndkeagflmgjleklneignleceh", "manifest key must keep the approved stable extension ID");
 check(!manifest.browser_specific_settings, "Gecko settings must not be present");
 check(!manifest.background.scripts, "Chromium service worker must be the only background entry");
 check(
@@ -55,8 +66,13 @@ const background = read(path.join(extension, "background.js"));
 check(/\bconst\s+PORT\s*=\s*18613\b/.test(background), "background must use port 18613");
 const startBat = read(path.join(root, "start.bat"));
 check(
-  /set "ZS_BRIDGE_ALLOWED_EXTENSION_IDS=[a-p]{32}"/i.test(startBat),
-  "start.bat must configure the verified unpacked Chrome extension ID"
+  startBat.includes(`ZS_BRIDGE_ALLOWED_EXTENSION_IDS=${extensionId}`),
+  "start.bat must configure the stable unpacked Chrome extension ID"
+);
+const bridgeSource = read(path.join(root, "bridge.py"));
+check(
+  bridgeSource.includes(`DEFAULT_EXTENSION_ID = "${extensionId}"`),
+  "tray-launched bridge must allow only the stable extension ID by default"
 );
 const fastTypes = background.match(/const FAST_TYPES = new Set\(\[([\s\S]*?)\]\);/);
 check(fastTypes, "could not locate the background fast-request types");

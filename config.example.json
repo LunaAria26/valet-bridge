@@ -8,10 +8,8 @@
       }
     },
     "word": {
-      "command": "python",
-      "args": [
-        "word_mcp.py"
-      ],
+      "command": "word_mcp.exe",
+      "args": [],
       "env": {
         "PYTHONUTF8": "1"
       }

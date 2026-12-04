@@ -10,7 +10,7 @@ set "LOGFILE=%~dp0logs\start.log"
 REM Dedicated ports: 17613/17614 belong to a separate Claude bridge - do not bind them.
 set "ZS_BRIDGE_PORT=18613"
 set "ZS_BRIDGE_STREAM_PORT=18614"
-set "ZS_BRIDGE_ALLOWED_EXTENSION_IDS=cknadhaknjackbgcchphbdgommjofich"
+set "ZS_BRIDGE_ALLOWED_EXTENSION_IDS=enoacjlndkeagflmgjleklneignleceh"
 set "ZS_WORKSPACE=%~dp0"
 
 REM Free ONLY our bridge port if a previous instance is still listening.

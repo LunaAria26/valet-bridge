@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Valet Bridge",
   "version": "0.1.0",
-  "description": "Turn Google Gemini into a VS Code agent through a local MCP bridge.",
+  "description": "Connect Google Gemini to VS Code through a local bridge.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAk2jQkolglNP5yuj/a9qvkNGRq6hVWXv2gCy31zvUVA9Y21t9FoLJXpkhN10J7L5iUYOUClG6MnVXNqBkGZuw5ACmUHoca8fOw2howqqehXwUcQ7yIsvTmEk0sq0Vv2bJE/F25lCiHhYh7gEVcbjBFe4SDCztJbLkUBUnfBCWu+QXdn2Gw3QeORvSEVV8dWa+s+UtlOp5Mnx+WAeNKe34vieh4cyqXYVGZIc1CyQmWnDJbheNCs7tuybd8VVbX9C5JLuDnqBUnW9s+Wncy8Tx/QEmpznqV5pFgUpOk2iRQgN4axXY3U9mqXyKpwYQr7ZQwbFfg/J8/GSgcw8Sm7MEkwIDAQAB",
   "permissions": ["storage"],
   "host_permissions": [
     "https://gemini.google.com/*",

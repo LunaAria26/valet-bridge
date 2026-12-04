@@ -11,7 +11,7 @@ Word target. The local `v0.1.0` tag predates this branch; the next release
 version is not set.
 
 - Workspace: `<workspace>`
-- Extension folder: `gemini-extension/`
+- Extension folder: `valet-extension/`
 - Bridge: `bridge.py` / `bridge.exe`, port **18613** (stream **18614**)
 - MCP server: `vscode_mcp.exe` (VS Code workspace tools)
 - Original reference (DO NOT MODIFY): `<original-reference-repo>`
@@ -48,11 +48,11 @@ version is not set.
 
 ```powershell
 # syntax
-node --check gemini-extension/background.js
-node --check gemini-extension/core/main.js
-node --check gemini-extension/core/parser.js
-node --check gemini-extension/core/config.js
-node --check gemini-extension/providers/gemini.js
+node --check valet-extension/background.js
+node --check valet-extension/core/main.js
+node --check valet-extension/core/parser.js
+node --check valet-extension/core/config.js
+node --check valet-extension/providers/gemini.js
 python -m py_compile bridge.py vscode_mcp.py
 
 # run bridge
@@ -71,7 +71,7 @@ Get-Content logs\bridge_debug.log -Tail 40
 
 ## Coexistence with snapgent
 
-snapgent (for Claude) runs on **17613/17614**. Gemini Connector runs on
+snapgent (for Claude) runs on **17613/17614**. Valet Bridge runs on
 **18613/18614**. Never start ours on 17613. Never kill processes by image name;
 free only the PID listening on 18613.
 

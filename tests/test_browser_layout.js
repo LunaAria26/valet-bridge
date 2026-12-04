@@ -9,7 +9,7 @@ const { chromium } = require("playwright");
 async function main() {
   const root = path.resolve(__dirname, "..");
   const fixture = path.join(__dirname, "fixtures", "gemini-connector.html");
-  const overlay = path.join(root, "gemini-extension", "overlay.css");
+  const overlay = path.join(root, "valet-extension", "overlay.css");
   const browser = await chromium.launch({ channel: "chrome", headless: true });
 
   try {

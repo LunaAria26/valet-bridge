@@ -71,8 +71,8 @@ const SPECS = {
 };
 
 async function main() {
-  const providerPath = path.join(root, "gemini-extension", "providers", "gemini.js");
-  const parserPath = path.join(root, "gemini-extension", "core", "parser.js");
+  const providerPath = path.join(root, "valet-extension", "providers", "gemini.js");
+  const parserPath = path.join(root, "valet-extension", "core", "parser.js");
   const providerSource = fs.readFileSync(providerPath, "utf8") +
     "\nglobalThis.__ZSProvider = ZSProvider;";
   const parserSource = fs.readFileSync(parserPath, "utf8") +

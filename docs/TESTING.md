@@ -8,29 +8,32 @@ Install the JavaScript test dependency once with `npm install`. The browser
 checks use headless Google Chrome (`channel: "chrome"`); Chrome must be installed.
 Run the complete suite with `npm test`.
 
-These tests exercise the Python source. They do not rebuild the bundled
-`bridge.exe` or `vscode_mcp.exe`; the current `start.bat` and `config.json` use
-those executables by default.
-For Windows package builds, install `requirements-build.txt` in an isolated
-virtual environment, build into a staging directory, and smoke-test both
-executables before replacing the workspace binaries.
+These tests exercise the source. They do not replace the executable files in
+the workspace or the existing `dist/` folder. `python build.py` creates a
+self-contained Windows ZIP under `tmp/valet-package-build/`; its isolated build
+directory is separate from previous production and staging outputs.
 
 ```powershell
 node --check tests/test_gemini_parse.js
 node --check tests/test_parser.js
 node --check tests/test_browser_layout.js
-node --check gemini-extension/background.js
-node --check gemini-extension/core/main.js
-node --check gemini-extension/core/parser.js
-node --check gemini-extension/core/config.js
-node --check gemini-extension/providers/gemini.js
-node --check gemini-extension/popup.js
+node --check valet-extension/background.js
+node --check valet-extension/core/main.js
+node --check valet-extension/core/parser.js
+node --check valet-extension/core/config.js
+node --check valet-extension/providers/gemini.js
+node --check valet-extension/popup.js
 node tests/test_parser.js
 node tests/test_gemini_parse.js
 node tests/test_static_guard.js
 python -m py_compile bridge.py vscode_mcp.py word_mcp.py
 python -m unittest discover -s tests -p "test_*.py"
+python build.py
 ```
+
+The full test suite runs in the Windows GitHub Actions workflow. A restricted
+local sandbox may block the loopback sockets used by the Python tests; do not
+skip those tests to work around that environment limit.
 
 The provider test runs against every `tests/fixtures/gemini-*.html` file, with
 per-fixture expectations:

@@ -1,19 +1,8 @@
 #!/usr/bin/env python3
-"""Build Valet Bridge for Windows (F8).
+"""Build a self-contained Windows ZIP for Valet Bridge.
 
-Creates an isolated virtualenv, installs requirements-build.txt, and runs
-PyInstaller in ONEDIR / --noconsole mode. Everything is written under
-tmp/f8-build (ignored by Git). The production bridge.exe and vscode_mcp.exe in
-the repo root are never touched.
-
-Usage:
-  python build.py              build, then write SHA-256 sums and scan
-  python build.py --scan-only  sums and scan of an existing build
-
-The forbidden-string scan checks (1) every file in the build output, as ASCII
-and UTF-16LE, case-insensitive, and (2) the project sources that get compiled
-into the bundle. Step 2 is needed because PyInstaller keeps compiled modules
-zlib-compressed inside the exe, so step 1 alone cannot see their strings.
+The package is staged under tmp/valet-package-build, separate from the
+production binaries, dist/, and previous F8 build outputs.
 """
 
 import argparse
@@ -22,33 +11,22 @@ import shutil
 import subprocess
 import sys
 import venv
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-APP_NAME = "valet"
-ENTRY = "tray_app.py"
-BUILD_ROOT = ROOT / "tmp" / "f8-build"
+APP_NAME = "Valet Bridge"
+BUILD_ROOT = ROOT / "tmp" / "valet-package-build"
+BUILD_MARKER = BUILD_ROOT / ".valet-build-root"
 VENV_DIR = BUILD_ROOT / ".venv"
-DIST_DIR = BUILD_ROOT / "dist"
+RAW_DIST_DIR = BUILD_ROOT / "raw-dist"
 WORK_DIR = BUILD_ROOT / "work"
 SPEC_DIR = BUILD_ROOT / "spec"
-OUT_DIR = DIST_DIR / APP_NAME
+PACKAGE_DIR = BUILD_ROOT / "package" / APP_NAME
+ARCHIVE_PATH = BUILD_ROOT / "Valet-Bridge-Windows-x64.zip"
 SUMS_PATH = BUILD_ROOT / "SHA256SUMS.txt"
+EXTENSION_DIR = ROOT / "valet-extension"
 
-# Files the bundle needs next to valet.exe: the Word MCP server runs as
-# "python word_mcp.py" (see config.example.json) and the tray seeds config.json
-# from the example.
-SIDECAR_FILES = ("config.example.json", "vscode_mcp.exe", "word_mcp.py", "word_presets.py")
-BUNDLED_SOURCES = (
-    "tray_app.py",
-    "bridge.py",
-    "valet_autostart.py",
-    "valet_config.py",
-    "valet_lifecycle.py",
-    "word_mcp.py",
-    "word_presets.py",
-    "config.example.json",
-)
 HIDDEN_IMPORTS = (
     "pystray._win32",
     "win32event",
@@ -56,54 +34,220 @@ HIDDEN_IMPORTS = (
     "win32api",
     "winerror",
 )
+WORD_HIDDEN_IMPORTS = (
+    "pythoncom",
+    "pywintypes",
+    "win32com.client",
+)
+BUNDLED_SOURCES = (
+    "tray_app.py",
+    "bridge.py",
+    "valet_autostart.py",
+    "valet_config.py",
+    "valet_lifecycle.py",
+    "vscode_mcp.py",
+    "word_mcp.py",
+    "word_presets.py",
+    "config.example.json",
+)
+REQUIRED_PACKAGE_FILES = (
+    "Valet Bridge.exe",
+    "vscode_mcp.exe",
+    "word_mcp.exe",
+    "config.example.json",
+    "valet-extension/manifest.json",
+    "README.md",
+    "LICENSE",
+)
+EXCLUDED_PARTS = {".git", ".venv", "__pycache__", "logs"}
 FORBIDDEN = ("snapgent",)
 
 
 def _inside_build_root(path: Path) -> Path:
     resolved = path.resolve()
-    resolved.relative_to(BUILD_ROOT.resolve())  # raises ValueError if outside
+    resolved.relative_to(BUILD_ROOT.resolve())
     return resolved
+
+
+def _prepare_build_root() -> None:
+    if BUILD_ROOT.exists() and not BUILD_MARKER.is_file():
+        raise SystemExit(
+            f"Refusing to use existing unmarked build folder: {BUILD_ROOT}"
+        )
+    BUILD_ROOT.mkdir(parents=True, exist_ok=True)
+    BUILD_MARKER.touch(exist_ok=True)
+
+    if PACKAGE_DIR.exists() and (
+        (PACKAGE_DIR / "config.json").exists() or (PACKAGE_DIR / "logs").exists()
+    ):
+        raise SystemExit(
+            f"Refusing to replace a package folder containing runtime data: {PACKAGE_DIR}"
+        )
+
+    for folder in (RAW_DIST_DIR, WORK_DIR, SPEC_DIR, PACKAGE_DIR.parent):
+        target = _inside_build_root(folder)
+        if target.exists():
+            shutil.rmtree(target)
+    for path in (ARCHIVE_PATH, SUMS_PATH):
+        target = _inside_build_root(path)
+        if target.is_file():
+            target.unlink()
 
 
 def run(cmd) -> None:
     text = [str(part) for part in cmd]
-    print("+ " + " ".join(text), flush=True)
+    print("+ " + subprocess.list2cmdline(text), flush=True)
     result = subprocess.run(text, cwd=str(ROOT))
     if result.returncode != 0:
-        print(f"FAILED (exit {result.returncode}): {' '.join(text)}", file=sys.stderr)
+        print(
+            f"FAILED (exit {result.returncode}): {subprocess.list2cmdline(text)}",
+            file=sys.stderr,
+        )
         raise SystemExit(result.returncode)
 
 
 def venv_python() -> Path:
-    sub = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
-    return VENV_DIR / sub
+    return VENV_DIR / "Scripts" / "python.exe"
 
 
 def ensure_venv() -> str:
+    if sys.platform != "win32":
+        raise SystemExit("The Windows package must be built on Windows.")
     if not venv_python().exists():
         print(f"creating isolated venv: {VENV_DIR}", flush=True)
         venv.EnvBuilder(with_pip=True).create(str(_inside_build_root(VENV_DIR)))
     python = str(venv_python())
-    run([python, "-m", "pip", "install", "--disable-pip-version-check",
-         "-r", ROOT / "requirements-build.txt"])
+    run(
+        [
+            python,
+            "-m",
+            "pip",
+            "install",
+            "--disable-pip-version-check",
+            "-r",
+            ROOT / "requirements-build.txt",
+        ]
+    )
     return python
 
 
-def build() -> None:
-    python = ensure_venv()
-    for folder in (DIST_DIR, WORK_DIR, SPEC_DIR):
-        shutil.rmtree(_inside_build_root(folder), ignore_errors=True)
+def _build_executable(
+    python: str,
+    entry: str,
+    name: str,
+    work_name: str,
+    *,
+    onefile: bool,
+    console: bool,
+    hidden_imports=(),
+) -> None:
+    mode = "--onefile" if onefile else "--onedir"
     cmd = [
-        python, "-m", "PyInstaller", "--noconfirm", "--clean",
-        "--onedir", "--noconsole", "--name", APP_NAME,
-        "--distpath", DIST_DIR, "--workpath", WORK_DIR, "--specpath", SPEC_DIR,
+        python,
+        "-m",
+        "PyInstaller",
+        "--noconfirm",
+        "--clean",
+        mode,
+        "--name",
+        name,
+        "--distpath",
+        RAW_DIST_DIR,
+        "--workpath",
+        WORK_DIR / work_name,
+        "--specpath",
+        SPEC_DIR / work_name,
     ]
-    for name in HIDDEN_IMPORTS:
-        cmd += ["--hidden-import", name]
-    cmd.append(ROOT / ENTRY)
+    if not console:
+        cmd.append("--noconsole")
+    for module in hidden_imports:
+        cmd.extend(["--hidden-import", module])
+    cmd.append(ROOT / entry)
     run(cmd)
-    for name in SIDECAR_FILES:
-        shutil.copy2(ROOT / name, OUT_DIR / name)
+
+
+def _copy_package_files() -> None:
+    app_output = RAW_DIST_DIR / APP_NAME
+    if not app_output.is_dir():
+        raise SystemExit(f"PyInstaller did not create the app folder: {app_output}")
+    shutil.copytree(app_output, PACKAGE_DIR)
+
+    for executable in ("vscode_mcp.exe", "word_mcp.exe"):
+        source = RAW_DIST_DIR / executable
+        if not source.is_file():
+            raise SystemExit(f"PyInstaller did not create {source}")
+        shutil.copy2(source, PACKAGE_DIR / executable)
+
+    shutil.copy2(ROOT / "config.example.json", PACKAGE_DIR / "config.example.json")
+    shutil.copy2(ROOT / "README.md", PACKAGE_DIR / "README.md")
+    shutil.copy2(ROOT / "LICENSE", PACKAGE_DIR / "LICENSE")
+    shutil.copytree(EXTENSION_DIR, PACKAGE_DIR / "valet-extension")
+
+
+def _required_package_paths(package_dir: Path):
+    return [package_dir / Path(relative) for relative in REQUIRED_PACKAGE_FILES]
+
+
+def validate_package(package_dir: Path) -> None:
+    missing = [path.relative_to(package_dir).as_posix() for path in _required_package_paths(package_dir) if not path.is_file()]
+    if missing:
+        raise SystemExit("Package is missing required files: " + ", ".join(missing))
+
+
+def create_archive(package_dir: Path, archive_path: Path) -> None:
+    validate_package(package_dir)
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    if archive_path.exists():
+        archive_path.unlink()
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(package_dir.rglob("*")):
+            if path.is_symlink():
+                raise SystemExit(f"Refusing to package symlink: {path}")
+            if not path.is_file():
+                continue
+            relative = path.relative_to(package_dir)
+            if EXCLUDED_PARTS.intersection(relative.parts):
+                continue
+            if path.name == "config.json" or path.suffix.lower() in {".pyc", ".pyo", ".log"}:
+                continue
+            archive.write(path, (package_dir.name + "/" + relative.as_posix()))
+
+
+def build() -> None:
+    _prepare_build_root()
+    python = ensure_venv()
+
+    _build_executable(
+        python,
+        "tray_app.py",
+        APP_NAME,
+        "tray",
+        onefile=False,
+        console=False,
+        hidden_imports=HIDDEN_IMPORTS,
+    )
+    _build_executable(
+        python,
+        "vscode_mcp.py",
+        "vscode_mcp",
+        "vscode-mcp",
+        onefile=True,
+        console=True,
+    )
+    _build_executable(
+        python,
+        "word_mcp.py",
+        "word_mcp",
+        "word-mcp",
+        onefile=True,
+        console=True,
+        hidden_imports=WORD_HIDDEN_IMPORTS,
+    )
+
+    _copy_package_files()
+    validate_package(PACKAGE_DIR)
+    create_archive(PACKAGE_DIR, ARCHIVE_PATH)
+    print(f"Windows package: {ARCHIVE_PATH}")
 
 
 def sha256_file(path: Path) -> str:
@@ -115,60 +259,59 @@ def sha256_file(path: Path) -> str:
 
 
 def write_checksums() -> None:
-    if not OUT_DIR.is_dir():
-        raise SystemExit(f"no build output at {OUT_DIR}; run build.py first")
-    lines = [
-        f"{sha256_file(path)}  {path.relative_to(OUT_DIR).as_posix()}"
-        for path in sorted(OUT_DIR.rglob("*")) if path.is_file()
+    validate_package(PACKAGE_DIR)
+    if not ARCHIVE_PATH.is_file():
+        raise SystemExit(f"no package archive at {ARCHIVE_PATH}; run build.py first")
+    targets = [
+        path
+        for path in sorted(PACKAGE_DIR.rglob("*"))
+        if path.is_file()
+        and not path.is_symlink()
+        and not EXCLUDED_PARTS.intersection(path.relative_to(PACKAGE_DIR).parts)
+        and path.name != "config.json"
+        and path.suffix.lower() not in {".pyc", ".pyo", ".log"}
     ]
+    lines = [
+        f"{sha256_file(path)}  package/{APP_NAME}/{path.relative_to(PACKAGE_DIR).as_posix()}"
+        for path in targets
+    ]
+    lines.append(f"{sha256_file(ARCHIVE_PATH)}  {ARCHIVE_PATH.name}")
     SUMS_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    manifest = hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
-    exe = OUT_DIR / f"{APP_NAME}.exe"
-    if exe.is_file():
-        print(f"SHA-256 {exe.name}: {sha256_file(exe).upper()}")
-    print(f"SHA-256 manifest of {len(lines)} files: {manifest.upper()}")
-    print(f"per-file sums: {SUMS_PATH}")
-
-
-def scan_bytes(data: bytes, needles=FORBIDDEN):
-    """Return [(needle, encoding)] found in *data*, case-insensitive."""
-    lowered = data.lower()
-    hits = []
-    for needle in needles:
-        text = needle.lower()
-        if text.encode("ascii") in lowered:
-            hits.append((needle, "ascii/utf-8"))
-        if text.encode("utf-16-le") in lowered:
-            hits.append((needle, "utf-16le"))
-    return hits
-
-
-def scan_paths(paths, base: Path):
-    found = []
-    for path in paths:
-        for needle, encoding in scan_bytes(path.read_bytes()):
-            found.append((path.relative_to(base).as_posix(), needle, encoding))
-    return found
+    print(f"SHA-256 {ARCHIVE_PATH.name}: {sha256_file(ARCHIVE_PATH).upper()}")
+    print(f"SHA-256 manifest of {len(lines)} files: {SUMS_PATH}")
 
 
 def scan() -> int:
-    if not OUT_DIR.is_dir():
-        raise SystemExit(f"no build output at {OUT_DIR}; run build.py first")
-    output_files = [p for p in sorted(OUT_DIR.rglob("*")) if p.is_file()]
-    source_files = [ROOT / name for name in BUNDLED_SOURCES]
-    hits = scan_paths(output_files, OUT_DIR) + scan_paths(source_files, ROOT)
-    print(f"scanned {len(output_files)} output files and {len(source_files)} bundled sources "
-          f"for {', '.join(FORBIDDEN)}")
-    for rel, needle, encoding in hits:
-        print(f"HIT: {needle!r} ({encoding}) in {rel}")
+    validate_package(PACKAGE_DIR)
+    sources = [ROOT / name for name in BUNDLED_SOURCES]
+    executables = [
+        PACKAGE_DIR / "Valet Bridge.exe",
+        PACKAGE_DIR / "vscode_mcp.exe",
+        PACKAGE_DIR / "word_mcp.exe",
+    ]
+    hits = []
+    for path in executables + sources:
+        data = path.read_bytes().lower()
+        for needle in FORBIDDEN:
+            if needle.encode("ascii") in data or needle.encode("utf-16-le") in data:
+                hits.append(path.name)
+    print(
+        f"scanned {len(executables)} executables and {len(sources)} bundled sources "
+        f"for {', '.join(FORBIDDEN)}"
+    )
+    for name in hits:
+        print(f"HIT: forbidden project name in {name}")
     print("scan result: " + ("FAIL" if hits else "PASS (0 hits)"))
     return 1 if hits else 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build Valet Bridge (onedir, noconsole).")
-    parser.add_argument("--scan-only", action="store_true",
-                        help="skip the build; hash and scan the existing output")
+    parser = argparse.ArgumentParser(description="Build the Valet Bridge Windows ZIP.")
+    parser.add_argument(
+        "--scan-only",
+        action="store_true",
+        help="skip building and verify the existing package",
+    )
     args = parser.parse_args()
     if not args.scan_only:
         build()

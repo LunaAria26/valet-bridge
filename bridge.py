@@ -48,7 +48,7 @@ ALLOWED_STREAM_EVENTS = frozenset({
 # extension ID mirrors start.bat, so a tray-launched valet.exe with no environment
 # still only accepts this extension (an empty allowlist would accept any origin).
 DEFAULT_PORT = 18613
-DEFAULT_EXTENSION_ID = "cknadhaknjackbgcchphbdgommjofich"
+DEFAULT_EXTENSION_ID = "enoacjlndkeagflmgjleklneignleceh"
 
 # WebSocket origin policy. A browser always sends an Origin header on the handshake, so
 # without a check any page the user has open could connect to ws://127.0.0.1:PORT and

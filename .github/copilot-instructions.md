@@ -1,6 +1,6 @@
 # Copilot / Luna — repository instructions
 
-Project: **Gemini Connector**, a Gemini-only browser extension that drives Gemini through a local MCP bridge.
+Project: **Valet Bridge**, a Gemini-only browser extension that drives Gemini through a local MCP bridge.
 Workspace: `<workspace>`.
 
 Before doing anything, read:
@@ -16,6 +16,6 @@ Key constraints:
 - Never run destructive git commands (`reset`, `checkout -- .`, `clean`, `stash`).
 - Never modify the upstream reference checkout outside this workspace; treat it as read-only.
 - Bridge port is **18613** (stream **18614**). A separate Claude bridge owns 17613/17614.
-- Extension lives in `gemini-extension/`.
+- Extension lives in `valet-extension/`.
 - Update `STATUS.md` after each task.
 - Keep diffs small and scoped; report files and line ranges.

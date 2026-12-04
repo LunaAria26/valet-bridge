@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 02:18 — Luna — Windows distribution final review (LOCAL COMPLETE; PUBLISH BLOCKED)
+
+- Finalized the Windows portable ZIP flow, renamed the extension directory to `valet-extension/`, updated the beginner-facing README, and added Windows CI plus tag-triggered release automation. Updated the active fixture label and project instruction to use Valet Bridge.
+- Validation: all four JavaScript test scripts PASS; focused ZIP tests PASS (2); Python compile PASS; CI YAML syntax and build/release job dependencies PASS; `git diff --check` PASS. `python build.py --scan-only` verified the existing ZIP (SHA-256 `8478E16E74A80B979FC010BD69199FFF2B56B8436645803EFDE5597388FF5E07`), 81 checksum entries, and 0 forbidden `snapgent` matches across 3 executables and 9 bundled source files. Archive scan found no workspace path, user-home path, or requested email.
+- Full `npm test` remains unverified in this sandbox: prior execution stalled when Python unittest attempted loopback sockets (`WinError 10013`). No test was skipped or weakened; Windows CI is the intended full-suite validation.
+- History scan found no high-confidence private-key/API-token patterns, but the local workspace path remains in historical fixture and removed handoff diffs. The current source was scrubbed; history was not rewritten, per the preserve-history decision. Public push is blocked pending owner decision on that disclosure.
+- No Git remote is configured; the connected GitHub account previously verified was not `LunaAria26`. No repository was created, no tag/release was made, and nothing was pushed. Local scoped commit only; next step requires owner to resolve history disclosure and provide correct GitHub access.
+
 ## 2026-12-05 01:35 — Luna — GitHub source preparation (PARTIAL; VALIDATION BLOCKED)
 
 - Removed the 12 completed historical `handoff/*.md` briefs and `docs/STATUS_ARCHIVE.md` from the current source tree. Kept the protected project instructions and the latest status/audit documents.

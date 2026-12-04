@@ -15,7 +15,7 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 
-const parserPath = path.resolve(__dirname, "..", "gemini-extension", "core", "parser.js");
+const parserPath = path.resolve(__dirname, "..", "valet-extension", "core", "parser.js");
 const source = fs.readFileSync(parserPath, "utf8") + "\nmodule.exports = ZSParse;";
 const mod = { exports: {} };
 new Function("module", "exports", source)(mod, mod.exports);

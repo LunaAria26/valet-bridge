@@ -5,6 +5,14 @@ All notable changes to Valet Bridge. This project follows
 
 ## Unreleased
 
+### Packaging and distribution
+
+- Rename the unpacked browser extension directory to `valet-extension/` and pin
+  its ID so the Windows package can use the bridge's extension-origin allowlist.
+- Add a self-contained Windows ZIP build with bundled VS Code and Word MCP
+  executables, plus Windows CI and tag-triggered release publishing.
+- Simplify the main installation guide in Indonesian.
+
 ### Security
 
 - Workspace mutation tools now reject paths inside `.git`, including paths
