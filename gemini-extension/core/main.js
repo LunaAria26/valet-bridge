@@ -936,7 +936,7 @@
   // "Extension context invalidated".
   //
   // This must be told apart from a real bridge outage. They are opposite
-  // problems with opposite fixes: a bridge outage is fixed by start.bat and
+  // problems with opposite fixes: a bridge outage is fixed by the Valet tray app and
   // resolves itself, while this one can ONLY be fixed by reloading the page and
   // never recovers on its own. Lumping them together (the old behaviour) told
   // the model "the local Gemini Connector bridge is unreachable", which sent the user
@@ -3852,7 +3852,7 @@
         `<div id="zs-setup-sub">3 quick steps.</div>` +
         `<ol id="zs-setup-steps">` +
           `<li>Open <b>Settings</b></li>` +
-          `<li>Run <code>start.bat</code></li>` +
+          `<li>Open the Valet tray app</li>` +
           `<li>Press <b>Start</b></li>` +
         `</ol>` +
         `<button id="zs-setup-dismiss" aria-label="Dismiss setup guide" title="Dismiss setup guide">OK</button>`;
@@ -3931,7 +3931,7 @@
         const tools = activeTools().length || (server && server.tools) || 0;
         if (!A.bridge.connected) {
           toneClass = "warn"; warn = true;
-          msg = `<b>Active</b> · run start.bat`;
+          msg = `<b>Active</b> · open the Valet tray app`;
         } else if (!bridgeOk) {
           toneClass = "warn"; warn = true;
           msg = `<b>Active</b> · ${targetNameHtml()} offline`;
@@ -3956,7 +3956,7 @@
         if (!targetReady) {
           toneClass = "warn"; warn = true;
           msg = !A.bridge.connected
-            ? `Run <b>start.bat</b>`
+            ? `Open the <b>Valet</b> tray app`
             : selectedTargetId === "word" && wordDocumentMissing && bridgeOk
               ? `Choose a <b>Word document</b> before starting`
               : (bridgeOk || workspaceMissing)
@@ -4142,7 +4142,7 @@
       const b = document.createElement("div");
       b.className = "zs-banner limit";
       b.innerHTML = `<div class="zs-banner-t">⚠ Gemini Connector disconnected</div>
-        <div class="zs-banner-m">Bridge stopped. Run start.bat and keep the selected target app open.</div>
+        <div class="zs-banner-m">Bridge stopped. Open the Valet tray app and keep the selected target app open.</div>
         <div class="zs-banner-acts"><button class="zs-banner-x" aria-label="Dismiss bridge warning" title="Dismiss bridge warning">Close</button></div>`;
       b.querySelector(".zs-banner-x").addEventListener("click", () => { b.remove(); if (bridgeBannerEl === b) bridgeBannerEl = null; });
       root.appendChild(b);
