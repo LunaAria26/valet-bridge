@@ -356,6 +356,9 @@ has confirmed the manual test). Self-review alone is not enough.
 
 ## 9. Task board
 
+> This board is the original plan and is **not** updated per task. Live status,
+> claims, and evidence live in `COORDINATION.md` and `STATUS.md`.
+
 Status values start as `TODO`. Owners are assigned when claimed.
 `DEP` = must finish first.
 

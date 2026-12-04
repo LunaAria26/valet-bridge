@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to Gemini Connector. This project follows
+[Semantic Versioning](https://semver.org/) once a public release exists.
+
+## [0.1.0] — 2026-12-04
+
+First Gemini-only release, forked from snapgentV3 (GPL-3.0-or-later).
+
+### Added
+
+- Gemini Connector bar anchored above the composer inside `#zs-root`, with
+  hardened z-index and `pointer-events`, replacing the old in-composer mount.
+- Native Gemini model picker entry; no separate provider list.
+- Tool chips with name, short arguments, state, duration, and expandable output.
+- Bridge diagnostics: `/status` now reports active clients, the last tool call,
+  and a bounded last-error summary.
+- `vscode_mcp` additions: `get_bridge_health` and `find_references`.
+- Automated suite: static guard, DOM-free parser edge cases, provider fixture
+  assertions (synthetic + sanitized live capture), headless Chrome layout test,
+  and Python bridge/MCP tests.
+- Docs: `docs/TESTING.md` checklist and fixture-capture procedure, `README.md`
+  install/troubleshooting, `STATUS.md` evidence log.
+
+### Fixed
+
+- **Start sent nothing** (`start.noToolCall {kind:"empty"}`): the agent cover
+  CSS hid every `[data-placeholder]` element, which matched Gemini's
+  `.ql-editor`. A hidden editor cannot take focus, so `execCommand("insertText")`
+  returned `false`, nothing was typed, and the old "composer cleared ⇒ sent"
+  check waited out the timeout. The rule is now scoped to
+  `:not([contenteditable]):not(.ql-editor)` and hides only the placeholder
+  pseudo-element.
+- Send control drift: Gemini moved the submit control from `gem-icon-button`
+  to a nested `button`; the provider now resolves it by icon, then localized
+  label (`Kirim pesan`), and verifies the inserted length before clicking.
+- Removed the "last enabled composer control" send fallback, which could press
+  the microphone/Dictation button.
+- Raw JSON commands are masked from the transcript (`zs-cmd-mask`), including
+  the fence-less `JSON{"command":…}` form Gemini renders in a `code-block`.
+
+### Verified
+
+- Live, committed build, Chrome (Indonesian UI): Start → bootstrap →
+  `list_commands` (30 tools) → read-only `get_workspace_info` round trip →
+  Stop mid-generation → composer usable → page reload without re-running
+  historical commands.
+- `npm test` passes; `/status` reports version 3.9.14 with the new fields.
+
+### Known limitations
+
+- Thinking turns (`model-thoughts`) are not exercised live yet.
+- Windows binaries are prebuilt; other platforms run `bridge.py`.
+- `run_command` uses `cmd.exe /c` on Windows, so shell metacharacters are
+  interpreted.
+
+[0.1.0]: https://github.com/herdodp/snapgent-connector

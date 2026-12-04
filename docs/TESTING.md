@@ -17,6 +17,7 @@ executables before replacing the workspace binaries.
 
 ```powershell
 node --check tests/test_gemini_parse.js
+node --check tests/test_parser.js
 node --check tests/test_browser_layout.js
 node --check gemini-extension/background.js
 node --check gemini-extension/core/main.js
@@ -24,23 +25,38 @@ node --check gemini-extension/core/parser.js
 node --check gemini-extension/core/config.js
 node --check gemini-extension/providers/gemini.js
 node --check gemini-extension/popup.js
+node tests/test_parser.js
 node tests/test_gemini_parse.js
 node tests/test_static_guard.js
 python -m py_compile bridge.py vscode_mcp.py
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-The Gemini parser/provider test runs against a sanitized, synthetic DOM contract
-fixture in `tests/fixtures/`; it verifies current selectors and parsing behavior,
-but is not a captured live Gemini page and cannot prove upstream DOM compatibility.
+The provider test runs against every `tests/fixtures/gemini-*.html` file, with
+per-fixture expectations:
+
+- `gemini-connector.html` — synthetic contract fixture (stable, hand-built).
+- `gemini-live-2026-12.html` — sanitized capture of a real Gemini conversation
+  (2026-12-04): one user task, the fence-less JSON command reply, and the
+  chip-only tool-result turn. Angular tracking attributes and icons were removed
+  and long text nodes truncated, but tags, classes, and nesting are real. It
+  covers the shapes the synthetic fixture cannot: `user-query` markup, the
+  screen-reader label, `message-content.zs-cmd-mask`, `code-block.zs-tool-hide`,
+  and the `.zs-chip` that sits inside a result turn.
+
+`tests/test_parser.js` is DOM-free and covers the command formats seen live:
+fence-less JSON, ```` ```json ```` envelopes, triple backticks *inside* a string
+value, raw newlines/tabs inside strings, braces inside strings, the legacy
+`{tool, arguments}` schema, `###MCP_TOOL###` envelopes, safe vs. unsafe salvage
+of cut-off commands, DSML detection, and injected-feedback detection.
+
 The headless layout test checks `#zs-root`, `hitInsideBar`, and `domMovesIn1s`
 while the fixture composer is mutated. It does not execute the extension's
 content-script placement loop. Keep the live Gemini checklist below for that.
 
+
 The Python tests cover whole-word symbol references, bridge health response
 validation, and health-tool availability without an active workspace.
-
-## 2. DevTools diagnostic (before/after the bar fix)
 
 ## 2. DevTools diagnostic (before/after the bar fix)
 
@@ -84,11 +100,57 @@ After the anchored fix we expect:
 - `insideInert` = `false`
 - `domMovesIn1s` = 0 (the bar is no longer re-inserted every frame)
 
+### 2.1 Capturing a new live fixture
+
+Only capture from a conversation you are allowed to keep. In the Gemini tab,
+after running one task through the connector:
+
+```js
+const KEEP = /^(class|contenteditable|data-placeholder|aria-label|type|disabled)$/;
+const clean = (el, max = 100) => {
+  const c = el.cloneNode(true);
+  const walk = (n) => {
+    if (n.nodeType === 1) {
+      for (const a of [...n.attributes]) if (!KEEP.test(a.name)) n.removeAttribute(a.name);
+      if (/^(SCRIPT|STYLE|SVG|IMG|SOURCE|VIDEO|AUDIO|MAT-ICON|GEM-ICON)$/.test(n.tagName)) { n.remove(); return; }
+      for (const ch of [...n.childNodes]) walk(ch);
+    } else if (n.nodeType === 3 && n.nodeValue.length > max) {
+      n.nodeValue = n.nodeValue.slice(0, max) + "…";
+    }
+  };
+  walk(c);
+  return c.outerHTML;
+};
+const uq = [...document.querySelectorAll("user-query")];
+const mr = [...document.querySelectorAll("model-response")];
+const html = '<div class="conversation-container">\n' +
+  clean(uq[uq.length - 2]) + "\n" + clean(mr[mr.length - 1]) + "\n</div>";
+copy(html); // then paste into tests/fixtures/gemini-<date>.html
+```
+
+Add the page wrapper (`<!doctype html><html><body>…`) and a comment describing
+what was captured. Keep a composer replica if the fixture needs `barAnchor()`.
+
+Practical rules:
+- Keep `user-query`, `model-response`, `message-content`, `code-block`, and the
+  composer (`input-area-v2` + `.ql-editor`). Drop `_ngcontent-*`/`_nghost-*`
+  attributes, `jslog`, inline styles, `<svg>`, `<img>`, and tracking ids.
+- Truncate long text nodes (~100 chars) so the fixture stays small; the tests
+  only need the shape and the command envelope.
+- Never include account identity, email addresses, or private file contents.
+- Register expectations for the new file in `tests/test_gemini_parse.js`; the
+  suite fails on unknown fixtures only if you add one without a spec.
+
 ## 3. Manual browser checklist
 
 The changed UI is not live until the unpacked extension is reloaded. Use the
 Gemini tab/account intended for this connector; do not change models or submit
 a task that can read or edit files unless that task is explicitly intended.
+
+Live pass recorded 2026-12-04 on the committed build: reload → Ready, Start →
+bootstrap + `list_commands` (30 tools) → `get_workspace_info` round trip → Stop
+mid-generation → composer usable → page reload leaves the composer unlocked and
+does not re-run historical commands.
 
 ### Reload and popup
 - [ ] Open `chrome://extensions` and press **Reload** on Gemini Connector.

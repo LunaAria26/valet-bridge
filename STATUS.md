@@ -1,9 +1,21 @@
 # STATUS — append-only work log
 
 Newest entry on top. Format:
-`## YYYY-MM-DD HH:MM â€” Agent â€” Task (STATUS)`
+`## YYYY-MM-DD HH:MM — Agent — Task (STATUS)`
 
 ---
+
+## 2026-12-04 10:20 — OpenCode — Live fixture, parser edge tests, Stop/reload verification, v0.1.0 docs (PASS)
+
+- **B4 — live fixture captured.** `tests/fixtures/gemini-live-2026-12.html` is a sanitized capture of the real conversation from 10:05: the user task turn, the fence-less `JSON{"command":"get_workspace_info","params":{}}` reply inside `code-block.zs-tool-hide`, and the chip-only result turn. Angular `_ngcontent`/`_nghost` attributes, `jslog`, inline styles, icons, and long text nodes were removed; no account identity is present. The composer is a compact structural replica (`input-area-v2` + `.ql-editor` + send button).
+- **C4 — tests against both fixtures.** `tests/test_gemini_parse.js` now carries per-fixture expectations instead of one hard-coded shape, and asserts on the live capture: `user-query`/`model-response` counts, screen-reader label exclusion, `parseToolCalls` returning `get_workspace_info`, `classifyText(..., ".zs-chip")` starting at `Output of '…'` while `itemText` still sees the chip label, `code-block.zs-tool-hide` masking, and the real editor/anchor selectors.
+- **New DOM-free parser suite.** `tests/test_parser.js` (15 cases) covers fence-less JSON, fenced envelopes, triple backticks inside a string value, raw newlines/tabs inside strings, braces inside strings, legacy `{tool, arguments}`, `###MCP_TOOL###`, safe vs. unsafe salvage, DSML, open-block detection, and injected-feedback detection. This closes the D2 open question: nested fences inside `write_file` content parse correctly. `npm test` now runs it.
+- **C2 — send path re-verified live.** Insert lengths matched exactly on every send (`3107/3107`, `762/762`, `145/145`), the submit control resolved by the localized label, the composer cleared on the first try, and Dictation/mic was never activated.
+- **C3 — Stop and reload verified live.** `#zs-stop` fired `stopLoop`; the self-heal retried only while the stream kept growing, then released with `stop.quiet {wedged:true}`. Afterwards the bar returned to `Active · 30 tools · VS Code`, the cover was off, and the editor accepted text again. A page reload restored the bar (`Ready.`), left the composer unlocked, and the sweep re-chipped historical turns with `resultAfter:true` without re-executing any tool.
+- **Docs for v0.1.0.** Added `CHANGELOG.md` (0.1.0 entry, fixes, verified behaviour, limitations), updated `README.md` (30 tools, live status, known limitations, GPL-3.0 attribution, troubleshooting row for the cover-CSS bug), and `docs/TESTING.md` (new tests, both fixtures, fixture-capture procedure, live pass note).
+- **Encoding.** `STATUS.md` was valid UTF-8 but four double-encoded sequences (`â€"` for `—`, `Â·` for `·`) were repaired; no other document has mojibake.
+- **Validation.** `npm test` PASS: static guard, 15 parser cases, 2 fixture sets, headless layout (`hitInsideBar:true`, `domMovesIn1s:0`), 6 Python tests. Bridge `/status` still 3.9.14, `active_clients:1`, `recent_error:null`.
+- **Not done / open.** Thinking turns (`model-thoughts`) still unexercised live (no thinking model produced one). C6 review and the `v0.1.0` tag remain open; a second full checklist pass on a fresh profile is the gate for the tag.
 
 ## 2026-12-04 10:05 — OpenCode — Live validation of committed build + C1 read-path audit (PASS)
 
@@ -57,10 +69,10 @@ Newest entry on top. Format:
 - Gemini produced a plan, an intermediate statement interpreting the workspace result and naming Git status as the next check, and a final summary. The accessible transcript did not establish that the intermediate statement appeared before the second tool call, so the strict timing requirement remains unverified.
 - No file contents were read, no shell command was run, and this live check made no project-file changes.
 
-## 2026-12-04 03:41 â€” Gemini â€” Remove legacy icon.png and finalize F-REDESIGN docs (PASS)
+## 2026-12-04 03:41 — Gemini — Remove legacy icon.png and finalize F-REDESIGN docs (PASS)
 
 - Deleted `gemini-extension/icon.png` after confirming `manifest.json` only references `icons/icon-{16,48,128}.png` and no runtime code references `icon.png`.
-- Updated `README.md` status banner to reflect verified `v0.1.0` redesigned UI and live VS Code MCP operations (`Active Â· 28 tools`).
+- Updated `README.md` status banner to reflect verified `v0.1.0` redesigned UI and live VS Code MCP operations (`Active · 28 tools`).
 - Validation: `node tests/test_static_guard.js` PASS.
 
 

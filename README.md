@@ -6,7 +6,10 @@ your VS Code workspace through a local MCP bridge.
 This is a Gemini-only fork of [snapgentV3](https://github.com/herdodp/snapgent-connector).
 It drives the normal Gemini web UI — no API key, no subscription.
 
-> Status: **v0.1.0**. The redesigned UI, narrow popup layout, and live VS Code MCP tool operations have been verified on Gemini (`Active Â· 28 tools`). See `STATUS.md`.
+> Status: **v0.1.0**. Live-verified on Gemini (2026-12-04) on the committed build:
+> Start → bootstrap → `list_commands` (30 tools) → read-only `get_workspace_info`
+> round trip → Stop → page reload, with the composer left usable throughout. See
+> `STATUS.md` for the evidence and `docs/TESTING.md` for the checklist.
 
 ## How it works
 
@@ -57,9 +60,29 @@ snapgent also injects on Gemini. To avoid two bars, either:
 | "Bridge offline" | Run `start.bat` and keep the window open. |
 | Start disabled | Make sure VS Code has a workspace open and `start.bat` is running. |
 | Gemini ignores commands | Remind it to use the JSON command format, or start a new chat. |
+| Agent runs but nothing is typed into Gemini | Reload Gemini Connector from `chrome://extensions` (an older build hid the editor while the "working" cover was on), then reload the Gemini tab. |
 | New UI is not visible | Reload Gemini Connector from `chrome://extensions`, then reload the Gemini tab. |
 | Two bars appear | Disable Gemini site access for other extensions that inject a chat bar. |
+
+## Known limitations (v0.1.0)
+
+- The "thinking" path (`model-thoughts`) has not been exercised live: the test
+  account produced no thinking turns. Commands drafted inside reasoning are
+  excluded by selector, but that branch is covered by fixtures only.
+- Behaviour depends on Gemini's own model picker; the connector does not pin a
+  model. Model choice is account-specific and may change between sessions.
+- Windows build only (`bridge.exe` / `vscode_mcp.exe` are prebuilt). On other
+  platforms run `bridge.py` with Python 3.9+.
+- `run_command` executes through `cmd.exe /c`, so shell metacharacters in a
+  command are interpreted. Only run tasks you would run yourself.
 
 ## Development
 
 Multi-agent workflow — read `AGENTS.md` first. Plan: `PLAN.md`.
+
+## License
+
+GPL-3.0-or-later. Gemini Connector is a fork of
+[snapgentV3](https://github.com/herdodp/snapgent-connector) by herdodp; the
+original bridge protocol, parser, and provider structure are derived from it.
+See `LICENSE` and `CHANGELOG.md`.
