@@ -721,6 +721,7 @@ def delete_file(path: str) -> str:
 
 
 def apply_patch(path: str, edits: List[Dict[str, Any]]) -> str:
+    """Apply exact replacements in order; each edit matches the prior edit's result."""
     if not isinstance(edits, list) or not edits:
         raise ValueError("edits must be a non-empty list.")
     root = get_root()
@@ -856,7 +857,7 @@ TOOLS = [
     _tool("run_project_script", "Run a named package.json script (build, check, format, lint, test, typecheck). The script contents are project-defined and may execute arbitrary code.", {"script": STR}, ["script"]),
     _tool("run_tests", "Run the workspace test script, pytest, or .NET tests when configured.", {}),
     _tool("delete_file", "Delete one file inside the workspace; directories, the workspace root, and .git are refused.", {"path": STR}, ["path"]),
-    _tool("apply_patch", "Apply several exact text replacements to one file; each old_text must match exactly once and nothing is written if any edit fails.", {"path": STR, "edits": {"type": "array", "items": {"type": "object", "properties": {"old_text": STR, "new_text": STR}, "required": ["old_text", "new_text"]}}}, ["path", "edits"]),
+    _tool("apply_patch", "Apply exact text replacements in order; each old_text must occur once in the result of prior edits. The file is unchanged if any edit fails.", {"path": STR, "edits": {"type": "array", "items": {"type": "object", "properties": {"old_text": STR, "new_text": STR}, "required": ["old_text", "new_text"]}}}, ["path", "edits"]),
     _tool("git_add", "Stage specific workspace paths; staging the whole workspace is refused.", {"paths": {"type": "array", "items": STR}}, ["paths"]),
     _tool("git_commit", "Commit the currently staged changes with a message; no auto-staging and no amend.", {"message": STR}, ["message"]),
 ]

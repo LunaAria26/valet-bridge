@@ -76,6 +76,8 @@ All notable changes to Gemini Connector. This project follows
   delivery, and offline MCP calls no longer surface stale startup errors.
 - WebSocket request tasks are now bounded per connection; fire-and-forget
   progress frames are handled inline and never receive error replies.
+- `apply_patch` now documents that edits match sequentially against prior
+  results and that a failed edit leaves the file unchanged.
 
 ## [0.1.0] — 2026-12-04
 

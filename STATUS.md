@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 00:58 — Luna — LUNA_PLAN F11 apply_patch semantics (PASS)
+
+- Verified `apply_patch` applies each replacement against the result of earlier replacements, then writes once only after the full edit list succeeds. Kept this behavior for compatibility and clarified both the function docstring and MCP tool description.
+- Added regression coverage for edits chained against intermediate content and for unchanged bytes when a later edit fails.
+- Focused test: `python -m unittest tests.test_vscode_mcp_encoding.VscodeFileEncodingTests -v` — PASS (5 tests).
+- Commit: `[F11] Clarify sequential patch edit semantics`.
+
 ## 2026-12-05 00:58 — Luna — LUNA_PLAN F10 websocket request queue (PASS)
 
 - Verified `handle_client` created a task for every frame; its semaphore limited active handlers to 32 but allowed an unbounded per-connection backlog. Progress/stream frames were also scheduled as tasks even though they are fire-and-forget.

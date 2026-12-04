@@ -57,6 +57,27 @@ class VscodeFileEncodingTests(unittest.TestCase):
                     f"first{newline}updated{newline}".encode("utf-8"),
                 )
 
+    def test_apply_patch_edits_sequentially_and_writes_only_after_all_succeed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "sample.txt"
+            target.write_text("first", encoding="utf-8")
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                vscode_mcp.apply_patch("sample.txt", [
+                    {"old_text": "first", "new_text": "middle"},
+                    {"old_text": "middle", "new_text": "last"},
+                ])
+            self.assertEqual(target.read_text(encoding="utf-8"), "last")
+
+            original = target.read_bytes()
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                with self.assertRaisesRegex(ValueError, "Edit 2"):
+                    vscode_mcp.apply_patch("sample.txt", [
+                        {"old_text": "last", "new_text": "changed"},
+                        {"old_text": "missing", "new_text": "replacement"},
+                    ])
+            self.assertEqual(target.read_bytes(), original)
+
     def test_edit_operations_reject_non_utf8_without_modifying_file(self):
         for operation in ("edit_file", "apply_patch"):
             with self.subTest(operation=operation), tempfile.TemporaryDirectory() as directory:
