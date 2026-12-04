@@ -163,5 +163,15 @@ class ToolDescriptionTests(unittest.TestCase):
         self.assertNotIn("safe script", tool["description"])
 
 
+class ProcessExecutionTests(unittest.TestCase):
+    def test_run_process_does_not_inherit_mcp_protocol_stdin(self):
+        result = type("Result", (), {"stdout": "ok", "stderr": "", "returncode": 0})()
+        with patch.object(vscode_mcp.subprocess, "run", return_value=result) as run:
+            output = vscode_mcp._run_process(["tool"], Path("."), timeout=5)
+
+        self.assertEqual(output, "ok")
+        self.assertIs(run.call_args.kwargs["stdin"], vscode_mcp.subprocess.DEVNULL)
+
+
 if __name__ == "__main__":
     unittest.main()

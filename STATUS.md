@@ -764,3 +764,12 @@ Newest entry on top. Format:
   synchronization change was warranted for this scope.
 - Validation: documentation diff review and `git diff --check` passed.
 - Next: Phase 2, R1.
+
+## 2026-12-05 00:44 +07 — Luna — LUNA audit R1 (PASS)
+
+- Verified `_run_process` invoked `subprocess.run` without setting stdin.
+- Set `stdin=subprocess.DEVNULL` and added a mock assertion that the MCP
+  protocol stream is not inherited.
+- Validation: focused `test_vscode_mcp.py` (9 tests) and `git diff --check`
+  passed.
+- Next: R2.

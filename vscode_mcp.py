@@ -174,6 +174,7 @@ def _run_process(command: List[str], root: Path, timeout: int = 30) -> str:
     result = subprocess.run(
         command,
         cwd=str(root),
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",

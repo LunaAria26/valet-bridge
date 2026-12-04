@@ -23,6 +23,8 @@ All notable changes to Gemini Connector. This project follows
   not sandbox project-defined `package.json` commands.
 - Documented the remaining race between workspace path validation and the
   subsequent filesystem operation.
+- Workspace-launched subprocesses now receive `DEVNULL` for stdin instead of
+  inheriting the MCP protocol stream.
 
 ## [0.1.0] — 2026-12-04
 
