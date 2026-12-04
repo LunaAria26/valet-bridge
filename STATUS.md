@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:20 — Luna — Repository cleanup (BLOCKED)
+
+- Confirmed tracked Git worktree was clean before cleanup. Ignored local artifacts include production `dist/`, dependencies, logs, two dated backup folders, temporary build/staging outputs, scratch files, and generated Python caches.
+- Removed only `tmp/css1.txt`, `tmp/css2.txt`, `tmp/f8-build.log`, and `tmp/m1.txt`; the patch tool then reported the sandbox policy changed and denied further access to `tmp`. No retry was made on the denied path.
+- Preserved backups, production `dist/`, `node_modules`, logs, and historical Markdown (`handoff/`, `docs/STATUS_ARCHIVE.md`) because they may be needed for recovery, tests, or project history. Core instruction/status documents remain protected.
+- Remaining cleanup is blocked until sandbox write/delete access is restored for the workspace `tmp` path; no tests were run because no program source changed.
+
 ## 2026-12-05 01:11 — Luna — LUNA_PLAN Phases 1–3 final verification (PASS)
 
 - Completed all checklist items S1–S9, R1–R17, and F1–F19. F17 was `[SKIP]` because the current implementation already wraps Word COM failures with actionable preset/phase/style context; F18 is a read-only audit marked `[NEEDS-OWNER-REVIEW]`.
