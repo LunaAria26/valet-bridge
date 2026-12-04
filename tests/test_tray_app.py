@@ -101,6 +101,43 @@ class MenuBuildTests(unittest.TestCase):
         menu = app.build_menu()
         self.assertIsNotNone(menu)
 
+    def test_status_summary_idle_and_busy(self):
+        idle = tray_app.TrayApp.status_summary(
+            "idle", {"servers": [{"alive": True}, {"alive": False}], "active_clients": 1}
+        )
+        self.assertIn("1 server", idle)
+        busy = tray_app.TrayApp.status_summary(
+            "busy", {"busy": [{"tool": "edit_file", "elapsed_ms": 3000}]}
+        )
+        self.assertIn("edit_file", busy)
+        self.assertIn("3.0s", busy)
+        self.assertIn("unreachable", tray_app.TrayApp.status_summary("error", None))
+
+    def test_autostart_reads_from_module(self):
+        settings = bridge.Settings(
+            port=0, stream_port=0,
+            allowed_extension_ids=frozenset({"abc"}), extra_origins=(),
+        )
+        app = tray_app.TrayApp(settings=settings)
+        with patch.object(tray_app.autostart, "is_enabled", return_value=True) as en, patch.object(
+            tray_app.autostart, "toggle", return_value=False
+        ) as tog:
+            self.assertTrue(app.autostart_enabled())
+            self.assertFalse(app.toggle_autostart())
+        en.assert_called_once()
+        tog.assert_called_once()
+
+    def test_restart_bridge_runs_start_stop(self):
+        settings = bridge.Settings(
+            port=0, stream_port=0,
+            allowed_extension_ids=frozenset({"abc"}), extra_origins=(),
+        )
+        app = tray_app.TrayApp(settings=settings)
+        with patch.object(app, "stop_bridge") as stop, patch.object(app, "start_bridge") as start:
+            app.restart_bridge()
+        stop.assert_called_once()
+        start.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

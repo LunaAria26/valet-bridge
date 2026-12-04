@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 - DeepSeek - VALET-001 F4 full tray menu and autostart (PASS; LIVE TEST PENDING â€” GATE F4)
+
+- Modul baru `valet_autostart.py`: autostart lewat HKCU `...\Run` (tanpa admin/Task Scheduler). `is_enabled()` SELALU membaca registry (bukan flag in-process); `enable` menolak path relatif dan mengutip path exe; `disable` idempoten; `toggle` mengembalikan state baru; `current_executable()` menunjuk exe yang sedang berjalan (frozen) atau skrip. Non-Windows = no-op/False.
+- `tray_app.py` menu lengkap: item status dinamis (non-klik) yang di-poll tiap 2 detik dari `/status` (`status_summary`: `Online - N server(s), M client(s)` / `Busy: <tool> <n>s` / `unreachable`), Buka live view, Buka folder log, Buka config.json, Restart bridge (stop+start thread latar tanpa menyentuh tray), toggle `Run at Windows start` (checked dibaca dari registry), Quit. Tooltip ikon memakai `status_summary`.
+- Tes baru `tests/test_valet_autostart.py` (4 kasus, winreg palsu): enable menulis path ber-quote, menolak path relatif, disable idempoten, toggle bolak-balik. `tests/test_tray_app.py` ditambah: `status_summary` idle/busy/error, autostart membaca modul (mock), `restart_bridge` memanggil stop+start. Registry asli TIDAK disentuh.
+- Validasi: `python -m unittest discover` 100 tes OK; `py_compile tray_app.py valet_autostart.py tests/test_valet_autostart.py tests/test_tray_app.py` lulus. Port produksi tidak disentuh.
+- GATE F4: uji tray manual oleh Luna/user (ikon + warna, semua item menu, toggle autostart benar-benar menulis/menghapus HKCU Run, instance kedua membuka live view). Otomasi berhenti di sini sampai laporan uji.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F3 minimal tray (PASS; LIVE TEST PENDING)
 
 - `tray_app.py` (entry point `valet.exe`): bridge dijalankan di thread latar dengan event loop sendiri (Proactor di Windows), tray di thread utama. `pystray` diimpor lazy di `run_tray()`/`build_menu()` sehingga import modul (tes, atau mode `--mcp`) tak menyentuh GUI. Ikon digambar Pillow (`draw_icon`) sebagai lingkaran dengan tiga warna: hijau idle, kuning sibuk (`queue>0`), merah error/tak terjangkau. Menu minimal: Buka live view (default), Keluar. Tooltip mengikuti state. Single-instance mutex (`valet_lifecycle`), Job Object kill-on-close, hook anak (`bridge.add_child_spawn_hook`) yang men-assign PID MCP ke job. Polling `/status` tiap 2 detik untuk warna ikon. Shutdown: stop event lintas-thread + join berbatas; fallback menutup job.

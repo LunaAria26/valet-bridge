@@ -17,6 +17,7 @@ Design notes:
 """
 
 import asyncio
+import os
 import sys
 import threading
 import time
@@ -24,6 +25,7 @@ import webbrowser
 from typing import Optional
 
 import bridge
+import valet_autostart as autostart
 import valet_lifecycle as life
 
 # Icon colors per state. Kept as RGB tuples so draw_icon has no dependency on
@@ -108,6 +110,8 @@ class TrayApp:
         self._ready = threading.Event()
         self._icon = None
         self._stop_poll = threading.Event()
+        self._last_status: Optional[dict] = None
+        self._restart_lock = threading.Lock()
 
     # ---- lifecycle -----------------------------------------------------
 
@@ -182,19 +186,32 @@ class TrayApp:
             self._stop_poll.wait(STATUS_POLL_SECONDS)
 
     def _update_icon(self, state: str, status: Optional[dict]) -> None:
+        self._last_status = status
         icon = self._icon
         if icon is None:
             return
         try:
             icon.icon = draw_icon(state)
-            if state == "error":
-                icon.title = "Valet Bridge - unreachable"
-            elif state == "busy":
-                icon.title = f"Valet Bridge - busy ({status.get('queue', 0)})"
-            else:
-                icon.title = "Valet Bridge - running"
+            icon.title = self.status_summary(state, status)
         except Exception:
             pass
+
+    @staticmethod
+    def status_summary(state: str, status: Optional[dict]) -> str:
+        """Short human status for the tooltip and the status menu item."""
+        if status is None or state == "error":
+            return "Valet Bridge - unreachable"
+        servers = status.get("servers") or []
+        alive = sum(1 for s in servers if s.get("alive")) if servers else None
+        active = status.get("active_clients", 0)
+        if state == "busy":
+            busy = status.get("busy") or []
+            tool = busy[0].get("tool") if busy else "tool"
+            elapsed = (busy[0].get("elapsed_ms", 0) / 1000.0) if busy else 0.0
+            return f"Busy: {tool} {elapsed:.1f}s"
+        if alive is not None:
+            return f"Online - {alive} server(s), {active} client(s)"
+        return "Online"
 
     def open_live_view(self) -> None:
         try:
@@ -202,16 +219,79 @@ class TrayApp:
         except Exception:
             pass
 
+    def open_log_folder(self) -> None:
+        try:
+            os.startfile(str(bridge.LOG_PATH.parent))  # type: ignore[attr-defined]
+        except Exception:
+            pass
+
+    def open_config(self) -> None:
+        try:
+            if bridge.CONFIG_PATH.exists():
+                os.startfile(str(bridge.CONFIG_PATH))  # type: ignore[attr-defined]
+            else:
+                os.startfile(str(bridge.ROOT))  # type: ignore[attr-defined]
+        except Exception:
+            pass
+
+    def restart_bridge(self) -> None:
+        """Stop and restart the background bridge without touching the tray."""
+        if not self._restart_lock.acquire(blocking=False):
+            return
+        try:
+            self.stop_bridge()
+            self._ready.clear()
+            self.start_bridge()
+        finally:
+            self._restart_lock.release()
+
+    def autostart_enabled(self) -> bool:
+        # Always read the registry so an out-of-band change is reflected honestly.
+        return autostart.is_enabled()
+
+    def toggle_autostart(self) -> bool:
+        return autostart.toggle(autostart.current_executable())
+
     def build_menu(self):
         import pystray
 
+        def _status_label(item=None):
+            state = state_from_status(self._last_status)
+            return self.status_summary(state, self._last_status)
+
+        def _autostart_label(item=None):
+            return "Run at Windows start"
+
         return pystray.Menu(
+            pystray.MenuItem(_status_label, None, enabled=False),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Open live view", self._menu_open, default=True),
+            pystray.MenuItem("Open log folder", self._menu_open_log),
+            pystray.MenuItem("Open config.json", self._menu_open_config),
+            pystray.MenuItem("Restart bridge", self._menu_restart),
+            pystray.MenuItem(
+                _autostart_label,
+                self._menu_toggle_autostart,
+                checked=lambda item: self.autostart_enabled(),
+            ),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", self._menu_quit),
         )
 
     def _menu_open(self, _icon=None, _item=None) -> None:
         self.open_live_view()
+
+    def _menu_open_log(self, _icon=None, _item=None) -> None:
+        self.open_log_folder()
+
+    def _menu_open_config(self, _icon=None, _item=None) -> None:
+        self.open_config()
+
+    def _menu_restart(self, _icon=None, _item=None) -> None:
+        self.restart_bridge()
+
+    def _menu_toggle_autostart(self, _icon=None, _item=None) -> None:
+        self.toggle_autostart()
 
     def _menu_quit(self, icon=None, _item=None) -> None:
         self.shutdown()
