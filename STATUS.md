@@ -5,6 +5,12 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 04:25 — Luna — Correct release version (BLOCKED; OWNER ACTION REQUIRED)
+
+- Confirmed `valet-extension/manifest.json` declares version `0.1.0`; public GitHub Release `v0.1.1` currently points to app commit `b39f03c`, and remote tag `v0.1.0` does not exist. The existing local `v0.1.0` tag points to older commit `03cf17c`.
+- User approved withdrawing public `v0.1.1` and publishing the app as `v0.1.0`. Repository rules reserve destructive remote tag deletion for the human or OpenCode, so Luna did not delete or move any tag/release.
+- `node_modules/.package-lock.json` is unrelated; it was not changed. Owner can use GitHub CLI to delete release `v0.1.1`, delete remote tag `v0.1.1`, and create the corrected release `v0.1.0` targeting `b39f03c` with the package ZIP and checksum. See conversation instructions.
+
 ## 2026-12-05 03:43 — Luna — Release v0.1.1 (PACKAGE PASS; RELEASE BLOCKED)
 
 - Created and pushed tag `v0.1.1` to the verified `main` commit `b39f03c683670507b80acc5177f6f3c3b1d2dcd4`, after confirming the pre-existing local `v0.1.0` tag pointed to an older commit and leaving it untouched.
