@@ -5,6 +5,19 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 14:20 — Luna — LUNA-006 scoped commit (PASS; GATE-A PENDING)
+
+- Created commit `57d8ff2` for the explicitly selected 23 LUNA-006 files.
+  Earlier unrelated frontend/handoff changes in the shared worktree were left
+  untouched and remain uncommitted.
+- Final validation before commit passed: `npm test` (46 Python tests plus
+  static/parser/provider/layout checks), Python compilation, syntax checks for
+  all seven extension JavaScript files, prompt snapshot comparison, and
+  `git diff --check`.
+- GATE-A remains pending: no bridge rebuild/restart or production binary change
+  was performed. GATE-B decisions remain unchanged; Word/browser live checks
+  still require the user.
+
 ## 2026-12-04 14:15 — Luna — LUNA-006 F3/F5 and approved persona follow-up (PASS; GATE-A PENDING)
 
 - Set the user-verified unpacked extension ID in `start.bat`, documented the
