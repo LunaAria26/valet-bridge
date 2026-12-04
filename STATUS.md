@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 02:58 — Luna — GitHub publication and Windows CI (PASS; NO RELEASE)
+
+- Published the scrubbed source to public `https://github.com/LunaAria26/valet-bridge` on `main`; verified the README/repository contents and local `origin/main` tracking (0 ahead, 0 behind). No tags were pushed and no release was created, as requested.
+- GitHub Actions run `47412954040`: full Windows test suite PASS and Windows package build/upload PASS. The package artifact in run `47413316404` is 39,965,413 bytes (artifact digest `sha256:cbabdf075d5f8835a8a23ce408ba787a469735e839e53f5c71b73656095125ff`); it was built from the same application source and later status-only commit is documented separately.
+- GitHub Actions run `47413316404` for the final publication-status commit also passed the full Windows test suite and Windows ZIP build/upload. The release job was skipped because no tag was created.
+- Repository source is published and CI/package generation is verified. Next optional release gate: choose a version/tag, then publish the release ZIP and checksum; no release was made in this task.
+
 ## 2026-12-05 02:54 — Luna — Publish source to GitHub (PASS; CI RUNNING)
 
 - Verified GitHub MCP as `LunaAria26`, created the public repository `https://github.com/LunaAria26/valet-bridge`, and pushed scrubbed current history to `main` at `20bf452b9b926ddc4e0b42b0a99654e5b3abadce`. Configured `origin`; current local branch tracks `origin/main` with 0 ahead / 0 behind. Public README and repository contents verified through GitHub. No release or tag pushed.
