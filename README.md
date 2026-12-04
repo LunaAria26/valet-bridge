@@ -28,7 +28,7 @@ atau keluar.
 
 Microsoft Word desktop harus sudah terpasang. Buka dokumen Word yang ingin
 digunakan, pilih **Microsoft Word** di bar Valet Bridge, pilih dokumen jika
-diminta, lalu tekan **Start**.
+diminta, lalu tekan **Start**. (Tools Microsoft Word masih belum optimal, mohon tunggu untuk update kedepannya)
 
 ## Tips Gemini for Education untuk menghemat kuota
 
