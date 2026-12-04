@@ -65,6 +65,31 @@ class FindReferencesTests(unittest.TestCase):
 
         self.assertEqual([item["column"] for item in matches], [1, 12])
 
+    def test_search_and_references_skip_symlinks_outside_workspace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / "workspace"
+            root.mkdir()
+            (root / "linked-secret.txt").write_text("outside_secret", encoding="utf-8")
+            linked_dir = root / "linked-dir"
+            linked_dir.mkdir()
+            (linked_dir / "secret.txt").write_text("outside_secret", encoding="utf-8")
+            original_is_symlink = Path.is_symlink
+
+            def mark_test_links(path):
+                return original_is_symlink(path) or (
+                    path.parent == root and path.name in {"linked-secret.txt", "linked-dir"}
+                )
+
+            with patch.object(Path, "is_symlink", mark_test_links):
+                with patch.object(vscode_mcp, "get_root", return_value=root):
+                    search = vscode_mcp.search_files(".", "outside_secret", case_sensitive=True)
+                    references = vscode_mcp.find_references(".", "outside_secret")
+                    files = vscode_mcp.find_files(".", "*")
+
+        self.assertEqual(search, [])
+        self.assertEqual(references, [])
+        self.assertEqual(files, [])
+
 
 class BridgeHealthToolTests(unittest.TestCase):
     def test_reads_summarized_health_from_local_status_endpoint(self):

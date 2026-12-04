@@ -9,6 +9,8 @@ All notable changes to Gemini Connector. This project follows
 
 - Workspace mutation tools now reject paths inside `.git`, including paths
   whose `.git` segment uses different letter casing.
+- Workspace searches and file enumeration skip symlinked files and
+  directories, preventing reads outside the selected workspace.
 
 ## [0.1.0] — 2026-12-04
 

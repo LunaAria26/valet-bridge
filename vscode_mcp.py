@@ -145,16 +145,20 @@ def _relative(path: Path, root: Path) -> str:
 
 
 def _iter_files(base: Path) -> Iterable[Path]:
+    if base.is_symlink():
+        return
     if base.is_file():
         yield base
         return
     for current, dirs, names in os.walk(base):
         dirs[:] = sorted(
             name for name in dirs
-            if name not in IGNORED_DIRECTORIES
+            if name not in IGNORED_DIRECTORIES and not (Path(current) / name).is_symlink()
         )
         for name in sorted(names):
-            yield Path(current) / name
+            candidate = Path(current) / name
+            if not candidate.is_symlink():
+                yield candidate
 
 
 def _run_process(command: List[str], root: Path, timeout: int = 30) -> str:

@@ -680,3 +680,15 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp_encoding.py` (5 tests) and
   `git diff --check` passed.
 - Next: S3.
+
+## 2026-12-05 00:30 +07 — Luna — LUNA audit S3 (PASS)
+
+- Verified `_iter_files` returned child symlinks, and `search_files` /
+  `find_references` read returned paths directly.
+- `_iter_files` now ignores a symlink base, symlink files, and symlink
+  directories. This also keeps `find_files` from returning an escaped path.
+- Added regression coverage simulating an external symlink file and directory;
+  search, references, and enumeration return no linked content.
+- Validation: focused `test_vscode_mcp.py` (7 tests) and `git diff --check`
+  passed.
+- Next: S4.
