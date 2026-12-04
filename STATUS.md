@@ -643,3 +643,14 @@ Newest entry on top. Format:
 - Live test pending: reload the extension, select Microsoft Word, confirm Start
   is disabled before choosing a document and enabled afterward. No bridge or
   production service was restarted.
+
+## 2026-12-05 00:25 +07 — Luna — LUNA audit baseline
+
+- Created branch `fix/luna-audit-2026-12-05` from `feature/valet`.
+- Baseline `npm test` passed: static guard, 16 parser assertions, two Gemini
+  fixtures, browser layout, and 115 Python unittest tests (1.225s).
+- Worktree before task edits contained only the user-provided untracked
+  `LUNA_PLAN.md`; no existing tracked changes were present.
+- Claimed the plan, status/coordination logs, bridge and MCP sources, related
+  documentation, and existing focused tests in `COORDINATION.md`.
+- Next: verify Phase 1 items in order; no audit finding has been changed yet.

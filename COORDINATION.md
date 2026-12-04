@@ -44,6 +44,7 @@ One writer per file. See `AGENTS.md` for the full rules.
 | VALET-001-F8 | DeepSeek | SUPERSEDED / RELEASED | released | 12-04 | Earlier production bundle/PID 12440 record superseded by the user-authorized LUNA-VALET-F8-REBUILD deployment. |
 | VALET-001-F8-ORIG | DeepSeek | DONE | feature/valet | 12-04 | F8 build script DONE by DeepSeek (build.py). PyInstaller onedir --noconsole into tmp/f8-build/dist/valet; sidecar vscode_mcp.exe gap fixed. SHA-256 valet.exe E5439EF0...9CC172; snapgent scan PASS. Staging 18623/18624 PASS (status 200, 56 tools, origin gate ok). GATE F8 held: no production promotion without user approval. Files: build.py, STATUS.md, COORDINATION.md. |
 | LUNA-VALET-F8-REBUILD | Luna | DONE | released | 12-04 | Rebuilt, deployed, and launched requested bundle as PID 11024. SHA-256 `1A1EE4CCDB8A218DAE723D25A198AF0C11E33DF9564B72474637F8E6E565C09B`; `/status`, origin gate, and 56-tool catalog passed. Tray/Gemini visual check remains LIVE TEST PENDING. |
+| LUNA-AUDIT-2026-12-05 | Luna | IN PROGRESS | `LUNA_PLAN.md`, `STATUS.md`, `COORDINATION.md`, `bridge.py`, `vscode_mcp.py`, `word_mcp.py`, `word_presets.py`, `README.md`, `CHANGELOG.md`, `tests/test_bridge_foundation.py`, `tests/test_bridge_health.py`, `tests/test_bridge_lifecycle.py`, `tests/test_bridge_stream_origin.py`, `tests/test_vscode_mcp.py`, `tests/test_vscode_mcp_encoding.py`, `tests/test_word_mcp_formatting.py`, `tests/test_word_mcp_dialog.py` | 12-05 | Sequential execution of LUNA_PLAN Phases 1–3; one finding per commit. |
 
 ## Queue (unclaimed)
 
