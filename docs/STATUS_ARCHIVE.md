@@ -485,7 +485,7 @@ Older entries moved from STATUS.md on 2026-12-04 with user approval. Entry text 
 
 ## 2026-12-04 02:35 — Luna — Frontend redesign prep and live gate (IN PROGRESS)
 
-- Inspected `E:\Work\Koding\Makenai Web 2`: it is a static artist portfolio. Use only its visual direction—pale canvas, glacier-blue accents, dark ink, fine borders, generous spacing, responsive layout, visible focus, and reduced-motion support. Do not copy its artwork or branding.
+- Inspected `<other-project>`: it is a static artist portfolio. Use only its visual direction—pale canvas, glacier-blue accents, dark ink, fine borders, generous spacing, responsive layout, visible focus, and reduced-motion support. Do not copy its artwork or branding.
 - Live inspection of the requested Gemini tab shows the extension bar as `Ready.` with target `VS Code`. The Gemini-native model picker was previously verified; no prompt was sent and no model was changed in this pass.
 - Branding is still unfinished: the in-page menu/onboarding say `snapgentV3`, and the extension icon is the previous white bracket mark.
 - F2 live send/read gate remains pending. Before F3/F4, request approval for one harmless smoke prompt that explicitly forbids workspace tool use; stop before any tool call or file access. No workspace contents will be sent as part of this test.

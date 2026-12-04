@@ -11,7 +11,7 @@ Baca dulu: AGENTS.md, COORDINATION.md, 8 entri teratas STATUS.md, handoff/luna-0
 3. Perubahan kecil dan terarah. Tidak ada formatter massal. Tidak ada tebakan: apa pun bertanda [VERIFY] harus dicek (dokumentasi Word VBA, pengujian, atau baca kode) sebelum dipakai. Jika tidak bisa dipastikan, tulis sebagai gap di STATUS.md, jangan dikarang.
 4. Jangan ubah prompt di gemini-extension/core/config.js. Prompt VS Code (2.814 karakter) dan Word (2.817 karakter) harus tetap identik dengan tmp/luna005-baseline/*-prompt.txt. Jika tool baru perlu masuk prompt Word, berhenti dan minta keputusan user.
 5. Perubahan bridge.py hanya berlaku setelah rebuild bridge.exe dan restart bridge produksi. Itu GATE-A (butuh persetujuan eksplisit user). Perubahan word_mcp.py tidak butuh rebuild: cukup restart_mcp dari popup (uji live oleh user).
-6. Jangan menyentuh E:\Work\Koding\snapgent-connector-main, port 17613/17614, tmp/luna005-* (retensi sampai user review), .git, logs/, config.json (kecuali F5-B7 dengan persetujuan).
+6. Jangan menyentuh <original-reference-repo>, port 17613/17614, tmp/luna005-* (retensi sampai user review), .git, logs/, config.json (kecuali F5-B7 dengan persetujuan).
 7. Jangan commit tanpa persetujuan (GATE-C). Jangan git_add seluruh workspace.
 
 ### Gerbang yang menghentikan otomatisasi
@@ -26,7 +26,7 @@ Saat bertemu gerbang: selesaikan semua yang bisa dikerjakan tanpa gerbang itu, t
 |---|---|---|---|
 | S1 | Tinggi | `_origin_allowed` di bridge.py menerima semua origin `chrome-extension://`; ekstensi lain bisa memakai bridge (termasuk run_command/write_file). ID ekstensi ini di log: `cknadhaknjackbgcchphbdgommjofich`. | Terverifikasi dari kode |
 | S2 | Tinggi | `run_command` Windows = `cmd.exe /c <command>`, tanpa allowlist; `& | >` tetap ditafsirkan. | Terverifikasi |
-| S3 | Sedang | `save_document`/`open_document` menerima path & ekstensi apa pun; `SaveAs2` bisa menimpa file tanpa konfirmasi. Lokasi di luar workspace SENGAJA diizinkan (dokumen user di E:\Work\Tugas). | Kode terverifikasi; perilaku timpa perlu dites |
+| S3 | Sedang | `save_document`/`open_document` menerima path & ekstensi apa pun; `SaveAs2` bisa menimpa file tanpa konfirmasi. Lokasi di luar workspace SENGAJA diizinkan (dokumen user di <user-documents>). | Kode terverifikasi; perilaku timpa perlu dites |
 | B1 | Sedang | Tabel kosong pada tes Gemini 13:08. Hipotesis: `data` tiba sebagai string JSON, `data[:r_count]` mengiterasi karakter -> sel berisi `[` dan `"`. Log bridge tidak mencatat argumen. | Hipotesis kuat, belum terbukti |
 | B2 | Sedang | Setelah tabel 4x3, jumlah paragraf melonjak 5 -> 23 (log 13:21:43 -> 13:21:49): sel tabel dihitung paragraf, sehingga edit/delete_paragraph bisa salah sasaran. | Terverifikasi dari angka log |
 | B3 | Sedang | Style dipakai dengan nama Inggris (`Heading 1`); di Word berbahasa Indonesia nama bawaan bisa berbeda. | Hipotesis, perlu uji |

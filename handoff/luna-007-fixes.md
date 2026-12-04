@@ -11,7 +11,7 @@ Baca dulu: AGENTS.md, COORDINATION.md, 8 entri teratas STATUS.md, handoff/luna-0
 3. Perubahan kecil dan terarah. Tidak ada tebakan: apa pun bertanda [VERIFY] harus dicek (dokumentasi Word VBA, tes, atau baca kode). Jika tidak bisa dipastikan, tulis sebagai gap di STATUS.md.
 4. Jangan mengubah prompt di gemini-extension/core/config.js kecuali di F3 (persetujuan user tercatat di bawah). Di luar F3, prompt VS Code/Word harus identik dengan snapshot terakhir (2.972 / 2.975 karakter).
 5. Perubahan bridge.py dan vscode_mcp.py hanya berlaku setelah rebuild exe dan restart bridge produksi (GATE-A). Perubahan word_mcp.py / word_presets.py tidak butuh rebuild: cukup restart_mcp dari popup (uji live oleh user).
-6. Jangan menyentuh E:\Work\Koding\snapgent-connector-main, port 17613/17614, tmp/luna005-* dan tmp/luna006-*, .git, logs/, config.json.
+6. Jangan menyentuh <original-reference-repo>, port 17613/17614, tmp/luna005-* dan tmp/luna006-*, .git, logs/, config.json.
 7. Jangan git_add seluruh workspace. Commit hanya file yang disebut di tugas.
 
 ## 1. Keputusan user (sudah diputuskan, jangan ditanyakan ulang)

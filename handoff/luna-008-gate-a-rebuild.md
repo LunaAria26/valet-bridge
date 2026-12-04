@@ -21,7 +21,7 @@ Membuat pengamanan origin (R3 di bridge.py) aktif di produksi. Perubahan bridge.
 
 1. Klaim file di COORDINATION.md (ID: LUNA-008) sebelum mengedit. Catat tiap fase di STATUS.md (entri baru paling atas; label PASS / PARTIAL / BLOCKED / LIVE TEST PENDING).
 2. Setelah tiap fase jalankan npm test dan python -m py_compile bridge.py vscode_mcp.py word_mcp.py word_presets.py. Jika gagal, perbaiki perubahan fase itu sendiri (tanpa git reset/checkout/clean/stash). Jangan lanjut sebelum hijau.
-3. Jangan menyentuh: E:\Work\Koding\snapgent-connector-main, port 17613/17614, tmp/luna005-*, tmp/luna006-*, .git, logs/, config.json. Jangan mengubah source (bridge.py, vscode_mcp.py, word_mcp.py, prompt) di tugas ini kecuali ada bug build yang terbukti; jika ada, berhenti dan laporkan dulu.
+3. Jangan menyentuh: <original-reference-repo>, port 17613/17614, tmp/luna005-*, tmp/luna006-*, .git, logs/, config.json. Jangan mengubah source (bridge.py, vscode_mcp.py, word_mcp.py, prompt) di tugas ini kecuali ada bug build yang terbukti; jika ada, berhenti dan laporkan dulu.
 4. Jangan taskkill berdasarkan nama image. Hentikan HANYA PID yang sudah diverifikasi.
 5. Jangan git_add seluruh workspace. Jangan commit tmp/, logs/, config.json, *.exe.
 6. Tidak ada tebakan. Jika ada yang tidak bisa dipastikan, tulis sebagai gap di STATUS.md dan berhenti di gerbang terdekat.

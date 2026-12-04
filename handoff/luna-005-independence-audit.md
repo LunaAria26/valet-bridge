@@ -13,7 +13,7 @@ Baca dulu: AGENTS.md, COORDINATION.md, STATUS.md (aturan claim-before-edit berla
 ## Aturan kerja
 
 - Claim semua file di COORDINATION.md sebelum edit. Diff kecil, laporkan file + rentang baris.
-- Jangan ubah port, jangan sentuh E:\Work\Koding\snapgent-connector-main, jangan git destruktif.
+- Jangan ubah port, jangan sentuh <original-reference-repo>, jangan git destruktif.
 - JANGAN percaya temuan di bawah secara buta: verifikasi tiap item dengan membaca kodenya sendiri sebelum menghapus. Audit ini memakai search_files, dan beberapa read_file_lines mengembalikan hasil kosong (lihat bagian C).
 - Atribusi GPL/upstream di LICENSE, README, CHANGELOG sengaja dipertahankan. Jangan dihapus. Penanda kompatibilitas transkrip lama di gemini-extension/core/main.js (sekitar baris 5292, string "System note from snapgentV3") juga tetap dipertahankan.
 - Setelah selesai: npm test, node --check semua JS, python -m py_compile, lalu update STATUS.md.

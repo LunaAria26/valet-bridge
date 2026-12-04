@@ -13,7 +13,7 @@ bridge. Target release: `v0.1.0`.
 - Extension folder: `gemini-extension/`
 - Bridge: `bridge.py` / `bridge.exe`, port **18613** (stream **18614**)
 - MCP server: `vscode_mcp.exe` (VS Code workspace tools)
-- Original reference (DO NOT MODIFY): `E:\Work\Koding\snapgent-connector-main`
+- Original reference (DO NOT MODIFY): `<original-reference-repo>`
 
 ## Agents
 
@@ -32,7 +32,7 @@ bridge. Target release: `v0.1.0`.
 3. **Never run destructive git**: `git reset`, `git checkout -- .`, `git clean`,
    `git stash`, force push. Only the user or OpenCode may do that, on request.
 4. **Never delete** `.git`, `PLAN.md`, `AGENTS.md`, `COORDINATION.md`, `STATUS.md`.
-5. **Never modify** `E:\Work\Koding\snapgent-connector-main`.
+5. **Never modify** `<original-reference-repo>`.
 6. **No broad formatters** across the repo.
 7. **No port changes** without updating all four: `PLAN.md`, `manifest.json` CSP,
    `background.js`, `start.bat`.

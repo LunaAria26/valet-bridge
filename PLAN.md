@@ -54,7 +54,7 @@ defines ownership, ports, a claim/lock protocol, handoff briefs, and test gates.
 - Automated login / bypassing Google auth or bot checks.
 
 ### Non-goals
-- No modification of the original `E:\Work\Koding\snapgent-connector-main` tree.
+- No modification of the original `<original-reference-repo>` tree.
 - No API keys. The connector drives the normal Gemini web UI.
 
 ---
@@ -272,7 +272,7 @@ set ZS_WORKSPACE=<workspace>
    the shared tree. Only the human or OpenCode may do destructive git operations,
    and only with an explicit request.
 4. **Do not delete `.git` or `PLAN.md`.**
-5. **Do not modify `E:\Work\Koding\snapgent-connector-main`.**
+5. **Do not modify `<original-reference-repo>`.**
 6. **Do not run broad formatters** (Prettier/ESLint --fix over the repo).
 7. Keep diffs **small and scoped**; update `STATUS.md` after each task.
 8. **Never commit logs, secrets, `config.json` with absolute personal paths, or
