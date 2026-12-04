@@ -325,12 +325,18 @@ class MCPServer:
         self._stderr_task: Optional[asyncio.Task] = None
         self._start_lock = asyncio.Lock()
         self.error: Optional[str] = None
+        self._stderr_failed = False
         self.ready = False
 
     @property
     def alive(self) -> bool:
         reader_dead = bool(self._reader_task and self._reader_task.done())
-        return bool(self.process and self.process.returncode is None and not reader_dead)
+        return bool(
+            self.process
+            and self.process.returncode is None
+            and not reader_dead
+            and not self._stderr_failed
+        )
 
     async def start(self) -> bool:
         async with self._start_lock:
@@ -386,6 +392,7 @@ class MCPServer:
 
             self.tools = []
             self.error = None
+            self._stderr_failed = False
             self._reader_task = asyncio.create_task(self._read_stdout())
             self._stderr_task = asyncio.create_task(self._read_stderr())
             try:
@@ -403,6 +410,8 @@ class MCPServer:
                 raw_tools = result.get("tools", []) if isinstance(result, dict) else []
                 if not isinstance(raw_tools, list):
                     raise RuntimeError("MCP tools/list returned an invalid tool list.")
+                if self._stderr_failed:
+                    raise RuntimeError(self.error or "MCP stderr reader failed.")
                 self.tools = [
                     tool for tool in raw_tools
                     if isinstance(tool, dict) and isinstance(tool.get("name"), str)
@@ -608,6 +617,11 @@ class MCPServer:
                     log(f"[{self.server_id}] stderr: {text[:MAX_LOG_CHARS]}")
         except asyncio.CancelledError:
             raise
+        except Exception as error:
+            if self.process is process:
+                self._stderr_failed = True
+                self.error = f"MCP stderr read failed: {type(error).__name__}: {error}"
+            log(f"[{self.server_id}] MCP stderr read failed: {type(error).__name__}: {error}")
 
 
 class EventHub:

@@ -52,6 +52,8 @@ All notable changes to Gemini Connector. This project follows
   project folder can be detected; bridge health remains available.
 - Unknown MCP notifications are ignored instead of receiving an invalid
   method-not-found response with a null ID.
+- MCP stderr-reader failures are now reported and mark the server unhealthy so
+  the bridge can recover it.
 
 ## [0.1.0] — 2026-12-04
 

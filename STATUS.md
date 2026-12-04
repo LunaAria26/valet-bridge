@@ -928,3 +928,14 @@ Newest entry on top. Format:
 - `[VERIFY]` Malformed JSON remains ignored without a parse-error response, and
   initialization continues to advertise the existing fixed protocol version.
 - Next: R16.
+
+## 2026-12-05 01:14 +07 — Luna — LUNA audit R16 (PASS)
+
+- Verified `_read_stderr()` had no non-cancellation error handler, while
+  `alive` ignored stderr-reader health.
+- Unexpected reader exceptions are logged and recorded against the current
+  process; `alive` now becomes false, and startup checks the recorded failure
+  before reporting readiness.
+- Validation: focused `test_bridge_foundation.py` (20 tests),
+  `py_compile bridge.py`, and `git diff --check` passed.
+- Next: R17.

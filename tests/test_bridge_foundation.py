@@ -222,6 +222,23 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
             future.result()
 
 
+class MCPStderrReaderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stderr_reader_error_marks_server_unhealthy(self):
+        class FakeReader:
+            async def readline(self):
+                raise ValueError("line exceeds stream limit")
+
+        server = bridge.MCPServer("test", {})
+        server.process = SimpleNamespace(returncode=None, stderr=FakeReader())
+        with patch.object(bridge, "log") as log:
+            server._stderr_task = asyncio.create_task(server._read_stderr())
+            await server._stderr_task
+
+        self.assertFalse(server.alive)
+        self.assertIn("MCP stderr read failed: ValueError", server.error)
+        log.assert_called_once()
+
+
 class MCPWriteTimeoutTests(unittest.IsolatedAsyncioTestCase):
     async def test_stalled_pipe_drain_times_out_and_releases_write_lock(self):
         class FakeStdin:
