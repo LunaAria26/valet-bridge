@@ -295,7 +295,11 @@ class TrayApp:
         self.toggle_autostart()
 
     def _menu_quit(self, icon=None, _item=None) -> None:
-        self.shutdown()
+        # Only stop the GUI loop here. Calling shutdown() on the tray thread
+        # blocks it (stop_bridge joins the bridge thread, up to the timeout),
+        # which freezes the icon and leaves Windows reporting the process as
+        # unresponsive. main() already calls shutdown() in its finally block
+        # after run_tray() returns, on the main thread.
         if icon is not None:
             try:
                 icon.stop()
