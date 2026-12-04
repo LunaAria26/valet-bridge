@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 - DeepSeek - VALET-001 F1 bridge foundation (PASS)
+
+- `bridge.py`: `log()` aman saat `sys.stdout` None (build `--noconsole`); `run(stop_event=None)` menerima stop event eksternal + helper `request_stop(stop_event, loop)` (`loop.call_soon_threadsafe`); `MCPServer.start` menambah `creationflags=CREATE_NO_WINDOW (0x08000000)` di Windows saja; port/stream-port/allowlist/extra-origin dibaca lewat `load_settings()`/`Settings`/`apply_settings()` (bukan konstanta saat import), default ID ekstensi = `cknadhaknjackbgcchphbdgommjofich` (sama dengan `start.bat`), env var menimpa default. `_serve_bridge`/`_start_stream_server` menerima port opsional.
+- CLI `py -3 bridge.py` tetap berperilaku sama (entry `asyncio.run(run())` tanpa argumen).
+- Tes baru `tests/test_bridge_foundation.py`: log tanpa stdout; default allowlist tidak kosong; env override allowlist/port/stream-port; stream default = port+1; `apply_settings` menulis konstanta; stop event eksternal menghentikan `run()` (port ephemeral, server MCP di-mock).
+- Validasi: `npm test` hijau penuh (termasuk stream-origin); `py_compile` semua .py lulus; runtime nyata di port uji 18623/18624 - `/status` 200 JSON valid, proses uji PID 20660 dihentikan by-PID. Port produksi 18613/18614 tidak disentuh.
+- Gap: belum ada uji live tray/browser (itu F3/F7, LIVE TEST PENDING untuk Luna/user).
+
 ## 2026-12-04 â€” DeepSeek â€” VALET-001 F0b stream origin gate (PASS)
 
 - Menutup GAP audit F0: `_build_stream_app` (`bridge.py`) kini memakai `_stream_origin_gate` pada route `/`, `/events`(+`/stream`), dan `/status`, memakai `_origin_allowed` yang sama dengan handshake WebSocket. Origin asing â†’ 403 sebelum ada data. `Access-Control-Allow-Origin: *` diganti echo hanya origin yang diizinkan (tanpa Origin â†’ tanpa header CORS).

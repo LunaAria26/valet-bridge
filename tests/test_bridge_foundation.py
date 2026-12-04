@@ -1,0 +1,111 @@
+import asyncio
+import os
+import sys
+import unittest
+from unittest.mock import patch
+
+import bridge
+
+
+class LogSafetyTests(unittest.TestCase):
+    def test_log_does_not_raise_when_stdout_is_none(self):
+        # A --noconsole PyInstaller build has sys.stdout set to None.
+        with patch.object(sys, "stdout", None), patch.object(bridge.logging, "info") as info:
+            bridge.log("hello from a windowless build")
+        info.assert_called_once_with("hello from a windowless build")
+
+
+class SettingsTests(unittest.TestCase):
+    def test_default_allowlist_is_not_empty(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("ZS_BRIDGE_ALLOWED_EXTENSION_IDS", None)
+            settings = bridge.load_settings()
+        self.assertIn(bridge.DEFAULT_EXTENSION_ID, settings.allowed_extension_ids)
+        self.assertTrue(settings.allowed_extension_ids)
+
+    def test_env_var_overrides_default_allowlist(self):
+        with patch.dict(os.environ, {"ZS_BRIDGE_ALLOWED_EXTENSION_IDS": "abc,def"}):
+            settings = bridge.load_settings()
+        self.assertEqual(settings.allowed_extension_ids, frozenset({"abc", "def"}))
+
+    def test_env_port_and_stream_port_override(self):
+        with patch.dict(os.environ, {"ZS_BRIDGE_PORT": "19999", "ZS_BRIDGE_STREAM_PORT": "19998"}):
+            settings = bridge.load_settings()
+        self.assertEqual(settings.port, 19999)
+        self.assertEqual(settings.stream_port, 19998)
+
+    def test_stream_port_defaults_to_port_plus_one(self):
+        env = {k: v for k, v in os.environ.items() if k != "ZS_BRIDGE_STREAM_PORT"}
+        env["ZS_BRIDGE_PORT"] = "18500"
+        with patch.dict(os.environ, env, clear=True):
+            settings = bridge.load_settings()
+        self.assertEqual(settings.stream_port, 18501)
+
+    def test_apply_settings_publishes_to_module_constants(self):
+        original = (bridge.PORT, bridge.STREAM_PORT, bridge.ALLOWED_EXTENSION_IDS, bridge.EXTRA_ORIGINS)
+        try:
+            bridge.apply_settings(
+                bridge.Settings(
+                    port=12345,
+                    stream_port=12346,
+                    allowed_extension_ids=frozenset({"xyz"}),
+                    extra_origins=("https://example.test",),
+                )
+            )
+            self.assertEqual(bridge.PORT, 12345)
+            self.assertEqual(bridge.STREAM_PORT, 12346)
+            self.assertEqual(bridge.ALLOWED_EXTENSION_IDS, frozenset({"xyz"}))
+            self.assertEqual(bridge.EXTRA_ORIGINS, ("https://example.test",))
+        finally:
+            bridge.PORT, bridge.STREAM_PORT = original[0], original[1]
+            bridge.ALLOWED_EXTENSION_IDS, bridge.EXTRA_ORIGINS = original[2], original[3]
+
+
+class ExternalStopEventTests(unittest.IsolatedAsyncioTestCase):
+    async def test_external_stop_event_stops_run(self):
+        original = (bridge.PORT, bridge.STREAM_PORT, bridge.ALLOWED_EXTENSION_IDS, bridge.EXTRA_ORIGINS)
+        # Bind ephemeral ports so the test never touches production 18613/18614.
+        bridge.apply_settings(
+            bridge.Settings(
+                port=0,
+                stream_port=0,
+                allowed_extension_ids=original[2],
+                extra_origins=original[3],
+            )
+        )
+        async def _no_start(self) -> None:
+            return None
+
+        async def _idle_monitor(_bridge) -> None:
+            while True:
+                await asyncio.sleep(3600)
+
+        stop_event = asyncio.Event()
+        patchers = [
+            patch.object(bridge.Bridge, "start_servers", _no_start),
+            patch.object(bridge, "_monitor_servers", _idle_monitor),
+        ]
+        for patcher in patchers:
+            patcher.start()
+        task = asyncio.create_task(bridge.run(stop_event))
+        try:
+            # Give run() time to bind and reach its wait on the stop event.
+            for _ in range(50):
+                await asyncio.sleep(0.05)
+                if not task.done():
+                    break
+            self.assertFalse(task.done(), "run() exited before stop was requested")
+            stop_event.set()
+            await asyncio.wait_for(task, timeout=10)
+        finally:
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            for patcher in patchers:
+                patcher.stop()
+            bridge.PORT, bridge.STREAM_PORT = original[0], original[1]
+            bridge.ALLOWED_EXTENSION_IDS, bridge.EXTRA_ORIGINS = original[2], original[3]
+
+
+if __name__ == "__main__":
+    unittest.main()

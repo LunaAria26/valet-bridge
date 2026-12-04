@@ -3,6 +3,7 @@
 
 import asyncio
 import contextlib
+from dataclasses import dataclass
 import json
 import logging
 import os
@@ -29,12 +30,13 @@ CONFIG_PATH = ROOT / "config.json"
 LOG_PATH = ROOT / "logs" / "bridge_debug.log"
 HOSTS = ["127.0.0.1", "::1"]
 STREAM_HOST = "127.0.0.1"
-PORT = int(os.environ.get("ZS_BRIDGE_PORT", "18613"))
-# Live progress channel: GET /events (SSE) + GET /status on a plain HTTP port next to
-# the websocket, so any consumer (curl, browser, an API wrapper) can watch what the
-# bridge is doing while a tool call is still running instead of waiting for the result.
-STREAM_PORT = int(os.environ.get("ZS_BRIDGE_STREAM_PORT", str(PORT + 1)))
 STREAM_BACKLOG = 200
+
+# Internal defaults used when the matching environment variable is absent. The
+# extension ID mirrors start.bat, so a tray-launched valet.exe with no environment
+# still only accepts this extension (an empty allowlist would accept any origin).
+DEFAULT_PORT = 18613
+DEFAULT_EXTENSION_ID = "cknadhaknjackbgcchphbdgommjofich"
 
 # WebSocket origin policy. A browser always sends an Origin header on the handshake, so
 # without a check any page the user has open could connect to ws://127.0.0.1:PORT and
@@ -42,16 +44,64 @@ STREAM_BACKLOG = 200
 # extension origins are accepted. Requests without an Origin (CLI clients, tests,
 # native apps) are allowed because they are not cross-site browser requests.
 EXTENSION_ORIGIN_SCHEMES = ("chrome-extension", "moz-extension", "safari-web-extension")
-EXTRA_ORIGINS = tuple(
-    origin.strip().lower()
-    for origin in os.environ.get("ZS_BRIDGE_EXTRA_ORIGINS", "").split(",")
-    if origin.strip()
-)
-ALLOWED_EXTENSION_IDS = frozenset(
-    extension_id.strip().lower()
-    for extension_id in os.environ.get("ZS_BRIDGE_ALLOWED_EXTENSION_IDS", "").split(",")
-    if extension_id.strip()
-)
+
+
+@dataclass(frozen=True)
+class Settings:
+    port: int
+    stream_port: int
+    allowed_extension_ids: frozenset
+    extra_origins: tuple
+
+
+def load_settings() -> "Settings":
+    """Read bridge settings from the environment, applying internal defaults.
+
+    Called at import (to seed the CLI constants) and again by run()/the tray so a
+    launcher can supply its own ports and allowlist without editing the
+    environment. An environment variable always wins over the default.
+    """
+    port = int(os.environ.get("ZS_BRIDGE_PORT", str(DEFAULT_PORT)))
+    stream_port = int(os.environ.get("ZS_BRIDGE_STREAM_PORT", str(port + 1)))
+    allowed = frozenset(
+        extension_id.strip().lower()
+        for extension_id in os.environ.get(
+            "ZS_BRIDGE_ALLOWED_EXTENSION_IDS", DEFAULT_EXTENSION_ID
+        ).split(",")
+        if extension_id.strip()
+    )
+    extra = tuple(
+        origin.strip().lower()
+        for origin in os.environ.get("ZS_BRIDGE_EXTRA_ORIGINS", "").split(",")
+        if origin.strip()
+    )
+    return Settings(
+        port=port,
+        stream_port=stream_port,
+        allowed_extension_ids=allowed,
+        extra_origins=extra,
+    )
+
+
+def apply_settings(settings: "Settings") -> None:
+    """Publish settings to the module constants the origin policy reads.
+
+    _origin_allowed keeps reading module-level ALLOWED_EXTENSION_IDS/EXTRA_ORIGINS
+    so callers and tests that patch those names keep working; a launcher (the tray)
+    calls this once at startup to install its own values before run().
+    """
+    global PORT, STREAM_PORT, ALLOWED_EXTENSION_IDS, EXTRA_ORIGINS
+    PORT = settings.port
+    STREAM_PORT = settings.stream_port
+    ALLOWED_EXTENSION_IDS = settings.allowed_extension_ids
+    EXTRA_ORIGINS = settings.extra_origins
+
+
+_initial_settings = load_settings()
+PORT = _initial_settings.port
+STREAM_PORT = _initial_settings.stream_port
+ALLOWED_EXTENSION_IDS = _initial_settings.allowed_extension_ids
+EXTRA_ORIGINS = _initial_settings.extra_origins
 
 
 def _origin_allowed(origin: Optional[str]) -> bool:
@@ -220,7 +270,13 @@ logging.basicConfig(
 
 def log(message: str) -> None:
     logging.info(message)
-    print(message, flush=True)
+    # A PyInstaller --noconsole build has sys.stdout set to None; printing would raise.
+    stream = getattr(sys, "stdout", None)
+    if stream is not None:
+        try:
+            print(message, flush=True)
+        except (OSError, ValueError):
+            pass
 
 
 def _json_line(value: Any) -> str:
@@ -270,6 +326,10 @@ class MCPServer:
                 log(f"[{self.server_id}] {self.error}")
                 return False
             env.update({str(key): str(value) for key, value in server_env.items()})
+            # Windowless tray build: never flash a console window for MCP children.
+            spawn_kwargs = {}
+            if sys.platform == "win32":
+                spawn_kwargs["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
             try:
                 self.process = await asyncio.create_subprocess_exec(
                     command,
@@ -280,6 +340,7 @@ class MCPServer:
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
                     limit=128 * 1024 * 1024,
+                    **spawn_kwargs,
                 )
             except (OSError, ValueError) as error:
                 self.error = str(error)
@@ -1169,7 +1230,7 @@ def _build_stream_app(hub: "EventHub") -> Any:
     return app
 
 
-async def _start_stream_server(hub: "EventHub") -> Any:
+async def _start_stream_server(hub: "EventHub", stream_port: Optional[int] = None) -> Any:
     """Plain HTTP side channel so progress can be watched while a call is still running.
 
     GET /events (SSE, also /stream) replays the recent backlog then streams live frames;
@@ -1178,16 +1239,18 @@ async def _start_stream_server(hub: "EventHub") -> Any:
     """
     from aiohttp import web
 
+    stream_port = STREAM_PORT if stream_port is None else stream_port
     runner = web.AppRunner(_build_stream_app(hub), access_log=None)
     await runner.setup()
-    site = web.TCPSite(runner, STREAM_HOST, STREAM_PORT)
+    site = web.TCPSite(runner, STREAM_HOST, stream_port)
     await site.start()
-    log(f"progress channel: http://{STREAM_HOST}:{STREAM_PORT}/ (live view), /events (SSE), /status")
+    log(f"progress channel: http://{STREAM_HOST}:{stream_port}/ (live view), /events (SSE), /status")
     return runner
 
 
-async def _serve_bridge(bridge_instance: "Bridge", port: int = PORT) -> Any:
+async def _serve_bridge(bridge_instance: "Bridge", port: Optional[int] = None) -> Any:
     """Start the extension WebSocket server with the origin gate already attached."""
+    port = PORT if port is None else port
     gate = _build_origin_gate()
     options = dict(
         process_request=gate,
@@ -1202,7 +1265,18 @@ async def _serve_bridge(bridge_instance: "Bridge", port: int = PORT) -> Any:
         return await websockets.serve(bridge_instance.handle_client, "127.0.0.1", port, **options)
 
 
-async def run() -> None:
+def request_stop(stop_event: "asyncio.Event", loop: "asyncio.AbstractEventLoop") -> None:
+    """Ask a running bridge to shut down from another thread (the tray)."""
+    loop.call_soon_threadsafe(stop_event.set)
+
+
+async def run(stop_event: Optional["asyncio.Event"] = None) -> None:
+    """Run the bridge until *stop_event* is set (or a signal arrives).
+
+    When a caller supplies *stop_event* (the tray owns one), the bridge does not
+    install its own signal handlers' event; instead the caller can stop it with
+    request_stop(). The CLI path passes None and keeps the previous behavior.
+    """
     if websockets is None:
         raise RuntimeError(
             "The 'websockets' package is required. Install it with "
@@ -1230,7 +1304,8 @@ async def run() -> None:
     except Exception as error:  # never let the side channel stop the bridge
         log(f"progress channel disabled: {type(error).__name__}: {error}")
     loop = asyncio.get_running_loop()
-    stop_event = asyncio.Event()
+    if stop_event is None:
+        stop_event = asyncio.Event()
     async def _startup_then_monitor() -> None:
         # Servers start in parallel after the websocket is already listening;
         # the monitor only begins once the initial startup has finished.
