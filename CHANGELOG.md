@@ -21,6 +21,8 @@ All notable changes to Gemini Connector. This project follows
   deferred pending an owner-approved compatibility policy.
 - `run_project_script` documentation now clarifies that its name allowlist does
   not sandbox project-defined `package.json` commands.
+- Documented the remaining race between workspace path validation and the
+  subsequent filesystem operation.
 
 ## [0.1.0] — 2026-12-04
 

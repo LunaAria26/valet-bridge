@@ -125,6 +125,8 @@ If that extension also injects on Gemini, avoid two bars by either:
 - `run_project_script` only allowlists script names; each script's
   `package.json` definition can execute arbitrary project code and is editable
   through workspace tools. It is not a sandbox.
+- Workspace path checks and filesystem operations are separate, so a
+  concurrently changed path can still create a time-of-check/time-of-use race.
 
 ## Development
 

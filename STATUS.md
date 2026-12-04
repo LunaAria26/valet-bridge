@@ -755,3 +755,12 @@ Newest entry on top. Format:
   passed.
 - Owner decision remains open for any additional sandboxing or execution policy.
 - Next: S9.
+
+## 2026-12-05 00:42 +07 — Luna — LUNA audit S9 (PASS; documentation)
+
+- Verified path containment is checked in `normalize_target` before later
+  filesystem calls, leaving a possible concurrent-change race.
+- Documented the TOCTOU limitation in README and CHANGELOG; no runtime
+  synchronization change was warranted for this scope.
+- Validation: documentation diff review and `git diff --check` passed.
+- Next: Phase 2, R1.
