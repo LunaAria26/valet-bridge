@@ -7,6 +7,15 @@ Newest entry on top. Format:
 
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
 
+## 2026-12-04 - DeepSeek - VALET-001 F8 build script (PASS; GATE F8 - no production promotion)
+
+- `build.py` (tracked): isolated venv under tmp/f8-build/.venv, installs requirements-build.txt, runs PyInstaller ONEDIR --noconsole name=valet into tmp/f8-build/dist/valet (Git-ignored). Never touches production bridge.exe/vscode_mcp.exe. `--scan-only` mode re-hashes + rescans an existing build. Writes SHA256SUMS.txt and scans for the forbidden string `snapgent` (ascii+utf-16le, case-insensitive) in all output files AND in the bundled sources (because PyInstaller zlib-compresses compiled modules).
+- Gap found & fixed: the brief's `--mcp` mode was never implemented and the bundle initially lacked vscode_mcp.exe, so a bundled valet.exe could not start the vscode server. Added vscode_mcp.exe to SIDECAR_FILES so it ships next to valet.exe (matches config.example.json's relative `vscode_mcp.exe`).
+- Build result: valet.exe SHA-256 E5439EF01908A20615A9A5036E0D9AA751920B693DD02B265B79EDA25F9CC172; manifest of 62 files 464C3CF21DB490179FC95ABCC1FE4ECDB5F7D5B768CF5541ADCAD85AA74B50E6 (per-file sums in tmp/f8-build/SHA256SUMS.txt). `snapgent` scan: PASS (0 hits) across 62 output files + 8 bundled sources.
+- Staging runtime test (ports 18623/18624 only, production 18613/18614 untouched): /status 200 version 3.9.14; both MCP servers started in the bundle (`word` 26 tools, `vscode` 30 tools, 56 total); origin gate verified live - chrome-extension://cknadhaknjackbgcchphbdgommjofich ALLOWED 200, no-Origin ALLOWED 200, https://evil.example REJECTED 403 on /status,/ ,/events. Staging valet.exe (PID 18224, verified path tmp\f8-build\dist\valet\valet.exe) tree-killed by PID only; ports 18623/18624 freed (refused).
+- Validation: npm test green + py_compile green before build.
+- GATE F8: STOP. No production promotion done. User must approve promoting the bundle to replace production bridge.exe/vscode_mcp.exe. `--mcp` merge mode remains unimplemented (documented gap; vscode stays a separate exe sidecar).
+
 ## 2026-12-04 - DeepSeek - VALET-001 F7 live test PASS + F8 handed to Claude (GATE F7 CLEARED)
 
 - Live UI test by user PASS: persona chip (on/off, label 'applies to new chats') PASS; bar/popup offline hints pointing to the Valet tray app PASS (screenshot); Open live view opens http://127.0.0.1:18614/ PASS; bridge online showed 'Connected, 56 tools'.
