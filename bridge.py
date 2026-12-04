@@ -6,6 +6,7 @@ import contextlib
 from dataclasses import dataclass
 import json
 import logging
+import math
 import os
 import re
 import signal
@@ -268,6 +269,8 @@ MAX_LOG_CHARS = 1000
 MAX_CONCURRENT_REQUESTS = 32
 BIG_PAYLOAD_THREAD_BYTES = 256 * 1024
 MCP_MAX_MESSAGE_BYTES = 128 * 1024 * 1024
+MAX_MCP_TOOL_TIMEOUT_SECONDS = 300.0
+MCP_TOOL_TIMEOUT_MARGIN_SECONDS = 10.0
 # Transport-level replay guard. Two live extension instances can share this bridge
 # (the daily Chrome and the CDP test Chrome both load the same unpacked folder), and
 # a stale instance keeps re-sending one identical call - measured: the same
@@ -1098,17 +1101,36 @@ class Bridge:
         request_id = request.get("id")
         name = request.get("name")
         arguments = request.get("arguments") or {}
-        timeout = request.get("timeout", 120000)
         if not isinstance(name, str) or not isinstance(arguments, dict):
             await self._send_client(
                 websocket,
                 {"type": "tool_result", "id": request_id, "ok": False, "error": "Invalid tool call."},
             )
             return
+        timeout = request.get("timeout", 120000)
         try:
-            timeout_seconds = max(1.0, min(float(timeout) / 1000, 300.0))
-        except (TypeError, ValueError):
-            timeout_seconds = 120.0
+            if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+                raise ValueError
+            timeout_ms = float(timeout)
+            if not math.isfinite(timeout_ms) or timeout_ms <= 0:
+                raise ValueError
+        except (OverflowError, TypeError, ValueError):
+            await self._send_client(
+                websocket,
+                {
+                    "type": "tool_result",
+                    "id": request_id,
+                    "ok": False,
+                    "error": "Invalid timeout: expected a finite positive number of milliseconds.",
+                },
+            )
+            return
+        timeout_seconds = min(
+            max(timeout_ms / 1000, 1.0),
+            MAX_MCP_TOOL_TIMEOUT_SECONDS,
+        )
+        if timeout_seconds == MAX_MCP_TOOL_TIMEOUT_SECONDS:
+            timeout_seconds += MCP_TOOL_TIMEOUT_MARGIN_SECONDS
         turn = request.get("turn")
         if isinstance(turn, str):
             turn = turn.strip() or None

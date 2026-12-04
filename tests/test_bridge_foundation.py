@@ -457,6 +457,58 @@ class ToolReplayGuardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(send.await_args_list[1].args[1]["text"], "beta")
 
 
+class ToolTimeoutTests(unittest.IsolatedAsyncioTestCase):
+    def _server(self):
+        return SimpleNamespace(
+            server_id="test",
+            alive=True,
+            tools=[{"name": "slow"}],
+            call_tool=AsyncMock(
+                return_value={"content": [{"type": "text", "text": "done"}]}
+            ),
+        )
+
+    async def test_invalid_timeouts_are_reported_without_running_tool(self):
+        server = self._server()
+        runtime = bridge.Bridge()
+        runtime.servers["test"] = server
+        websocket = object()
+        invalid_values = (True, False, float("nan"), float("inf"), 0, -1, "300000")
+        with patch.object(runtime, "_send_client", AsyncMock()) as send:
+            for request_id, timeout in enumerate(invalid_values, start=1):
+                await runtime._call_tool(
+                    websocket,
+                    {
+                        "id": request_id,
+                        "name": "test/slow",
+                        "arguments": {},
+                        "timeout": timeout,
+                    },
+                )
+
+        server.call_tool.assert_not_awaited()
+        self.assertEqual(send.await_count, len(invalid_values))
+        for call in send.await_args_list:
+            self.assertIn("finite positive number", call.args[1]["error"])
+
+    async def test_maximum_timeout_has_margin_over_child_script_deadline(self):
+        server = self._server()
+        runtime = bridge.Bridge()
+        runtime.servers["test"] = server
+        with patch.object(runtime, "_send_client", AsyncMock()):
+            await runtime._call_tool(
+                object(),
+                {
+                    "id": 1,
+                    "name": "test/slow",
+                    "arguments": {},
+                    "timeout": 300_000,
+                },
+            )
+
+        self.assertEqual(server.call_tool.await_args.args[2], 310)
+
+
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):
         class FakeStdin:

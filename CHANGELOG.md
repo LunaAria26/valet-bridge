@@ -66,6 +66,8 @@ All notable changes to Gemini Connector. This project follows
   scoped by the resolved MCP server; rejected calls no longer clear valid cache.
 - Duplicate MCP tool names now report an ambiguity error with server-selection
   guidance instead of appearing unavailable.
+- Bridge tool-call timeouts now reject booleans and non-finite/non-positive
+  values; the maximum bridge deadline has a margin over 300-second scripts.
 
 ## [0.1.0] — 2026-12-04
 

@@ -1012,3 +1012,13 @@ Newest entry on top. Format:
   Recommendation: retain the optional field for unique names and require it
   only when a name collides, as implemented.
 - Next: F6.
+
+## 2026-12-05 01:28 +07 — Luna — LUNA audit F6 (PASS)
+
+- Verified timeout conversion accepted booleans/non-finite values and clamped
+  them, while the bridge and project-script deadlines both capped at 300 sec.
+- Invalid timeout values now return a clear tool error. A request at the
+  300-second maximum gets a 10-second bridge margin for subprocess cleanup.
+- Validation: focused `test_bridge_foundation.py` (28 tests),
+  `py_compile bridge.py`, and `git diff --check` passed.
+- Next: F7.
