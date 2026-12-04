@@ -86,6 +86,9 @@ All notable changes to Gemini Connector. This project follows
 - Workspace searches now skip binary, unreadable, and files over 2 MiB with a
   warning summary; tree listings label symlinks without traversing them, and
   include `dist`/`build` directories.
+- Test execution now falls back to pytest/.NET when a package has no test
+  script; project manifests are discovered recursively, and workspace info
+  accurately describes its Git-repository boolean.
 
 ## [0.1.0] — 2026-12-04
 

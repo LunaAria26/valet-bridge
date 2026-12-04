@@ -163,6 +163,52 @@ class FileReadRangeTests(unittest.TestCase):
         self.assertIn("warning", outline[-1])
 
 
+class ProjectDiscoveryAndTestRunnerTests(unittest.TestCase):
+    def test_project_info_finds_nested_manifests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            nested = root / "apps" / "worker"
+            nested.mkdir(parents=True)
+            (nested / "package.json").write_text(
+                json.dumps({"name": "worker", "scripts": {"test": "test-command"}}),
+                encoding="utf-8",
+            )
+            (root / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                info = vscode_mcp.get_project_info()
+
+        manifests = {entry["path"] for entry in info["manifests"]}
+        self.assertIn("pyproject.toml", manifests)
+        self.assertIn("apps/worker/package.json", manifests)
+
+    def test_run_tests_falls_back_to_pytest_without_package_test_script(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "package.json").write_text(
+                json.dumps({"scripts": {"build": "build-command"}}),
+                encoding="utf-8",
+            )
+            (root / "pyproject.toml").write_text("[tool.pytest.ini_options]\n", encoding="utf-8")
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                with patch.object(vscode_mcp, "_run_process", return_value="pytest output") as run:
+                    result = vscode_mcp.run_tests()
+
+        self.assertEqual(result, "pytest output")
+        run.assert_called_once_with([sys.executable, "-m", "pytest"], root, timeout=300)
+
+    def test_run_tests_falls_back_to_dotnet_without_package_test_script(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "package.json").write_text('{"scripts":{}}', encoding="utf-8")
+            (root / "solution.sln").write_text("", encoding="utf-8")
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                with patch.object(vscode_mcp, "_run_process", return_value="dotnet output") as run:
+                    result = vscode_mcp.run_tests()
+
+        self.assertEqual(result, "dotnet output")
+        run.assert_called_once_with(["dotnet", "test"], root, timeout=300)
+
+
 class BridgeHealthToolTests(unittest.TestCase):
     def test_reads_summarized_health_from_local_status_endpoint(self):
         payload = {
@@ -302,6 +348,11 @@ class ToolDescriptionTests(unittest.TestCase):
         self.assertIn("package.json script", tool["description"])
         self.assertIn("may execute arbitrary code", tool["description"])
         self.assertNotIn("safe script", tool["description"])
+
+    def test_workspace_info_description_matches_its_git_boolean(self):
+        tool = next(tool for tool in vscode_mcp.TOOLS if tool["name"] == "get_workspace_info")
+        self.assertIn("whether it is a Git repository", tool["description"])
+        self.assertNotIn("Git status", tool["description"])
 
 
 class ToolArgumentValidationTests(unittest.TestCase):

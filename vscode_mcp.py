@@ -338,9 +338,21 @@ def get_workspace_info() -> Dict[str, Any]:
 def get_project_info() -> Dict[str, Any]:
     root = get_root()
     info: Dict[str, Any] = {"workspace": root.name, "manifests": []}
-    for filename in ("package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml", "*.sln"):
-        candidates = sorted(root.glob(filename))[:10]
-        for candidate in candidates:
+    filenames = ("package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml")
+    candidates_by_name = {filename: [] for filename in filenames}
+    solution_files = []
+    for candidate in _iter_files(root):
+        if candidate.name in candidates_by_name:
+            candidates_by_name[candidate.name].append(candidate)
+        elif candidate.suffix.lower() == ".sln":
+            solution_files.append(candidate)
+
+    for filename in filenames + ("*.sln",):
+        candidates = (
+            solution_files if filename == "*.sln"
+            else candidates_by_name[filename]
+        )
+        for candidate in sorted(candidates, key=lambda item: _relative(item, root))[:10]:
             entry: Dict[str, Any] = {"path": _relative(candidate, root)}
             if candidate.name == "package.json":
                 try:
@@ -938,8 +950,19 @@ def run_project_script(script: str) -> str:
 
 def run_tests() -> str:
     root = get_root()
-    if (root / "package.json").is_file():
-        return run_project_script("test")
+    package_path = root / "package.json"
+    if package_path.is_file():
+        try:
+            package = json.loads(package_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise RuntimeError(f"Could not read package.json: {error}") from error
+        if not isinstance(package, dict):
+            raise RuntimeError("package.json must contain a JSON object.")
+        scripts = package.get("scripts", {})
+        if scripts is not None and not isinstance(scripts, dict):
+            raise RuntimeError("package.json scripts must be an object.")
+        if isinstance(scripts, dict) and "test" in scripts:
+            return run_project_script("test")
     if (root / "pyproject.toml").is_file() or (root / "pytest.ini").is_file():
         return _run_process([sys.executable, "-m", "pytest"], root, timeout=300)
     if any(root.glob("*.sln")) or any(root.glob("*.csproj")):
@@ -965,8 +988,8 @@ def _tool(name: str, description: str, properties: Dict[str, Any], required: Opt
 
 STR = {"type": "string"}
 TOOLS = [
-    _tool("get_workspace_info", "Get the active VS Code workspace name, path, and Git status.", {}),
-    _tool("get_project_info", "Inspect common project manifests and package scripts.", {}),
+    _tool("get_workspace_info", "Get the active VS Code workspace name, path, and whether it is a Git repository.", {}),
+    _tool("get_project_info", "Inspect common project manifests throughout the workspace and package scripts.", {}),
     _tool("list_dir", "List files and folders in the workspace.", {"path": STR}),
     _tool("list_tree", "List a bounded workspace tree; symlinks are labeled but not traversed, and build/dist are included.", {"path": STR, "max_depth": {"type": "integer", "minimum": 0, "maximum": 8}}),
     _tool("find_files", "Find workspace files by glob pattern.", {"path": STR, "pattern": STR}),
@@ -990,7 +1013,7 @@ TOOLS = [
     _tool("git_branches", "List local Git branches.", {}),
     _tool("run_command", "Run an unrestricted command with the workspace as its working directory. On Windows this uses cmd.exe /c and interprets shell syntax; only use trusted commands.", {"command": STR, "args": {"type": "array", "items": STR}}, ["command"]),
     _tool("run_project_script", "Run a named package.json script (build, check, format, lint, test, typecheck). The script contents are project-defined and may execute arbitrary code.", {"script": STR}, ["script"]),
-    _tool("run_tests", "Run the workspace test script, pytest, or .NET tests when configured.", {}),
+    _tool("run_tests", "Run a configured package.json test script, or fall back to pytest or .NET tests.", {}),
     _tool("delete_file", "Delete one file inside the workspace; directories, the workspace root, and .git are refused.", {"path": STR}, ["path"]),
     _tool("apply_patch", "Apply exact text replacements in order; each old_text must occur once in the result of prior edits. The file is unchanged if any edit fails.", {"path": STR, "edits": {"type": "array", "items": {"type": "object", "properties": {"old_text": STR, "new_text": STR}, "required": ["old_text", "new_text"]}}}, ["path", "edits"]),
     _tool("git_add", "Stage specific workspace paths; staging the whole workspace is refused.", {"paths": {"type": "array", "items": STR}}, ["paths"]),

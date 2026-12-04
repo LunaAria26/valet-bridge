@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:06 — Luna — LUNA_PLAN F15 project discovery/test selection (PASS)
+
+- Verified `run_tests` selected a package script solely because `package.json` existed, `get_project_info` searched only root manifests, and `get_workspace_info` claimed to return Git status while returning only a repository boolean.
+- `run_tests` now selects a package test script only when configured and falls back to pytest/.NET detection; project manifests are discovered recursively using the existing ignored-directory/symlink-aware walker. Corrected the workspace-info and test-runner descriptions.
+- Focused test: `python -m unittest tests.test_vscode_mcp.ProjectDiscoveryAndTestRunnerTests tests.test_vscode_mcp.ToolDescriptionTests -v` — PASS (7 tests).
+- Commit: `[F15] Fix project test discovery and metadata`.
+
 ## 2026-12-05 01:04 — Luna — LUNA_PLAN F14 bounded workspace search (PASS)
 
 - Verified recursive search/reference read every file fully, `list_tree` followed symlinks for classification, and `dist`/`build` were silently excluded by `IGNORED_DIRECTORIES`.
