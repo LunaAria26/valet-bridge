@@ -537,15 +537,21 @@ class MCPServer:
                 except (UnicodeDecodeError, json.JSONDecodeError):
                     log(f"[{self.server_id}] ignored non-JSON MCP stdout.")
                     continue
+                if not isinstance(message, dict):
+                    log(f"[{self.server_id}] ignored non-object MCP stdout message.")
+                    continue
+                if "method" in message:
+                    log(f"[{self.server_id}] ignored server-initiated MCP request.")
+                    continue
                 request_id = message.get("id")
-                if isinstance(request_id, int):
+                if type(request_id) is int:
                     future = self._pending.get(request_id)
                     if future and not future.done():
                         future.set_result(message)
         except asyncio.CancelledError:
             raise
-        except (ValueError, asyncio.LimitOverrunError) as error:
-            log(f"[{self.server_id}] MCP stdout read failed: {error}")
+        except Exception as error:
+            log(f"[{self.server_id}] MCP stdout read failed: {type(error).__name__}: {error}")
         finally:
             if self.process is process and process.returncode is None:
                 log(f"[{self.server_id}] MCP stdout closed.")

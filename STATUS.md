@@ -797,3 +797,14 @@ Newest entry on top. Format:
   `git diff --check` passed. The original logged `charmap` failure was not
   reproduced, so its root cause remains unconfirmed.
 - Next: R4.
+
+## 2026-12-05 00:50 +07 — Luna — LUNA audit R4 (PASS)
+
+- Verified `_read_stdout` called `.get()` on decoded JSON without checking
+  shape, and matched any integer ID including server requests.
+- Reader now ignores non-object JSON and server-initiated requests; only an
+  exact integer ID on a response-shaped object can resolve a future. Broader
+  reader errors are logged.
+- Validation: focused `test_bridge_foundation.py` (9 tests), including array,
+  request-with-matching-ID, then valid response; all pass.
+- Next: R5.

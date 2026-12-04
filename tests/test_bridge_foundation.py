@@ -2,6 +2,7 @@ import asyncio
 import os
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import bridge
@@ -127,6 +128,32 @@ class MCPEnvironmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(child_env["LUNA_BRIDGE_ENV_TEST"], "inherited")
         self.assertEqual(child_env["LUNA_SERVER_OVERRIDE"], "config")
         await server.stop()
+
+
+class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_invalid_shapes_and_server_requests_do_not_complete_pending_future(self):
+        class FakeReader:
+            def __init__(self, lines):
+                self.lines = iter(lines)
+
+            async def readline(self):
+                return next(self.lines, b"")
+
+        server = bridge.MCPServer("test", {})
+        future = asyncio.get_running_loop().create_future()
+        server._pending[7] = future
+        server.process = SimpleNamespace(
+            stdout=FakeReader([
+                b"[]\n",
+                b'{"jsonrpc":"2.0","id":7,"method":"server/request"}\n',
+                b'{"jsonrpc":"2.0","id":7,"result":{"ok":true}}\n',
+            ]),
+            returncode=None,
+        )
+
+        await server._read_stdout()
+
+        self.assertEqual(future.result()["result"], {"ok": True})
 
 
 if __name__ == "__main__":
