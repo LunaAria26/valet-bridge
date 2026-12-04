@@ -14,7 +14,7 @@ const check = (condition, message) => {
 
 const manifest = JSON.parse(read(path.join(extension, "manifest.json")));
 check(manifest.manifest_version === 3, "manifest_version must be 3");
-check(manifest.name === "Gemini Connector", "manifest name must be Gemini Connector");
+check(manifest.name === "Valet Bridge", "manifest name must be Valet Bridge");
 check(manifest.version === "0.1.0", "extension version must remain 0.1.0");
 check(!manifest.browser_specific_settings, "Gecko settings must not be present");
 check(!manifest.background.scripts, "Chromium service worker must be the only background entry");
@@ -213,7 +213,7 @@ check(rootRule && /z-index:\s*2147483647/.test(rootRule[1]), "#zs-root z-index m
 check(/pointer-events:\s*none/.test(rootRule[1]), "#zs-root must not capture pointer events");
 check(/\/\* DESIGN TOKENS \*\//.test(overlay), "overlay.css must define DESIGN TOKENS");
 check(/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(overlay), "overlay.css must respect reduced motion");
-const componentStart = overlay.indexOf("/* Gemini Connector component system */");
+const componentStart = overlay.indexOf("/* Valet Bridge component system */");
 check(componentStart !== -1, "token-based component styles are missing");
 check(
   !/(?:#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\()/i.test(overlay.slice(componentStart)),

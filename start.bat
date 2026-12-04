@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 chcp 65001 >nul
-title Gemini Connector Bridge
+title Valet Bridge
 cd /d "%~dp0"
 
 if not exist "%~dp0logs" mkdir "%~dp0logs" >nul 2>nul
@@ -19,14 +19,14 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr :18613 ^| findstr LISTENING 2
     set "OLDPID=%%a"
 )
 if defined OLDPID (
-    echo   Replacing previous Gemini Connector bridge ^(pid !OLDPID!^) on port 18613...
+    echo   Replacing previous Valet bridge ^(pid !OLDPID!^) on port 18613...
     taskkill /F /T /PID !OLDPID! >nul 2>nul
     timeout /t 1 /nobreak >nul
 )
 
 echo.
 echo   +------------------------------------------------------+
-echo   ^| Gemini Connector bridge is running.                  ^|
+echo   ^| Valet bridge is running.                  ^|
 echo   ^| Keep this window open while you use the agent.       ^|
 echo   ^| Bridge: ws://127.0.0.1:18613  Live: http://127.0.0.1:18614/ ^|
 echo   +------------------------------------------------------+

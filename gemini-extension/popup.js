@@ -14,7 +14,7 @@ function refreshTargetBadge() {
   const generation = targetBadgeGeneration;
   chrome.storage.local.get(TARGET_STORAGE_KEY, (stored) => {
     if (chrome.runtime.lastError) {
-      console.error("[Gemini Connector] Could not load selected MCP target:", chrome.runtime.lastError);
+      console.error("[Valet Bridge] Could not load selected MCP target:", chrome.runtime.lastError);
       return;
     }
     if (generation !== targetBadgeGeneration) return;

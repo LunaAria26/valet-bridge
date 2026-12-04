@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* overlay.css - Gemini Connector in-page UI. Scoped under #zs-root / .zs-* */
+/* overlay.css - Valet Bridge in-page UI. Scoped under #zs-root / .zs-* */
 
 /* DESIGN TOKENS */
 :root {
@@ -371,7 +371,7 @@ html.zs-light #zs-bar-hide:hover { background: rgba(0, 0, 0, 0.07); }
 }
 #zs-stop[data-state="stopping"]:hover { background: #eab308; }
 
-/* Target and model selectors follow the Gemini Connector header pill style. */
+/* Target and model selectors follow the Valet Bridge header pill style. */
 .zs-target-wrap {
   flex: none; position: relative; display: inline-flex; align-items: center;
   height: 32px; padding: 0 10px 0 12px;
@@ -896,7 +896,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* Qwen (Ant Design) renders its model / thinking-mode select popup AND the
    composer "+" attachment menu (Upload attachment / Deep Research / Create
    image / Web Dev / Slides / More) at z-index 1050-1150 - far below #zs-root
-   (2147483600) - so the Gemini Connector bar covered the bottom of whichever menu was
+   (2147483600) - so the Valet Bridge bar covered the bottom of whichever menu was
    open (reported live: the "+" menu's "More" row and the bar's own "Tools"
    toggle drew on top of each other). Both popups are portalled to <body>, so
    raising their z-index above the bar lifts them back on top. Inert when a
@@ -906,7 +906,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 
 /* Qwen's model list has an "Expand more models" fly-out submenu (the Qwen3.6
    family etc.) rendered as a SEPARATE body-portalled `.ant-dropdown` at z-index
-   1050 - NOT the `.qwen-select-dropdown` above - so the Gemini Connector bar drew on
+   1050 - NOT the `.qwen-select-dropdown` above - so the Valet Bridge bar drew on
    top of it (reported live: the bar's start row covered the
    Qwen3.6-Max-Preview description). Scoped with :has() to the dropdown that
    actually holds model rows, so unrelated Ant dropdowns/tooltips are untouched. */
@@ -917,7 +917,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
    photos / Presets / Plugins / Skills / Web search), and that same button's
    OWN hover tooltip ("Add files & photos…") - into a
    .v-binder-follower-container at z-index ~20-2001, far below #zs-root
-   (2147483600) - so the Gemini Connector bar/pill covered the open menu/tooltip
+   (2147483600) - so the Valet Bridge bar/pill covered the open menu/tooltip
    (reported live: opening "+", or just hovering it, while the agent was
    working drew the "unstable" pill and composer cover through it). Lift the
    container above the bar. :has scopes this to those known popovers
@@ -939,7 +939,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* GLM / Z.ai (bits-ui floating library) portals its composer-toolbar popovers -
    the Search / Advanced Search hover card, and similar tooltips/dropdowns - into
    a [data-bits-floating-content-wrapper] at z-index ~9999, far below #zs-root
-   (2147483600), so the Gemini Connector bar sat in front of them (the popover appeared
+   (2147483600), so the Valet Bridge bar sat in front of them (the popover appeared
    "behind" the bar on hover). The wrapper is the positioned/stacking element, so
    lifting it above the bar fixes every bits-ui popover anchored near the bar. */
 [data-bits-floating-content-wrapper] { z-index: 2147483646 !important; }
@@ -947,10 +947,10 @@ html.zs-site-meta .zs-hidden > .zs-chip {
 /* Gemini (Angular Material) portals its composer "+" menu (Import files /
    Create image / Canvas / Deep Research…) and its other dialogs into a single
    body-level .cdk-overlay-container at z-index 1000 - far below #zs-root
-   (2147483600) / #zs-unstable (2147483601). The Gemini Connector bar and its
+   (2147483600) / #zs-unstable (2147483601). The Valet Bridge bar and its
    floating "unstable" pill sat OVER the open menu (reported live: opening "+"
    while the agent was working drew the pill straight through the menu).
-   Lift the whole overlay container above every Gemini Connector surface. */
+   Lift the whole overlay container above every Valet Bridge surface. */
 .cdk-overlay-container { z-index: 2147483646 !important; }
 
 /* DeepSeek (its own "ds-" design system) portals tooltips and popovers - e.g.
@@ -960,7 +960,7 @@ html.zs-site-meta .zs-hidden > .zs-chip {
    over the input during agent activity, it visually covered the tooltip
    (reported live: hovering DeepThink while the agent was working showed the
    tooltip clipped/behind the bar). Lift every DeepSeek floating portal above
-   Gemini Connector's own overlays. */
+   Valet Bridge's own overlays. */
 .ds-floating-container { z-index: 2147483646 !important; }
 
 /* Arena (Radix UI) portals its header dropdowns - the model picker and the
@@ -1337,7 +1337,7 @@ html.zs-light .zs-banner-acts .zs-banner-x { color: #a16207; }
 }
 #zs-setup-dismiss:hover { background: rgba(255, 255, 255, 0.06); }
 
-/* ── capture preview popup (left-hand, Gemini Connector style) ─────── */
+/* ── capture preview popup (left-hand, Valet Bridge style) ─────── */
 .zs-shot {
   position: fixed; left: 18px; top: 72px; width: 300px; max-width: 32vw;
   background: #161618; color: #ececee;
@@ -1532,7 +1532,7 @@ html.zs-site-chatgpt.dark .zs-chip:not(.result).err .zs-chip-ic { color: #ef6b6b
 html.zs-site-chatgpt[data-theme="dark"] .zs-chip:not(.result).err,
 html.zs-site-chatgpt.dark .zs-chip:not(.result).err { border-color: rgba(239, 68, 68, 0.45); }
 
-/* Gemini Connector component system */
+/* Valet Bridge component system */
 #zs-root { font-family: var(--gc-font); }
 
 #zs-bar,

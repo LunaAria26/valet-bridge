@@ -1,4 +1,4 @@
-# Gemini Connector
+# Valet Bridge
 
 Turn **Google Gemini** (`gemini.google.com`) into an agent that can read and edit
 your VS Code workspace through a local MCP bridge.
@@ -13,7 +13,7 @@ It drives the normal Gemini web UI — no API key, no subscription.
 ## How it works
 
 ```
-Gemini web chat  →  Gemini Connector extension  →  local bridge (:18613)  →  VS Code MCP / Word MCP
+Gemini web chat  →  Valet Bridge extension  →  local bridge (:18613)  →  VS Code MCP / Word MCP
 ```
 
 1. Open a fresh chat on `gemini.google.com`.
@@ -59,10 +59,10 @@ result rather than assuming Word applied every setting. Save As accepts `.doc`,
 4. To use the Word target, install the Python dependencies with
    `python -m pip install -r requirements.txt`.
 5. Double-click `start.bat`. Keep the window open.
-6. Open `https://gemini.google.com/app`. The Gemini Connector bar appears above
+6. Open `https://gemini.google.com/app`. The Valet Bridge bar appears above
    the composer.
 
-`start.bat` sets the current Gemini Connector ID in the bridge's
+`start.bat` sets the current Valet Bridge ID in the bridge's
 `ZS_BRIDGE_ALLOWED_EXTENSION_IDS` allowlist. An unpacked extension's ID depends
 on its folder path; if you move or reload it from another folder, verify its ID
 in `chrome://extensions` and update `start.bat`. When the variable is empty,
@@ -80,14 +80,14 @@ does not maintain a separate list of AI providers or hardcode model availability
 
 ## Coexistence with the Claude connector
 
-The separate Claude connector runs on ports **17613/17614**. Gemini Connector
+The separate Claude connector runs on ports **17613/17614**. Valet Bridge
 runs on **18613/18614**, so both bridges can run at the same time.
 
 If that extension also injects on Gemini, avoid two bars by either:
 
 - `chrome://extensions` → the Claude connector → Details → Site access → "On specific sites",
   and remove `gemini.google.com`; or
-- use a separate browser profile for Gemini Connector.
+- use a separate browser profile for Valet Bridge.
 
 ## Troubleshooting
 
@@ -97,8 +97,8 @@ If that extension also injects on Gemini, avoid two bars by either:
 | "Bridge offline" | Run `start.bat` and keep the window open. |
 | Start disabled | Make sure VS Code has a workspace open and `start.bat` is running. |
 | Gemini ignores commands | Remind it to use the JSON command format, or start a new chat. |
-| Agent runs but nothing is typed into Gemini | Reload Gemini Connector from `chrome://extensions` (an older build hid the editor while the "working" cover was on), then reload the Gemini tab. |
-| New UI is not visible | Reload Gemini Connector from `chrome://extensions`, then reload the Gemini tab. |
+| Agent runs but nothing is typed into Gemini | Reload Valet Bridge from `chrome://extensions` (an older build hid the editor while the "working" cover was on), then reload the Gemini tab. |
+| New UI is not visible | Reload Valet Bridge from `chrome://extensions`, then reload the Gemini tab. |
 | Two bars appear | Disable Gemini site access for other extensions that inject a chat bar. |
 
 ## Known limitations (v0.1.0)
@@ -126,7 +126,7 @@ Multi-agent workflow — read `AGENTS.md` first. Plan: `PLAN.md`.
 
 ## License
 
-GPL-3.0-or-later. Gemini Connector is derived from
+GPL-3.0-or-later. Valet Bridge is derived from
 [snapgentV3](https://github.com/herdodp/snapgent-connector) by herdodp. The
 bridge protocol, parser, and provider structure retain that project's lineage.
 See `LICENSE` and `CHANGELOG.md`.

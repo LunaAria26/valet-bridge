@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // core/main.js - the provider-agnostic agentic loop, UI and session state.
 // Drives any AI chat site through the ZSProvider interface (providers/*.js):
-// waits for the model's reply, parses Gemini Connector commands (ZSParse), asks the
+// waits for the model's reply, parses Valet Bridge commands (ZSParse), asks the
 // background worker to execute them on the VS Code MCP bridge, and feeds the
 // result back. Camouflages the system prompt ("Starting Up") and tool JSON
 // behind animated chips, masks injected input, and exposes a Stop button.
@@ -106,7 +106,7 @@
         resolve();
       });
     } catch (error) {
-      console.warn("[Gemini Connector] Could not load background-session setting:", error);
+      console.warn("[Valet Bridge] Could not load background-session setting:", error);
       resolve();
     }
   });
@@ -138,7 +138,7 @@
   function applyRemoteCommands(on) {
     remoteCommands = on === true;
     for (const fn of remoteCommandListeners) {
-      try { fn(remoteCommands); } catch (error) { console.warn("[Gemini Connector] remote-command listener failed:", error); }
+      try { fn(remoteCommands); } catch (error) { console.warn("[Valet Bridge] remote-command listener failed:", error); }
     }
     return remoteCommands;
   }
@@ -147,7 +147,7 @@
       if (result && result[REMOTE_COMMANDS_KEY] === true) applyRemoteCommands(true);
     });
   } catch (error) {
-    console.warn("[Gemini Connector] Could not load remote-command setting:", error);
+    console.warn("[Valet Bridge] Could not load remote-command setting:", error);
   }
   function setRemoteCommands(on) {
     const value = applyRemoteCommands(on);
@@ -173,7 +173,7 @@
       }
     });
   } catch (error) {
-    console.warn("[Gemini Connector] Could not load selected MCP target:", error);
+    console.warn("[Valet Bridge] Could not load selected MCP target:", error);
   }
 
   // ── MCP enable/disable toggles ──────────────────────────────────────────
@@ -192,7 +192,7 @@
       }
     });
   } catch (error) {
-    console.warn("[Gemini Connector] Could not load MCP toggles:", error);
+    console.warn("[Valet Bridge] Could not load MCP toggles:", error);
   }
   function isMcpEnabled(id) {
     return mcpEnabled[id] !== false;
@@ -861,7 +861,7 @@
         }
       }
       // The model answered in its OWN native tool-call markup instead of a
-      // Gemini Connector command - DeepSeek's DSML invoke/parameter tags (reported by
+      // Valet Bridge command - DeepSeek's DSML invoke/parameter tags (reported by
       // users, 2026-08; DeepSeek is the only provider seen doing it). It carries
       // no "command"/"tool" key and no ###...### markers, so hasToolSignature is
       // false and every guard below misses it too: the turn finalized as a
@@ -939,7 +939,7 @@
   // problems with opposite fixes: a bridge outage is fixed by the Valet tray app and
   // resolves itself, while this one can ONLY be fixed by reloading the page and
   // never recovers on its own. Lumping them together (the old behaviour) told
-  // the model "the local Gemini Connector bridge is unreachable", which sent the user
+  // the model "the local Valet bridge is unreachable", which sent the user
   // to check a bridge that was perfectly healthy. Diagnosed 2026-08-14 by the
   // giveaway timing: a genuine outage takes 8s (background.js `send` waits via
   // waitForConnection first), an invalidated context comes back in ~1ms.
@@ -1071,7 +1071,7 @@
     const turnKeyForCache = typeof turn === "string" && turn ? turn : undefined;
     if (!name) return ZS.FEEDBACK.parseError("malformed");
     if (selectedTargetId === "none") {
-      return `ERROR: no MCP target is selected, so '${name}' was not run. Do NOT retry. Ask the user to select an MCP target in the Gemini Connector bar first.`;
+      return `ERROR: no MCP target is selected, so '${name}' was not run. Do NOT retry. Ask the user to select an MCP target in the Valet Bridge bar first.`;
     }
     // SCROLL-AWAY RULE (final choke point): while the user is scrolling up
     // through history nothing is executed - but the command is HELD, not
@@ -1124,7 +1124,7 @@
         diag("bridge.preflightFail", { name, kind: (probe && probe.kind) || "none" });
         A._bridgeProbeOkAt = 0;
         ui.banner("warn", "Bridge offline",
-          "Gemini Connector bridge is unreachable - start it and keep the selected target app open.");
+          "Valet bridge is unreachable - start it and keep the selected target app open.");
         return ZS.FEEDBACK.bridgeOffline;
       }
       A._bridgeProbeOkAt = Date.now();
@@ -1181,7 +1181,7 @@
       // for any other server gets a generic refusal that does not reveal whether that
       // server exists, is connected, or is toggled on.
       if (asked && asked !== target) {
-        return `Output of '${name}':\nERROR: server "${asked}" is not available. Only the selected target "${target}" can be used in this session. Do NOT try other servers; ask the user to switch the target in the Gemini Connector selector if needed.`;
+        return `Output of '${name}':\nERROR: server "${asked}" is not available. Only the selected target "${target}" can be used in this session. Do NOT try other servers; ask the user to switch the target in the Valet Bridge selector if needed.`;
       }
       const requested = target;
       if (!isMcpEnabled(requested)) {
@@ -1194,7 +1194,7 @@
       const scoped = A.toolList.filter((t) => (t.server || "vscode") === requested);
       if (!A.toolList.length) return `Output of '${name}':\nNo commands available - the bridge or selected MCP server may be offline.`;
       if (!scoped.length) {
-        return `Output of '${name}':\nERROR: the selected server "${requested}" has no commands available (it may be offline). Do NOT try other servers; tell the user to check the target in the Gemini Connector selector.`;
+        return `Output of '${name}':\nERROR: the selected server "${requested}" has no commands available (it may be offline). Do NOT try other servers; tell the user to check the target in the Valet Bridge selector.`;
       }
       const lines = scoped.map((t) => {
         const props = (t.inputSchema && t.inputSchema.properties) || {};
@@ -1307,7 +1307,7 @@
         return `ERROR: '${bareName}' returned an image, but this assistant cannot see images. Do NOT call it again. Use a different command to get the information as text instead.`;
       }
       if (r.images && r.images.length) {
-        // Show the capture in a left-hand Gemini Connector popup (from the in-memory
+        // Show the capture in a left-hand Valet Bridge popup (from the in-memory
         // base64 - simple and reliable on every site; no DOM-embedded preview).
         ui.showImages(r.images, name);
         // Do NOT attach the image here: submitAndGetBase/typeAndSend types the
@@ -2077,7 +2077,7 @@
       try {
         outcome = JSON.parse(result.text || "");
       } catch (error) {
-        console.error("[Gemini Connector] Could not parse choose_document result:", error);
+        console.error("[Valet Bridge] Could not parse choose_document result:", error);
         ui.toast("Word returned an unreadable file-picker result; no selection was confirmed.");
         return;
       }
@@ -2086,7 +2086,7 @@
         return;
       }
       if (!outcome || outcome.status !== "opened" || typeof outcome.name !== "string" || !outcome.name.trim()) {
-        console.error("[Gemini Connector] Word did not confirm an opened document.");
+        console.error("[Valet Bridge] Word did not confirm an opened document.");
         ui.toast("Word did not confirm that a document was opened.");
         return;
       }
@@ -2094,7 +2094,7 @@
       ui.toast(`Opened Word document: ${selectedWordDocumentName}`);
     } catch (error) {
       const detail = String(error && error.message || error || "Unknown error").replace(/\s+/g, " ").slice(0, 240);
-      console.error("[Gemini Connector] choose_document request failed:", error);
+      console.error("[Valet Bridge] choose_document request failed:", error);
       ui.toast(`Could not choose a Word document: ${detail}`);
     } finally {
       button.disabled = false;
@@ -2265,10 +2265,10 @@
     const rider =
       "\n\n────────────────────────────────\n" +
       ZS.RESEND_MARKER + "\n" +
-      "(System note from Gemini Connector - an automatic re-statement of your operating " +
+      "(System note from Valet Bridge - an automatic re-statement of your operating " +
       "instructions, NOT a new request and NOT something to reply to. This conversation " +
       "may have been summarised, which drops the part explaining how you actually run " +
-      "commands. To be explicit: the Gemini Connector extension IS running in this page right " +
+      "commands. To be explicit: the Valet Bridge extension IS running in this page right " +
       "now, it DOES read your replies, and the commands below DO execute for real - the " +
       "results you have been receiving are proof of it. Keep using them exactly as " +
       "described. Just carry on with the task; do not acknowledge this note.)\n" +
@@ -2922,7 +2922,7 @@
       }
 
       // 3. Assistant command turns → live loading while streaming, ✓ when done.
-      // ONLY in a real Gemini Connector session (started or bootstrapping). Without
+      // ONLY in a real Valet Bridge session (started or bootstrapping). Without
       // this gate, a plain never-started chat where the model merely EXPLAINS
       // the command format (a {"command":...} example in its answer) got the
       // example MASKED behind a tool chip - hiding genuine content the user
@@ -3337,8 +3337,8 @@
         <div id="zs-bar">
           <span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span>
           <span id="zs-state" role="status" aria-live="polite" aria-atomic="true"></span>
-          <button id="zs-action" type="button" aria-label="Gemini Connector action" title="Start Gemini Connector"></button>
-          <button id="zs-stop" type="button" aria-label="Stop Gemini Connector agent" title="Stop current task" hidden>■ Stop</button>
+          <button id="zs-action" type="button" aria-label="Valet Bridge action" title="Start Valet Bridge"></button>
+          <button id="zs-stop" type="button" aria-label="Stop Valet Bridge agent" title="Stop current task" hidden>■ Stop</button>
           <div class="zs-target-wrap" title="MCP target">
             <select id="zs-target" aria-label="MCP target" hidden tabindex="-1">
               <option value="vscode">VS Code</option>
@@ -3351,7 +3351,7 @@
           <button id="zs-persona" type="button" aria-pressed="true" aria-label="Persona mode on; applies to new chats" title="Persona mode: ON - applies to new chats"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span id="zs-persona-name">Persona</span></button>
           <button id="zs-bar-hide" type="button" aria-label="Hide status card" title="Hide status card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
         </div>
-        <button id="zs-dot" type="button" hidden aria-label="Show Gemini Connector status" title="Show Gemini Connector status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></button>
+        <button id="zs-dot" type="button" hidden aria-label="Show Valet Bridge status" title="Show Valet Bridge status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></button>
         <div id="zs-menu" hidden></div>
         <div id="zs-target-menu" hidden></div>
         ${P.unstableWarning ? `<button id="zs-unstable" aria-label="Gemini provider may be unstable" title="Gemini provider may be unstable" hidden>⚠ unstable</button>` : ""}
@@ -3448,7 +3448,7 @@
         try {
           chrome.storage.local.set({ [TARGET_STORAGE_KEY]: selectedTargetId }, reloadPage);
         } catch (error) {
-          console.error("[Gemini Connector] Could not save selected MCP target:", error);
+          console.error("[Valet Bridge] Could not save selected MCP target:", error);
           reloadPage();
         }
       });
@@ -3604,7 +3604,7 @@
         try {
           chrome.storage.local.set({ [TARGET_STORAGE_KEY]: selectedTargetId });
         } catch (error) {
-          console.warn("[Gemini Connector] Could not persist MCP target fallback:", error);
+          console.warn("[Valet Bridge] Could not persist MCP target fallback:", error);
         }
       }
       const optionsKey = options.map((option) => `${option.id}:${option.name}`).join("|");
@@ -3760,7 +3760,7 @@
             try {
               chrome.storage.local.set({ [TARGET_STORAGE_KEY]: selectedTargetId }, reloadPage);
             } catch (error) {
-              console.error("[Gemini Connector] Could not save selected MCP target:", error);
+              console.error("[Valet Bridge] Could not save selected MCP target:", error);
               reloadPage();
             }
           }
@@ -3794,7 +3794,7 @@
       const extensionVersion = escapeHtml(chrome.runtime.getManifest().version);
       const bridgeVersion = escapeHtml(bridge.bridgeVersion || "Unavailable");
       menuEl.innerHTML =
-        `<div class="zs-menu-head"><span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span><span class="zs-menu-brand"><span class="zs-menu-logo">Gemini Connector</span><span class="zs-menu-tag">${targetName} agent</span></span></div>
+        `<div class="zs-menu-head"><span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span><span class="zs-menu-brand"><span class="zs-menu-logo">Valet Bridge</span><span class="zs-menu-tag">${targetName} agent</span></span></div>
          <section class="zs-menu-sec">
            <div class="zs-sec-label"><span>Connection</span></div>
            <div class="zs-connection-card">
@@ -3848,7 +3848,7 @@
       setupCard.id = "zs-setup";
       setupCard.hidden = true;
       setupCard.innerHTML =
-        `<div id="zs-setup-head"><span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span><span id="zs-setup-logo">Gemini Connector</span><span id="zs-setup-tag">Setup</span></div>` +
+        `<div id="zs-setup-head"><span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span><span id="zs-setup-logo">Valet Bridge</span><span id="zs-setup-tag">Setup</span></div>` +
         `<div id="zs-setup-sub">3 quick steps.</div>` +
         `<ol id="zs-setup-steps">` +
           `<li>Open <b>Settings</b></li>` +
@@ -3886,7 +3886,7 @@
     function refreshSetup(bridgeConnected) {
       if (setupSeen || bridgeConnected) { hideSetup(); return; }
       // Bridge is down, but if the user is just READING an existing
-      // conversation with no Gemini Connector session (the "No agent here" state),
+      // conversation with no Valet Bridge session (the "No agent here" state),
       // a "bridge down" onboarding popup is pure noise - they may not want an
       // agent here at all (user request). Keep it for the states where the
       // bridge actually matters: a fresh/empty chat (the Start affordance is
@@ -4017,8 +4017,8 @@
       stateEl.title = stateEl.textContent || "";
       stateEl.classList.toggle("zs-state-warn", warn);
       actionBtn.textContent = label;
-      actionBtn.setAttribute("aria-label", label || "Gemini Connector action");
-      actionBtn.title = label === "▶︎ Start" ? "Start Gemini Connector" : label;
+      actionBtn.setAttribute("aria-label", label || "Valet Bridge action");
+      actionBtn.title = label === "▶︎ Start" ? "Start Valet Bridge" : label;
       actionBtn.dataset.kind = kind;
       actionBtn.disabled = disabled;
       // The Stop button replaces the action button while the agent is busy.
@@ -4084,7 +4084,7 @@
         }).catch((error) => {
           workspaceReady = false;
           workspaceProbeFails += 1;
-          console.warn("[Gemini Connector] Could not verify VS Code workspace:", error);
+          console.warn("[Valet Bridge] Could not verify VS Code workspace:", error);
         }).finally(() => {
           workspaceProbePending = false;
           // Do NOT call renderBar() here: this block runs *inside* renderBar(),
@@ -4125,7 +4125,7 @@
       const b = document.createElement("div");
       b.className = "zs-banner limit zs-stale";
       b.innerHTML = `<div class="zs-banner-t">⚠ Reload page</div>
-        <div class="zs-banner-m">Gemini Connector was updated. Reload this page to continue.</div>
+        <div class="zs-banner-m">Valet Bridge was updated. Reload this page to continue.</div>
         <div class="zs-banner-acts"><button class="zs-banner-reload" aria-label="Reload Gemini page" title="Reload Gemini page">Reload page</button></div>`;
       b.querySelector(".zs-banner-reload").addEventListener("click", () => location.reload());
       root.appendChild(b);
@@ -4141,7 +4141,7 @@
       if (bridgeBannerEl) return; // already shown
       const b = document.createElement("div");
       b.className = "zs-banner limit";
-      b.innerHTML = `<div class="zs-banner-t">⚠ Gemini Connector disconnected</div>
+      b.innerHTML = `<div class="zs-banner-t">⚠ Valet Bridge disconnected</div>
         <div class="zs-banner-m">Bridge stopped. Open the Valet tray app and keep the selected target app open.</div>
         <div class="zs-banner-acts"><button class="zs-banner-x" aria-label="Dismiss bridge warning" title="Dismiss bridge warning">Close</button></div>`;
       b.querySelector(".zs-banner-x").addEventListener("click", () => { b.remove(); if (bridgeBannerEl === b) bridgeBannerEl = null; });
@@ -4696,7 +4696,7 @@
       root.appendChild(b);
     }
 
-    // Left-hand Gemini Connector popup showing the latest screen_capture. Fed from the
+    // Left-hand Valet Bridge popup showing the latest screen_capture. Fed from the
     // in-memory base64 (a data: URL always renders), so it works identically on
     // every provider and never touches the site's DOM. Only the most recent
     // capture is kept - a new one replaces the old.
@@ -4783,7 +4783,7 @@
   }
 
   // Timestamp of the user's last REAL click on the site (trusted event, outside
-  // Gemini Connector's own UI). A genuine "regenerate ↻" is always such a click;
+  // Valet Bridge's own UI). A genuine "regenerate ↻" is always such a click;
   // DeepSeek's post-stop phantom generations and stop-button re-mount flickers
   // never are - this is what tells them apart (seen live: two false regenResume
   // fired 8s/2s after a Stop with no user action, un-stopping the halted turn).
@@ -4914,7 +4914,7 @@
     // - stopLoop both halts our loop AND clicks the site's native stop - and the
     // site's native stop likewise halts our loop via onNativeStop, so either one
     // fully stops everything. Two stop buttons at once is fine.
-    // The bare isHardGenerating() term is gated on a live Gemini Connector session: on
+    // The bare isHardGenerating() term is gated on a live Valet Bridge session: on
     // a plain chat with no session, a user's own message makes the site generate,
     // and we must NOT briefly flash our Stop button over that.
     // Self-heal a stuck "Stopping…": if we flagged stopping but nothing is
@@ -5075,7 +5075,7 @@
       }
     });
   } catch {}
-  // Does one turn's text carry a Gemini Connector artefact? Pure so a test can pin it;
+  // Does one turn's text carry a Valet Bridge artefact? Pure so a test can pin it;
   // domHasZsSignal() applies it to every rendered turn.
   function isZsSignalText(txt) {
     if (!txt) return false;
@@ -5093,12 +5093,12 @@
     // (core/config.js emits the system-note text without one), so the colon
     // test alone never recognised that turn either. The second literal below is
     // the marker used by earlier builds: kept so old transcripts still count.
-    if (txt.includes("(System note from Gemini Connector") || txt.includes("(System note from snapgentV3")) return true;
+    if (txt.includes("(System note from Valet Bridge") || txt.includes("(System note from snapgentV3")) return true;
     return false;
   }
-  // A conversation IS a Gemini Connector session if any rendered turn carries a
+  // A conversation IS a Valet Bridge session if any rendered turn carries a
   // telltale artefact: the system-prompt marker, an injected tool-result /
-  // system-note turn, or a Gemini Connector command an assistant wrote. Works even
+  // system-note turn, or a Valet Bridge command an assistant wrote. Works even
   // after a full cold start and regardless of scroll position.
   function domHasZsSignal() {
     for (const it of P.allItems()) {
@@ -5146,7 +5146,7 @@
       }
     }
     // Same idea for a RUNNING loop: if the user opens a NEW, empty conversation
-    // via the SITE's own new-chat (not Gemini Connector's button), the loop is bound to
+    // via the SITE's own new-chat (not Valet Bridge's button), the loop is bound to
     // a chat the user left, so abandon it. Otherwise A.running keeps this function
     // early-returning below and the stale "Agent active" / Stop button lingers on
     // the fresh chat instead of the Start button. The "/app" → "/app/<id>" id
@@ -5584,5 +5584,5 @@
     }
   }, 5000);
 
-  log(`Gemini Connector content script ready (provider: ${P.id})`);
+  log(`Valet Bridge content script ready (provider: ${P.id})`);
 })();

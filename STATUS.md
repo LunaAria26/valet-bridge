@@ -7,6 +7,14 @@ Newest entry on top. Format:
 
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
 
+## 2026-12-04 - DeepSeek - VALET-001 F9 rename to Valet Bridge (PASS; LIVE TEST PENDING)
+
+- Renamed the product 'Gemini Connector' -> 'Valet Bridge' across active source and docs via one product constant (`APP_NAME = "Valet Bridge"` in core/config.js) plus consistent string updates. Files: config.js, main.js, parser.js, providers/gemini.js, background.js, overlay.css, popup.html, popup.js, icons/logo.svg, manifest.json, bridge.py, start.bat, README.md, docs/TESTING.md, tests/test_static_guard.js, tests/ui-preview.html.
+- Preserved: internal `zs-` prefix, extension ID, ports, and the legacy `snapgentV3` session-note detector. Kept the system-note marker in sync: config.js emitter and main.js detector both now say '(System note from Valet Bridge'. Avoided 'Valet Bridge bridge' -> 'Valet bridge' in prose (main.js, bridge.py, start.bat).
+- Intentionally NOT renamed: historical docs (docs/STATUS_ARCHIVE.md), CHANGELOG history, PLAN/handoff files, and test fixture filename gemini-connector.html (rule 7; filename not user-visible branding).
+- Validation: npm test green (static guard now asserts manifest name 'Valet Bridge'; component-system marker updated in test+CSS together). py_compile clean. Bridge banner now logs 'Valet bridge v3.9.14'.
+- LIVE TEST PENDING (user): reload extension, confirm popup title/heading/aria and in-page bar/menu brand read 'Valet Bridge'; persona + live view + offline hints still work.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F8 build script (PASS; GATE F8 - no production promotion)
 
 - `build.py` (tracked): isolated venv under tmp/f8-build/.venv, installs requirements-build.txt, runs PyInstaller ONEDIR --noconsole name=valet into tmp/f8-build/dist/valet (Git-ignored). Never touches production bridge.exe/vscode_mcp.exe. `--scan-only` mode re-hashes + rescans an existing build. Writes SHA256SUMS.txt and scans for the forbidden string `snapgent` (ascii+utf-16le, case-insensitive) in all output files AND in the bundled sources (because PyInstaller zlib-compresses compiled modules).

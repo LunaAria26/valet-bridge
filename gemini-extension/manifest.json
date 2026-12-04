@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Gemini Connector",
+  "name": "Valet Bridge",
   "version": "0.1.0",
   "description": "Turn Google Gemini into a VS Code agent through a local MCP bridge.",
   "permissions": ["storage"],
@@ -22,7 +22,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Gemini Connector",
+    "default_title": "Valet Bridge",
     "default_icon": {
       "16": "icons/icon-16.png",
       "48": "icons/icon-48.png",

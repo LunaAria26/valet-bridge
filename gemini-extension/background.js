@@ -24,7 +24,7 @@ const PORT = 18613;
 const URLS = [`ws://127.0.0.1:${PORT}`, `ws://localhost:${PORT}`];
 let currentUrlIndex = 0;
 
-// Chat sites where a Gemini Connector provider content script runs. Status pushes go
+// Chat sites where a Valet Bridge provider content script runs. Status pushes go
 // to every tab matching these. Add the new provider's URL pattern here (and in
 // manifest.json content_scripts + host_permissions) when integrating another AI.
 const PROVIDER_URLS = ["https://gemini.google.com/*"];

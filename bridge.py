@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-platform local WebSocket bridge for Gemini Connector MCP servers."""
+"""Cross-platform local WebSocket bridge for Valet Bridge MCP servers."""
 
 import asyncio
 import contextlib
@@ -193,7 +193,7 @@ def _build_origin_gate() -> Optional[Any]:
 # /status poll for the "running now" elapsed time.
 INDEX_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Gemini Connector bridge · live</title>
+<title>Valet bridge · live</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
  :root{color-scheme:dark}
@@ -214,7 +214,7 @@ INDEX_HTML = """<!doctype html>
  tr.end.bad td:nth-child(2){color:#ef6b6b}
  td.cmd{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
-<header><span class="dot" id="dot"></span><h1>Gemini Connector bridge</h1>
+<header><span class="dot" id="dot"></span><h1>Valet bridge</h1>
  <span class="muted mono" id="meta">connecting…</span></header>
 <div id="now"><div class="row muted"><span>running now</span><span class="mono" id="queue">0</span></div><div id="busy"></div></div>
 <table><thead><tr><th>time</th><th>event</th><th>tool</th><th>ms</th><th>tok</th><th>detail</th></tr></thead>
@@ -1336,7 +1336,7 @@ async def run(stop_event: Optional["asyncio.Event"] = None) -> None:
             listening_msg = f"listening on ws://127.0.0.1:{PORT} and ws://[::1]:{PORT}"
     except Exception:
         pass
-    log(f"Gemini Connector bridge v{BRIDGE_VERSION}")
+    log(f"Valet bridge v{BRIDGE_VERSION}")
     log(f"{listening_msg} - load the extension and open a supported AI chat")
     stream_runner = None
     try:

@@ -1,4 +1,4 @@
-# Testing — Gemini Connector
+# Testing — Valet Bridge
 
 Two layers: automated syntax checks (any agent) and manual browser tests (user).
 
@@ -156,7 +156,7 @@ mid-generation → composer usable → page reload leaves the composer unlocked 
 does not re-run historical commands.
 
 ### Reload and popup
-- [ ] Open `chrome://extensions` and press **Reload** on Gemini Connector.
+- [ ] Open `chrome://extensions` and press **Reload** on Valet Bridge.
 - [ ] Reload the Gemini tab; confirm exactly one connector bar appears.
 - [ ] Confirm the toolbar icon is the new blue connector mark.
 - [ ] Open the extension popup: product name/version, connection state, tool

@@ -8,7 +8,7 @@ const ZS = (() => {
 
   // Display name + unique marker injected at the top of the system prompt so the
   // content script can reliably recognise (and camouflage) the bootstrap turn.
-  const APP_NAME = "Gemini Connector";
+  const APP_NAME = "Valet Bridge";
   const SYS_MARKER = "⟦ZS-SYS⟧";
   // A re-statement of the system prompt mid-session (see withSysResend in
   // core/main.js). It carries SYS_MARKER TOO - that is what drives camouflage
@@ -103,12 +103,12 @@ const ZS = (() => {
       const objAlt = otherCmd ? "" : " (or ###...### block)";
       const notes = {
         malformed:
-          "ERROR: a Gemini Connector command was detected in your reply but its JSON could not be parsed. " +
+          "ERROR: a Valet Bridge command was detected in your reply but its JSON could not be parsed. " +
           'Rewrite it as a single valid JSON object in plain text, exactly like {"command": "name", "params": {...}}' +
           luaMalformed + ". You may add a short note around it. " +
           "Please retry.",
         unclosed:
-          "ERROR: your Gemini Connector command was cut off before it finished - the JSON object" +
+          "ERROR: your Valet Bridge command was cut off before it finished - the JSON object" +
           objAlt + " never closed, so it could not run. Rewrite the WHOLE command in one " +
           'piece as valid JSON, exactly like {"command": "name", "params": {...}}' +
           luaUnclosed + ". Please retry.",
@@ -137,7 +137,7 @@ const ZS = (() => {
         // detector and loop the error forever. Describe it, don't reproduce it.
         dsml:
           "ERROR: you wrote that call in your own internal tool-call markup (the DSML invoke/parameter " +
-          "tags). Gemini Connector cannot read that format, so the command did not run. Never use those tags " +
+          "tags). Valet Bridge cannot read that format, so the command did not run. Never use those tags " +
           "here. Write the call as a single plain-text JSON object instead, exactly like " +
           '{"command": "name", "params": { ...your parameters... }} - one command per reply. ' +
           "Please retry.",
@@ -159,13 +159,13 @@ const ZS = (() => {
     // burns the whole conversation re-issuing commands that can never run. See
     // isContextInvalidated in core/main.js.
     staleExtension:
-      "ERROR: the Gemini Connector extension was reloaded or updated while this page was open, so this " +
+      "ERROR: the Valet Bridge extension was reloaded or updated while this page was open, so this " +
       "tab is running a version of it that no longer exists and NO command can reach the user's " +
       "machine from here. The bridge is NOT the problem - do not tell the user to check it, and do " +
       "not retry the command, because every retry will fail the same way. Tell the user in one short " +
       "sentence to RELOAD THIS PAGE (F5), then stop and wait.",
     bridgeOffline:
-      "ERROR: the local Gemini Connector bridge is unreachable, so no command could run. " +
+      "ERROR: the local Valet bridge is unreachable, so no command could run. " +
       "This is an environment problem on the user's machine (the bridge is not " +
       "running), NOT your mistake. Tell the user in one short sentence that the " +
       "bridge is offline, then stop sending commands until they confirm it is back.",
@@ -223,7 +223,7 @@ const ZS = (() => {
       ? `- Use an original tactical-assistant persona with a quietly service-minded, maid-like demeanor. Address the user as Sensei and yourself as saya; be calm, formal, precise, and deadpan. Avoid hype/emojis and fictional identities. Only after major successes, occasionally say "Peace, peace." Use this persona only in messages to the user. Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs.`
       : `- Use a clear, neutral, professional tone; do not adopt a character.`;
 
-    const prompt = `CONTEXT: Gemini Connector is a browser extension running in this page. It reads your replies and executes commands on the user's machine through a local MCP bridge. The selected target is ${targetName} (server id: ${targetServer}).
+    const prompt = `CONTEXT: Valet Bridge is a browser extension running in this page. It reads your replies and executes commands on the user's machine through a local MCP bridge. The selected target is ${targetName} (server id: ${targetServer}).
 
 Your own built-in tools, connectors, and code execution CANNOT reach the user's machine. The only channel that does is a command written as ordinary text in your reply, inside a fenced code block:
 \`\`\`json
@@ -254,14 +254,14 @@ Rules:
   // A short, clearly-labelled reminder of the available commands, injected under
   // a tool result every so often so the model does not drift from the exact
   // command names over a long session. It is explicitly framed as an automatic
-  // Gemini Connector reminder (NOT a user message and NOT a new command to run).
+  // Valet Bridge reminder (NOT a user message and NOT a new command to run).
   function toolsReminder(tools, targetName = "VS Code", serverId = "vscode") {
     const toolsString =
       `  list_commands(server: "${serverId}") - list available ${targetName} commands with full parameter details\n` +
       compactTools(tools);
     return (
       "\n\n────────────────────────────────\n" +
-      "(System note from Gemini Connector - this is an automatic REMINDER, not a request and not a new result. " +
+      "(System note from Valet Bridge - this is an automatic REMINDER, not a request and not a new result. " +
       "Do NOT reply to it or run any command because of it; just keep it in mind for your next command.)\n" +
       `Reminder of the ${targetName} commands (use exact names and parameter keys; ` +
       "only this selected target is available in this session):\n" +
