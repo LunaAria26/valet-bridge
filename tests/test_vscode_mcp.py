@@ -124,14 +124,17 @@ class BridgeHealthToolTests(unittest.TestCase):
 
     def test_health_tool_is_available_without_an_active_workspace(self):
         messages = []
+        stderr = io.StringIO()
         with patch.object(vscode_mcp, "_vscode_active_folder", return_value=None):
-            with patch.object(vscode_mcp, "send_message", side_effect=messages.append):
-                vscode_mcp.handle_request({"method": "tools/list", "id": 7})
+            with patch.object(sys, "stderr", stderr):
+                with patch.object(vscode_mcp, "send_message", side_effect=messages.append):
+                    vscode_mcp.handle_request({"method": "tools/list", "id": 7})
 
         self.assertEqual(
             [tool["name"] for tool in messages[0]["result"]["tools"]],
             ["get_bridge_health"],
         )
+        self.assertIn("No active workspace detected", stderr.getvalue())
 
     def test_unavailable_or_stale_endpoint_is_reported_explicitly(self):
         with patch.object(vscode_mcp, "urlopen", side_effect=URLError("connection refused")):

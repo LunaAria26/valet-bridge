@@ -905,6 +905,9 @@ def handle_request(request: Dict[str, Any]) -> None:
             tools = TOOLS
         else:
             tools = [tool for tool in TOOLS if tool["name"] == "get_bridge_health"]
+            _warn_workspace_discovery(
+                "No active workspace detected; exposing only get_bridge_health."
+            )
         send_message({"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools}})
         return
 

@@ -908,3 +908,13 @@ Newest entry on top. Format:
 - `[VERIFY]` Multi-root `.code-workspace`, non-file URI schemes, and choosing
   among multiple VS Code product storage files remain unhandled.
 - Next: R14.
+
+## 2026-12-05 01:10 +07 — Luna — LUNA audit R14 (PASS)
+
+- Verified `tools/list` silently returned only `get_bridge_health` when no
+  workspace was available.
+- Added an explicit workspace-discovery warning on stderr without changing the
+  available-tool behavior.
+- Validation: focused `test_vscode_mcp.py` (14 tests) and `git diff --check`
+  passed; the regression checks both the warning and the health-only catalog.
+- Next: R15.

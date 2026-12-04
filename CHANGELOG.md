@@ -48,6 +48,8 @@ All notable changes to Gemini Connector. This project follows
 - VS Code workspace discovery now caches a recently valid root briefly, retries
   transient misses, warns about invalid workspace environment paths, and matches
   Windows editor process names exactly.
+- MCP `tools/list` now logs why workspace tools are hidden when no active
+  project folder can be detected; bridge health remains available.
 
 ## [0.1.0] — 2026-12-04
 
