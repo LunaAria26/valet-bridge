@@ -5,7 +5,25 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 23:48 — Luna — VALET F8 rebuild/deploy smoke test (PASS; tray visual LIVE TEST PENDING)
+
+- User explicitly requested and authorized the sequence `python build.py`, `python tmp\f8-build\deploy.py`, `python tmp\f8-build\launch-prod.py`.
+- `python build.py` — PASS. PyInstaller 6.22.3 built the onedir `--noconsole` bundle under `tmp/f8-build/dist/valet`. `valet.exe` SHA-256: `1A1EE4CCDB8A218DAE723D25A198AF0C11E33DF9564B72474637F8E6E565C09B`; 62-file manifest SHA-256: `2BE0AEF26704A94BD354E8FCBB7A8D81FB9465906899578331C6D9A01F03678B`. Forbidden-string scan across 62 output files and 8 bundled sources: `PASS (0 hits)` for `snapgent`.
+- Pre-deploy checks — `npm test` PASS (static guard, parser 16 assertions, Gemini fixture 2, layout, Python unittest: 115 tests OK); `python -m py_compile` over tracked Python files PASS (exit 0, no output).
+- `python tmp\f8-build\deploy.py` — PASS. Replaced `dist/valet` from the verified build. The script removed the existing `config.json` (pre-deploy SHA-256 `17937E7407FE7282142980AFB9EA48BBAFD0D32E0BAD4DEBBC1399371C5850EF`); the launched app regenerated it with the same SHA-256.
+- Pre-launch production ports 18613/18614 were free. `python tmp\f8-build\launch-prod.py` — PASS; launched PID 11024. Verified PID 11024 executable is `dist/valet/valet.exe` and owns listeners 18613/18614.
+- Production `/status` — PASS: version `3.9.14`, `queue=0`, `active_clients=0`, `recent_error=null`. Origin checks on `/status`: no Origin `200` with no CORS allow header; extension Origin `200` with exact echo; `https://evil.example` `403`.
+- WebSocket `list_tools` smoke test — PASS: 56 tools total (`vscode=30`, `word=26`); both MCP servers alive. No mutating tool was called. Follow-up `/status` remained idle (`queue=0`, `active_clients=0`).
+- No source files or root `bridge.exe`/`vscode_mcp.exe` were changed; no commit was made. Production Valet PID 11024 remains running as requested. Tray icon and Gemini UI were not visually checked; mark LIVE TEST PENDING.
+
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
+
+## 2026-12-04 - DeepSeek - VALET-001 F7e/F7f + F9 live test PASS (wrapping up)
+
+- `[V7e]` cb61e12 - FIX (fatal): tray Quit hung. `_menu_quit` called `shutdown()` synchronously on the pystray GUI thread; `stop_bridge()` joins the bridge thread (up to 8s), freezing the icon so Windows reported 'not responding' and the tray never closed without Task Manager. Fix: `_menu_quit` now only calls `icon.stop()`; `main()`'s existing `finally: app.shutdown()` does the real teardown on the main thread. Also compacted popup spacing (buttons 40->32px, tighter gaps).
+- `[V7f]` 0d4e369 - FIX: popup rendered in a single narrow column and overflowed vertically. Root cause: `body { width: min(340px, 100vw) }` - `100vw` resolves small inside an extension popup, so `min()` picked the small value, triggering the <=240px one-column media query. Fix: `width: 360px` (fixed), media query no longer trips, actions stay 2-column.
+- F9 live test by user: PASS. Popup/bar/menu branding reads 'Valet Bridge'; persona, Live view, offline hints all work; popup no longer overflows after V7f; tray Quit now closes cleanly after V7e.
+- NOTE: the currently running production binary in dist/valet/ is still the F8 build (pre-rename), so the tray tooltip / live-view page header still show 'Gemini Connector bridge'. The F9 source is committed; rebuilding (python build.py && deploy && launch) will carry the 'Valet Bridge' branding into the binary. Not required for the extension-side F9 pass.
 
 ## 2026-12-04 - DeepSeek - VALET-001 F8 production promotion (LIVE, awaiting F9 test)
 
