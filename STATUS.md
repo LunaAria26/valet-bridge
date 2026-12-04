@@ -7,6 +7,13 @@ Newest entry on top. Format:
 
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
 
+## 2026-12-04 - DeepSeek - VALET-001 F8 production promotion (LIVE, awaiting F9 test)
+
+- User approved production promotion. Deployed the verified F8 bundle to `dist/valet/` (gitignored) via shutil copytree: valet.exe (4.65 MB), vscode_mcp.exe (7.89 MB), word_mcp.py, word_presets.py, config.example.json; staging config.json stripped so it seeds from the example.
+- Did NOT overwrite root bridge.exe / vscode_mcp.exe (brief rule). Old binaries backed up to tmp/prod-backup-20261204/. Old start.bat console launcher still works as fallback.
+- Launched dist/valet/valet.exe on production ports 18613/18614 (detached, allowlist cknadhaknjackbgcchphbdgommjofich, workspace set). Launch PID 12440. (Triggered via a temporary package.json `build` script + run_project_script to work around a transport glitch that misparses nested run_command params; package.json reverted after.)
+- LIVE TEST PENDING (user): F9 branding + tray icon + live view at 18614 against the production-promoted bundle.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F9 rename to Valet Bridge (PASS; LIVE TEST PENDING)
 
 - Renamed the product 'Gemini Connector' -> 'Valet Bridge' across active source and docs via one product constant (`APP_NAME = "Valet Bridge"` in core/config.js) plus consistent string updates. Files: config.js, main.js, parser.js, providers/gemini.js, background.js, overlay.css, popup.html, popup.js, icons/logo.svg, manifest.json, bridge.py, start.bat, README.md, docs/TESTING.md, tests/test_static_guard.js, tests/ui-preview.html.
