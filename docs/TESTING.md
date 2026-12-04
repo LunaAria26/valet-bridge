@@ -214,8 +214,9 @@ restart the production bridge automatically.
 - [ ] Choose a safe test document before Start, then apply `academic_en` (A4)
   or `business`; confirm a repeated application leaves page setup and styles
   unchanged.
-- [ ] Do not use the `academic_id` preset without explicit `margins_cm` until
-  Sensei approves its default margin policy.
+- [ ] Apply `academic_id` without `margins_cm`; verify the document's existing
+  margins remain unchanged while the report styles are applied. Ask about
+  margins after the document is created, then use `set_page_setup` if needed.
 - [ ] Use one `append_blocks` request for a heading, paragraph, bullet, and
   populated table. Confirm the whole input is rejected before writing if a
   later block is malformed.

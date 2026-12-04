@@ -10,7 +10,7 @@ Read first: `AGENTS.md`, `PLAN.md` §10.4/§10.6/§11, then:
 - `gemini-extension/core/parser.js` — how a command block is detected.
 
 ## Context
-Gemini Connector (Gemini-only fork of snapgentV3) sends its system prompt at
+Gemini Connector (Gemini-only build) sends its system prompt at
 Start. The bridge log proves the send path and MCP calls work. The bootstrap
 reply is then classified **`start.noToolCall`**, i.e. `waitForResponse` returned a
 kind other than `"tool"`. The screenshot chat looked empty at the time.

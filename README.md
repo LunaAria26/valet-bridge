@@ -34,8 +34,9 @@ The Word MCP source exposes 26 tools, including `apply_report_template`,
 the Word MCP server from the extension popup before using the new tools.
 
 Available presets are `academic_id`, `academic_en`, and `business`.
-`academic_id` requires an explicit `margins_cm` object
-(`top`, `right`, `bottom`, `left`) until its default margin policy is approved.
+`academic_id` applies the Indonesian report styles and keeps the document's
+existing margins when `margins_cm` is omitted. After the document is created,
+choose margins with the user and apply them using `set_page_setup` if needed.
 For example, `academic_en` defaults to A4 and supports `paper: "Letter"`;
 `append_blocks` can write headings, paragraphs, lists, tables, captions, and
 page breaks in one validated request. Use `get_document_format` to inspect the
@@ -66,6 +67,13 @@ result rather than assuming Word applied every setting. Save As accepts `.doc`,
 on its folder path; if you move or reload it from another folder, verify its ID
 in `chrome://extensions` and update `start.bat`. When the variable is empty,
 the bridge retains legacy origin behavior and logs a security warning.
+
+When the extension-ID allowlist is non-empty, the bridge accepts listed Chrome
+extension IDs and exact origins configured in `ZS_BRIDGE_EXTRA_ORIGINS`; other
+browser-extension schemes are rejected. An exact extra origin takes precedence
+over the ID allowlist. An empty ID allowlist retains legacy acceptance of
+Chrome, Mozilla, and Safari extension schemes. Requests without an Origin
+header remain allowed for non-browser clients.
 
 The model button opens Gemini's own account-specific model picker. The connector
 does not maintain a separate list of AI providers or hardcode model availability.
@@ -104,8 +112,13 @@ If that extension also injects on Gemini, avoid two bars by either:
   model. Model choice is account-specific and may change between sessions.
 - Windows build only (`bridge.exe` / `vscode_mcp.exe` are prebuilt). On other
   platforms run `bridge.py` with Python 3.9+.
+- `academic_en` does not add page numbers automatically. APA-style top-right
+  numbering can be added explicitly with `insert_page_number` using
+  `position="header"` and `align="right"`.
 - `run_command` executes through `cmd.exe /c`, so shell metacharacters in a
-  command are interpreted. Only run tasks you would run yourself.
+  command are interpreted. The extension-origin allowlist is the primary
+  mitigation; do not leave Gemini sessions unattended because page content may
+  contain hidden instructions.
 
 ## Development
 

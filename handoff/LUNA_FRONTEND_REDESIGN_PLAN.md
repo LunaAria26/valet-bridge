@@ -23,7 +23,7 @@ Dari AGENTS.md (tetap berlaku):
 - Claim file di COORDINATION.md SEBELUM edit. Satu penulis per file.
 - Dilarang: git reset, git checkout -- ., git clean, git stash, force push, amend.
 - Dilarang menghapus: .git, PLAN.md, AGENTS.md, COORDINATION.md, STATUS.md, CLAUDE.md, LICENSE.
-- Dilarang menyentuh E:\\Work\\Koding\\snapgent-connector-main.
+- Dilarang menyentuh checkout referensi upstream di luar workspace ini (read-only).
 - Dilarang formatter massal (prettier/eslint --fix di seluruh repo).
 - Port 18613/18614 TIDAK boleh berubah. Jangan sentuh PORT di background.js, CSP di manifest.json, bridge.py, start.bat kecuali hanya membaca.
 - Update STATUS.md setelah SETIAP fase (apa berubah, apa dites, apa berikutnya).

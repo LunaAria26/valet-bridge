@@ -34,6 +34,9 @@ One writer per file. See `AGENTS.md` for the full rules.
 | GEMINI-WEB-WORD-TEST | Luna | DONE | released | 12-04 | Live test recorded in STATUS.md: Word MCP document creation/save/read worked; search command unavailable on Word target and inserted table data malformed. No source changes. |
 | WORD-START-REQUIRES-DOCUMENT | Luna | DONE | released | 12-04 | Start is gated in the UI and session bootstrap until a Word document is selected; static regression guard and manual checklist added. `node --check gemini-extension/core/main.js` and `npm test` pass. Live UI check remains pending. |
 | LUNA-006 | Luna | BLOCKED | released | 12-04 | Source work and scoped commit `57d8ff2` complete. GATE-A build/restart was not approved; production allowlist is not active until that gate. GATE-B defaults retained; Word/browser live checks remain user-only. |
+| LUNA-007 | Luna | BLOCKED | released | 12-04 | F1/F2/F3 pass; F4 `apply_report_template` remains a known issue and is deferred per LUNA-007-DIAG. Test document is mixed-state; no further Word writes. See STATUS 15:58. |
+| LUNA-007-DIAG | Claude (atas permintaan user, Luna mentok) | DONE (apply_report_template DITUNDA, known issue) | `word_mcp.py`, `tests/test_word_mcp_formatting.py`, `STATUS.md`, `COORDINATION.md` | 12-04 | Diagnosis error COM `-2147467259` di `apply_report_template`. Tambah nama properti di pesan error + tes COM palsu. Tidak menyentuh bridge.py, prompt, atau produksi. Uji live Word dijalankan user. |
+| LUNA-008 | Luna | DONE | released | 12-04 | G0–G6 complete. Promoted and verified R3 build on 18613/18614; user-reported Choose file + Start showed `active 26 tools Tes003.docx`, connection accepted. Commit `38545a070bfe4a769e670060718b498628b8c143` contains only `bridge.py` and `tests/test_bridge_health.py`. |
 
 ## Queue (unclaimed)
 

@@ -5,6 +5,310 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 19:21 — Luna — LUNA-008 G6 (PASS; task complete)
+
+- After explicit user approval, staged only `bridge.py` and
+  `tests/test_bridge_health.py`, verified the staged diff was limited to those
+  two files, then created commit `38545a070bfe4a769e670060718b498628b8c143`
+  (`R3 allowlist origin`). Temporary identity options were used; the required
+  Copilot co-author trailer is present.
+- Post-commit `git status --short` shows remaining unstaged/untracked workspace
+  changes: `.github/copilot-instructions.md`, `COORDINATION.md`, `README.md`,
+  `STATUS.md`, `docs/TESTING.md`, `gemini-extension/core/config.js`,
+  `gemini-extension/core/main.js`, `gemini-extension/core/parser.js`,
+  `gemini-extension/overlay.css`, `gemini-extension/providers/gemini.js`,
+  `handoff/LUNA_FRONTEND_REDESIGN_PLAN.md`,
+  `handoff/claude-002-prompt.md`, `handoff/luna-002-read-audit.md`,
+  `tests/test_parser.js`, `tests/test_static_guard.js`, and untracked
+  `handoff/LUNA_WORD_MCP_TASK.md`, `handoff/luna-005-independence-audit.md`,
+  `handoff/luna-006-audit-fix-and-word-template-plan.md`,
+  `handoff/luna-007-fixes.md`, `handoff/luna-008-gate-a-rebuild.md`.
+  These were not included in the commit. `git diff --check` passed.
+- G0–G6 complete. Production remains on the promoted binaries; user-reported
+  G5 live test passed. No further task gate is pending.
+
+## 2026-12-04 19:19 — Luna — LUNA-008 G5 (PASS; user-reported; G6 pending)
+
+- User reports the extension was reloaded, Choose file selected
+  `Tes003.docx`, Start was pressed, and the bar showed `active 26 tools
+  Tes003.docx`. User reports the connection was accepted and no error occurred.
+  This is user-reported live evidence; it was not independently observed.
+- Post-test production `/status`: version `3.9.14`, `queue: 0`, `busy: []`,
+  `active_clients: 1`, `last_call: choose_document` with `ok: true`,
+  `recent_error: null`.
+- Inspected the pending source diff for G6: only the R3 origin-policy change
+  in `bridge.py` and focused tests in `tests/test_bridge_health.py` are
+  modified. No commit has been made. Await explicit approval for one
+  path-specific commit (`R3 allowlist origin`); claim remains released.
+
+## 2026-12-04 19:15 — Luna — LUNA-008 G4 (PASS; G5 LIVE TEST PENDING)
+
+- After the user closed Gemini/connector sessions, production preflight returned
+  version `3.9.14`, `queue: 0`, `busy: []`, `active_clients: 0`. Verified and
+  stopped production PID 7280 (`bridge.exe` from this workspace); ports
+  18613/18614 were confirmed free.
+- The temporary second listener (PIDs 15400/5116 under existing `start.bat`
+  process 17436) exited before the follow-up check. No unverified process was
+  stopped. Old production executables were backed up, with matching hashes, to
+  `tmp/luna008-backup-20261204/`.
+- Promoted both G3-verified executables. Old → new SHA-256:
+  `bridge.exe` `83BBBBB88A9EACF13DD77D6F6C98855D554D97F1518A50D5510A705574FE4093`
+  → `78F59DA3734FC1DB7FE17F6D4EB4F0D61F6DB9CCD2C602702D35246964E3170A`;
+  `vscode_mcp.exe`
+  `65CB42AEE1721F330B9E80286A7FEE7C614BC4C5C3A45EE8455EF251DFA51915`
+  → `47E6C930DE26833D70CAA3CA6FF8B776CEB790128979054DAF6CCECBA30BE50`.
+- Started through `start.bat` (cmd launcher PID 8312); verified new listener
+  PID 16672 is the workspace `bridge.exe` on both production ports. Production
+  probes PASS: `/status` version `3.9.14`, idle; catalog 30 VS Code + 26 Word;
+  `get_bridge_health` reachable; unlisted Chrome and `moz-extension://x`
+  origins rejected with HTTP 403; allowlisted Chrome extension origin and
+  no-Origin request accepted. Final `/status`: queue 0, busy empty,
+  active_clients 0.
+- Post-phase validation PASS: `npm test` (50 Python tests plus static, parser,
+  provider-fixture, and layout checks), full required Python compilation, and
+  `git diff --check`. Source files were not edited; no commit was made.
+- **G5 LIVE TEST PENDING:** user must reload the Chrome extension, open Gemini,
+  use Choose file, then Start, and report the active target/tool count and
+  whether the bridge connection was accepted. LUNA-008 claim released pending
+  this user-only test; G6 commit approval remains pending.
+
+## 2026-12-04 19:10 — Luna — LUNA-008 G4 promotion (BLOCKED; listener reappeared)
+
+- After user closed sessions, production `/status` was idle:
+  `queue: 0`, `busy: []`, `active_clients: 0`. PID 7280 was verified as this
+  workspace's `bridge.exe`, stopped by PID, and both production ports were
+  confirmed free.
+- The pre-copy guard then found a new listener on both ports: PID 15400,
+  executable path this workspace's `bridge.exe`, parent PID 5116 (same
+  executable), under `cmd.exe` PID 17436 whose command line invokes
+  `start.bat`. Cause of this new process is unclear; no new PID was stopped.
+- Old production hashes remain unchanged (`bridge.exe`
+  `83BBBBB88A9EACF13DD77D6F6C98855D554D97F1518A50D5510A705574FE4093`;
+  `vscode_mcp.exe`
+  `65CB42AEE1721F330B9E80286A7FEE7C614BC4C5C3A45EE8455EF251DFA51915`).
+  Verified backup copies exist under `tmp/luna008-backup-20261204/`. No staged
+  executable was copied to production and no restart was initiated by this
+  task. G4 is paused pending identification/clearance of the running
+  `start.bat` process.
+
+## 2026-12-04 19:07 — Luna — LUNA-008 G4 preflight (BLOCKED; active client)
+
+- The user confirmed both Gate 1 conditions. Read-only production preflight
+  found `/status` version `3.9.14`, `queue: 0`, `busy: []`, but
+  `active_clients: 1` (`last_call: choose_document`, successful).
+- Verified PID 7280 owns both 18613/18614 listeners and its executable path is
+  this workspace's `bridge.exe`. Descendants include workspace
+  `vscode_mcp.exe` PIDs 8620/18336 and the Word MCP Python PID 17056.
+- No production PID was stopped, no binary copied/replaced, and no backup
+  created. The active connection conflicts with the no-active-session gate;
+  wait for the user to close Gemini/connector tabs, then repeat preflight.
+
+## 2026-12-04 19:06 — Luna — LUNA-008 G3 + Gate 1 (PASS; waiting for user)
+
+- G3 binary scan PASS: read each staged executable as bytes and searched
+  case-insensitively for `snapgent` in ASCII/UTF-8 and UTF-16LE. Both scans had
+  zero hits. Staged SHA-256: `bridge.exe`
+  `78F59DA3734FC1DB7FE17F6D4EB4F0D61F6DB9CCD2C602702D35246964E3170A`
+  (10,479,553 bytes); `vscode_mcp.exe`
+  `47E6C930DE26833D70CAA3CA6FF8B776CEB790128979054DAF6CCECBA30BE50E`
+  (7,888,777 bytes).
+- G3 post-phase validation PASS: `npm test` (50 Python tests plus static,
+  parser, provider-fixture, and layout checks), `python -m py_compile
+  bridge.py vscode_mcp.py word_mcp.py word_presets.py`, and `git diff --check`.
+- G0–G3 complete. No production executable or process was changed. Gate 1
+  awaits the user's two explicit confirmations; do not promote before both.
+  Production reload/live checks remain pending.
+
+## 2026-12-04 19:05 — Luna — LUNA-008 G2 (PASS; staging stopped)
+
+- Staged `/status` returned version `3.9.14`, queue `0`, and no busy calls.
+  Protocol catalog: 30 VS Code + 26 Word tools. `get_bridge_health` returned
+  `reachable: true`, version `3.9.14`.
+- Origin probes: unlisted `chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
+  and `moz-extension://x` rejected with HTTP 403; allowlisted
+  `chrome-extension://cknadhaknjackbgcchphbdgommjofich` accepted; no-Origin
+  request accepted.
+- B4 through staged `vscode_mcp.exe`: `write_file`, `edit_file`, and
+  `apply_patch` preserved LF/CRLF. `edit_file` and `apply_patch` rejected
+  non-UTF-8 input without changing the original bytes. Final staging queue was
+  `0`; the expected invalid-UTF-8 refusal appears in `recent_error`.
+- Staging processes were verified by PID, executable path, and parent chain,
+  then stopped: 22636, 23176, 19068, 14868, 19220, 21520. Ports 18623/18624
+  are confirmed free.
+- Post-phase validation PASS: `npm test` (50 Python tests plus static,
+  parser, provider-fixture, and layout checks), full required
+  `python -m py_compile bridge.py vscode_mcp.py word_mcp.py word_presets.py`,
+  and `git diff --check`. No production process or executable was changed.
+
+## 2026-12-04 18:56 — Luna — LUNA-008 G1 (PASS; G2 staging tests next)
+
+- Created a new isolated build environment under
+  `tmp/luna007-stage-20261204/.venv` and installed
+  `requirements-build.txt`; pip installed PyInstaller 6.22.3.
+- Built both executables from the unchanged workspace sources with
+  `python -m PyInstaller --noconfirm --onefile`, directing dist/work/spec
+  outputs only to the new staging directory.
+- Staged SHA-256: `bridge.exe`
+  `78F59DA3734FC1DB7FE17F6D4EB4F0D61F6DB9CCD2C602702D35246964E3170A`;
+  `vscode_mcp.exe`
+  `47E6C930DE26833D70CAA3CA6FF8B776CEB790128979054DAF6CCECBA30BE50E`.
+  Root production hashes remain unchanged from G0:
+  `bridge.exe` `83BBBBB88A9EACF13DD77D6F6C98855D554D97F1518A50D5510A705574FE4093`;
+  `vscode_mcp.exe` `65CB42AEE1721F330B9E80286A7FEE7C614BC4C5C3A45EE8455EF251DFA51915`.
+- Post-build validation PASS: `npm test` (50 Python tests plus static,
+  parser, provider-fixture, and layout checks) and
+  `python -m py_compile bridge.py vscode_mcp.py word_mcp.py word_presets.py`.
+  Production has not been restarted or modified. Next: G2 staging integration.
+
+## 2026-12-04 18:52 — Luna — LUNA-008 G0 (PASS; staging not started)
+
+- Baseline: HEAD `0623a6e` (`Word MCP: fix multiple line spacing, defer
+  academic_id margins, name failing property in style errors`). The existing
+  worktree was already dirty: `.github/copilot-instructions.md`, COORDINATION,
+  README, STATUS, bridge.py, docs/TESTING.md, extension files, handoff files,
+  and tests/test_bridge_health.py; unrelated changes are preserved.
+- `bridge.py` and `tests/test_bridge_health.py` contain the pending R3 origin
+  allowlist change. The allowed extension ID in `start.bat` is
+  `cknadhaknjackbgcchphbdgommjofich`; no source files were edited for LUNA-008.
+- Production `/status` read-only result: version 3.9.14, queue 0, busy empty,
+  active_clients 0; `recent_error` still records the deferred Word COM error.
+- Production hashes before staging: `bridge.exe`
+  `83BBBBB88A9EACF13DD77D6F6C98855D554D97F1518A50D5510A705574FE4093`;
+  `vscode_mcp.exe`
+  `65CB42AEE1721F330B9E80286A7FEE7C614BC4C5C3A45EE8455EF251DFA51915`.
+- Baseline checks PASS: `npm test` (50 Python tests plus static, parser,
+  provider-fixture, and layout checks); `python -m py_compile bridge.py
+  vscode_mcp.py word_mcp.py word_presets.py`. Staging is next; no production
+  process or binary has been changed.
+
+## 2026-12-04 15:58 â€” Claude â€” LUNA-007-DIAG ditutup; apply_report_template DITUNDA (KNOWN ISSUE)
+
+- Keputusan user: fitur `apply_report_template` (preset `academic_id`) ditunda dulu. Diagnosis dihentikan, klaim LUNA-007-DIAG dilepas (DONE di COORDINATION.md).
+- Status fitur: KNOWN ISSUE. Error COM `-2147467259` belum diketahui sumbernya. Pembungkus error per properti di `_apply_style_definition` sudah ada di kode dan lolos tes, tetapi BELUM teruji live. Restart Word MCP terkonfirmasi di log 15:50:10, namun setelah itu tidak ada panggilan `apply_report_template` yang masuk ke bridge (perintah Gemini tidak terkirim), jadi belum ada data baru.
+- Jalan pintas sementara: `configure_style` per style (Normal, Title, Heading 1-3) terbukti bekerja. Hasilnya tidak identik dengan preset (Heading 1 memakai 14 pt, indentasi, bahasa Indonesia, dan nomor halaman belum terpasang).
+- Dokumen `luna007-live-test-20261204.docx` berstatus campur aduk, jangan dipakai sebagai acuan.
+- Keputusan margin `academic_id` (4/3/3/3 dari handoff vs margin dipertahankan di kode) masih menunggu user.
+- Berikutnya: commit kecil `word_mcp.py` + tes (menunggu pengecekan git status), lalu GATE-A saat tidak ada sesi Gemini aktif.
+
+## 2026-12-04 15:45 â€” Claude â€” LUNA-007-DIAG error COM diagnostik (PARTIAL; LIVE TEST PENDING)
+
+- Temuan dari log: tiga kegagalan `apply_report_template` (15:18:50, 15:19:05,
+  15:29:57) berupa HRESULT mentah tanpa awalan "Failed to apply". Log tidak
+  menunjukkan `[word] MCP server up` baru setelah 14:53:42, jadi proses Word MCP
+  kemungkinan masih memakai kode lama. `configure_style` untuk Title/Heading 1-3
+  berhasil di 15:19, jadi COM tidak rusak secara umum.
+- Perubahan: `_apply_style_definition` di `word_mcp.py` kini membungkus tiap
+  properti (Font.Name sampai Style.LanguageID) sehingga error menyebut nama
+  properti. Urutan dan nilai pengaturan tidak berubah.
+- Validasi: `py_compile` lulus; `tests.test_word_mcp_formatting` 16 tes OK; empat
+  tes JavaScript di `npm test` lulus; `unittest discover` penuh 50 tes OK
+  (dicek ulang setelah entri ini ditulis).
+- Belum diketahui: properti COM mana yang sebenarnya gagal. Dugaan awal
+  `FirstLineIndent` pada Normal hanyalah hipotesis.
+- Berikutnya (user): `restart_mcp`, dokumen Word BARU, satu kali
+  `apply_report_template` preset `academic_id`, kirim pesan error lengkapnya.
+- Tidak ada perubahan ke bridge.py, prompt, produksi, atau commit.
+
+## 2026-12-04 15:34 — Luna — LUNA-007 F4 read-only format inspection (BLOCKED)
+
+- Sensei ran only `get_document_format` on `luna007-live-test-20261204.docx`.
+  The result confirms A4 portrait and 2.54 cm margins are intact, but multiple
+  styles are not in the expected `academic_id` state. Normal is Times New Roman
+  12 pt, justified, 1.5 spacing, but has zero first-line indent and English
+  language ID. Heading 1–3 remain Calibri Light defaults. Other styles also
+  differ from the current `word_presets.py` definitions.
+- This confirms formatting was changed or was already partially changed; the
+  read-only output cannot attribute those differences to the latest failed
+  attempt versus earlier attempts. Do not treat the tool's failure response as
+  proof that the document was unchanged.
+- Per F4, stop here: no more formatting tools or preset retries until the COM
+  failure is diagnosed. The test document is not a verified final document.
+- No source changes or production bridge restart were made. Next: diagnose
+  source/runtime behavior from the recorded state; keep live Word writes paused.
+
+## 2026-12-04 15:30 — Luna — LUNA-007 F4 (BLOCKED; repeated COM error)
+
+- Sensei confirmed Word MCP was restarted, then made one retry on
+  `luna007-live-test-20261204.docx` with only `{"preset":"academic_id"}`.
+- `logs/bridge_debug.log` records the failure at 15:29:57 as the raw COM error
+  `(-2147467259, 'Unspecified error', None, None)`. No post-failure
+  `get_document_format` call is logged, so whether formatting changed is not
+  verified; COM failures can occur after partial changes.
+- Source inspection shows the page-setup/style/page-number operations have
+  contextual catches, but active-document acquisition and the final
+  `doc.Sections.Count` read are outside them. The raw HRESULT does not identify
+  which COM operation failed. Per the stop-on-repeated-failure rule, no further
+  `apply_report_template` attempts should be made.
+- No production bridge restart or code change was made for this report.
+- Next: if Sensei wants to continue, run only the read-only
+  `get_document_format` on the temporary document and share its full result.
+  Keep formatting operations paused.
+
+## 2026-12-04 14:49 — Luna — LUNA-007 F3 PASS; F4 BLOCKED / LIVE TEST PENDING
+
+- Added one instruction to the active system prompt: use the Asuma Toki
+  persona only when speaking to Sensei; Word document and workspace-file
+  content, including code and comments, stays neutral and formal.
+- Saved pre-change prompt snapshots under `tmp/luna007-baseline/`. Compared the
+  VS Code and Word outputs: each differs only by the approved sentence
+  (VS Code 2972→3178 characters; Word 2975→3181; both 500 words).
+- Updated the static guard to require the document-content boundary. Validation
+  passed: `npm test` (49 Python tests plus static/parser/provider/layout
+  checks), `python -m py_compile bridge.py vscode_mcp.py word_mcp.py
+  word_presets.py`, JavaScript syntax checks, and `git diff --check`.
+- F4 is blocked on live user testing. No Gemini/Word behavior is claimed as
+  passed; stop before further code changes until Sensei reports the checklist
+  results from `handoff/luna-007-fixes.md`.
+
+## 2026-12-04 15:13 — Luna — LUNA-007 F4 Word live test (BLOCKED)
+
+- Tried `apply_report_template` with `academic_id` on the temporary test
+  document, omitting `margins_cm`. Gemini Connector reported the local bridge
+  offline. No `apply_report_template` call appears in `logs/bridge_debug.log`;
+  the last recorded Word calls are the Choose file open/cancel checks.
+- Read-only diagnostics showed `bridge.exe` PID 7280 listening on 18613 and
+  18614, `/status` reporting version 3.9.14, two active clients, and no recent
+  error. These checks do not prove the extension's command path is healthy.
+- Sensei approved one retry. Chrome input interrupted preparation twice; after
+  waiting, the typing action was dispatched but unverified. A fresh UI read
+  showed the composer still blank, and the bridge log had no new command. The
+  retry was not submitted; no Word formatting change is confirmed.
+- No production bridge restart, extension reload, or source changes were made.
+  Resume F4 when Chrome is free; if the extension still reports offline, stop
+  and diagnose before continuing the Word checklist.
+
+## 2026-12-04 14:41 — Luna — LUNA-007 F2 margin deferral (PASS; LIVE TEST PENDING)
+
+- Implemented the confirmed margin workflow: `academic_id` applies A4 portrait
+  and report styles without changing existing margins when `margins_cm` is
+  omitted. Its result marks margins as preserved; explicit margins still
+  override. The tool guidance says to ask after document creation and use
+  `set_page_setup` once chosen.
+- Updated the COM-mock test, README, and manual checklist. No implicit
+  `academic_id` margin value was added.
+- Validation passed: `npm test` (49 Python tests plus static/parser/provider/
+  layout checks), `python -m py_compile bridge.py vscode_mcp.py word_mcp.py
+  word_presets.py`, and `git diff --check`.
+- Word COM behavior and actual document margins remain LIVE TEST PENDING.
+
+## 2026-12-04 14:35 — Luna — LUNA-007 F1 fixes (PASS; awaiting decision confirmation)
+
+- R1: Microsoft Learn confirms `ParagraphFormat.LineSpacing` is in points and
+  `LinesToPoints` uses 12 points per line. Fractional spacing now uses
+  `12 * spacing`; the business preset is 13.8 points for 1.15 spacing.
+- R3: with an ID allowlist, non-Chrome extension schemes are denied unless
+  their exact origin is in `ZS_BRIDGE_EXTRA_ORIGINS`; exact extras are checked
+  first, and an empty ID allowlist retains legacy behavior. Added focused tests.
+- R4: README now notes the `academic_en` page-number limitation and warns that
+  `run_command` remains shell-capable, so Gemini sessions need supervision.
+- R5: committed only `tests/test_word_mcp_dialog.py` as `d1f031b`. Post-commit
+  status was recorded; earlier unrelated dirty files remain untouched.
+- Validation passed: targeted spacing/origin tests (15 + 6), `npm test`
+  (49 Python tests plus static/parser/provider/layout checks), `python -m
+  py_compile bridge.py vscode_mcp.py word_mcp.py word_presets.py`, and
+  `git diff --check`.
+- F2/F3 are paused until Sensei confirms the five decisions in the handoff.
+
 ## 2026-12-04 14:20 — Luna — LUNA-006 scoped commit (PASS; GATE-A PENDING)
 
 - Created commit `57d8ff2` for the explicitly selected 23 LUNA-006 files.

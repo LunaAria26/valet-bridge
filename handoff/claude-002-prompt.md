@@ -5,7 +5,7 @@ Read first: `AGENTS.md`, `PLAN.md` §10.5, `gemini-extension/core/config.js`
 (lines ~150–300, `buildSystemPrompt`).
 
 ## Context
-Gemini Connector is a Gemini-only fork of snapgentV3. The extension reads JSON
+Gemini Connector is a Gemini-only browser extension that drives Gemini through a local MCP bridge. The extension reads JSON
 commands from Gemini's reply and executes them through a local MCP bridge. The
 model must emit exactly one command per reply, in a fenced code block, and wait
 for the result.
