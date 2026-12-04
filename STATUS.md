@@ -5,6 +5,11 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 02:54 — Luna — Publish source to GitHub (PASS; CI RUNNING)
+
+- Verified GitHub MCP as `LunaAria26`, created the public repository `https://github.com/LunaAria26/valet-bridge`, and pushed scrubbed current history to `main` at `20bf452b9b926ddc4e0b42b0a99654e5b3abadce`. Configured `origin`; current local branch tracks `origin/main` with 0 ahead / 0 behind. Public README and repository contents verified through GitHub. No release or tag pushed.
+- GitHub Actions CI run `47412954040` is active. Checkout, Python/Node setup, and dependency installs passed; it was installing Chrome when last checked, with the full test suite still pending. Await test result and Windows package artifact before declaring the distribution fully validated.
+
 ## 2026-12-05 02:24 — Luna — Authorized public-history scrub (PASS; PUBLISH BLOCKED)
 
 - The user authorized scrubbing local workspace paths from Git history. Created an ignored local recovery bundle at `tmp/valet-before-history-scrub.bundle`, then rewrote all 18 refs using Git object plumbing after `git filter-branch` could not start its Git Bash child process in this environment.
