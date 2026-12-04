@@ -166,7 +166,6 @@
     #servers:empty { display: none; }
 
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gc-space-2); }
-    .ghost.wide { margin-top: var(--gc-space-2); }
     #persona-toggle[aria-pressed="false"] { color: var(--gc-text-muted); }
     #persona-toggle[aria-pressed="false"] svg { color: var(--gc-text-subtle); }
     #persona-toggle[aria-pressed="true"] { border-color: var(--gc-accent); }
@@ -255,17 +254,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1-1.7-1.7.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1L10 6l.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3L19 6l1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1h.2V13h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>
         <span>Settings</span>
       </button>
+      <button class="ghost" id="persona-toggle" type="button" aria-pressed="true" aria-label="Persona mode on; applies to new chats" title="Persona mode: applies to new chats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span id="persona-label">Persona: On</span>
+      </button>
+      <button class="ghost" id="live-view" type="button" aria-label="Open the bridge live view" title="Open the bridge live view in a new tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Live view</span>
+      </button>
     </div>
 
-    <button class="ghost wide" id="persona-toggle" type="button" aria-pressed="true" aria-label="Persona mode on; applies to new chats" title="Persona mode: applies to new chats">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-      <span id="persona-label">Persona: On</span>
-    </button>
-    <button class="ghost wide" id="live-view" type="button" aria-label="Open the bridge live view" title="Open the bridge live view in a new tab">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-      <span>Open live view</span>
-    </button>
-    <p class="hint">Persona applies to new chats. Bridge offline? Open the <strong>Valet</strong> tray app from the Windows system tray, then reconnect.</p>
+    <p class="hint">Persona applies to new chats. Bridge offline? Open the <strong>Valet</strong> tray app, then reconnect.</p>
   </main>
   <script src="popup.js"></script>
 </body>
