@@ -33,6 +33,8 @@ STREAM_HOST = "127.0.0.1"
 STREAM_BACKLOG = 200
 MAX_STREAM_FRAME_BYTES = 256 * 1024
 MONITOR_BROADCAST_TIMEOUT = 5
+STREAM_CLEANUP_TIMEOUT = 2
+WEBSOCKET_CLOSE_TIMEOUT = 2
 ALLOWED_STREAM_EVENTS = frozenset({
     "tool_start", "tool_end", "tool_loading", "stream", "progress", "stall",
 })
@@ -1416,10 +1418,25 @@ async def run(stop_event: Optional["asyncio.Event"] = None) -> None:
         monitor_task.cancel()
         await asyncio.gather(monitor_task, return_exceptions=True)
         if stream_runner is not None:
-            await stream_runner.cleanup()
-        server.close()
-        await server.wait_closed()
-        await bridge.stop_servers()
+            try:
+                await asyncio.wait_for(
+                    stream_runner.cleanup(),
+                    timeout=STREAM_CLEANUP_TIMEOUT,
+                )
+            except Exception as error:
+                log(f"stream shutdown failed: {type(error).__name__}: {error}")
+        try:
+            server.close()
+        except Exception as error:
+            log(f"websocket close failed: {type(error).__name__}: {error}")
+        try:
+            await asyncio.wait_for(server.wait_closed(), timeout=WEBSOCKET_CLOSE_TIMEOUT)
+        except Exception as error:
+            log(f"websocket shutdown failed: {type(error).__name__}: {error}")
+        try:
+            await bridge.stop_servers()
+        except Exception as error:
+            log(f"MCP shutdown failed: {type(error).__name__}: {error}")
         log("bridge stopped")
 
 

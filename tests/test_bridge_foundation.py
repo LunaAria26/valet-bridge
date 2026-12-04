@@ -108,6 +108,55 @@ class ExternalStopEventTests(unittest.IsolatedAsyncioTestCase):
             bridge.ALLOWED_EXTENSION_IDS, bridge.EXTRA_ORIGINS = original[2], original[3]
 
 
+class ShutdownCleanupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stream_and_websocket_cleanup_failures_do_not_skip_mcp_stop(self):
+        stop_event = asyncio.Event()
+        stream_started = asyncio.Event()
+
+        class FakeWebsocketServer:
+            def close(self):
+                pass
+
+            async def wait_closed(self):
+                raise RuntimeError("websocket cleanup failed")
+
+        class FakeStreamRunner:
+            async def cleanup(self):
+                await asyncio.Event().wait()
+
+        websocket_server = FakeWebsocketServer()
+        stream_runner = FakeStreamRunner()
+
+        async def start_stream(_hub):
+            stream_started.set()
+            return stream_runner
+
+        async def idle_monitor(_bridge):
+            await asyncio.Event().wait()
+
+        stop_servers = AsyncMock()
+        with patch.object(bridge, "load_settings", return_value=bridge.Settings(
+            port=0,
+            stream_port=0,
+            allowed_extension_ids=frozenset(),
+            extra_origins=(),
+        )):
+            with patch.object(bridge, "apply_settings"):
+                with patch.object(bridge, "_serve_bridge", AsyncMock(return_value=websocket_server)):
+                    with patch.object(bridge, "_start_stream_server", start_stream):
+                        with patch.object(bridge, "STREAM_CLEANUP_TIMEOUT", 0.01):
+                            with patch.object(bridge, "WEBSOCKET_CLOSE_TIMEOUT", 0.01):
+                                with patch.object(bridge.Bridge, "start_servers", AsyncMock()):
+                                    with patch.object(bridge.Bridge, "stop_servers", stop_servers):
+                                        with patch.object(bridge, "_monitor_servers", idle_monitor):
+                                            task = asyncio.create_task(bridge.run(stop_event))
+                                            await stream_started.wait()
+                                            stop_event.set()
+                                            await task
+
+        stop_servers.assert_awaited_once()
+
+
 class MCPEnvironmentTests(unittest.IsolatedAsyncioTestCase):
     async def test_mcp_child_inherits_bridge_environment_and_server_overrides(self):
         process = type("FakeProcess", (), {"pid": 123, "returncode": 0, "stdin": None})()

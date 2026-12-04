@@ -851,3 +851,14 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (16 tests), including a
   hanging broadcast timeout followed by another monitor iteration; passed.
 - Next: R9.
+
+## 2026-12-05 01:00 +07 — Luna — LUNA audit R9 (PASS)
+
+- Verified stream cleanup and websocket `wait_closed()` were unbounded; an
+  exception in either skipped MCP shutdown.
+- Added 2-second bounds for stream/WebSocket cleanup, logs teardown failures,
+  and independently attempts each later shutdown step including `stop_servers`.
+- Validation: focused `test_bridge_foundation.py` (17 tests), with stream
+  cleanup timing out and websocket cleanup raising while MCP stop is asserted;
+  passed.
+- Next: R10.

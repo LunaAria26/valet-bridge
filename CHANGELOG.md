@@ -39,6 +39,8 @@ All notable changes to Gemini Connector. This project follows
   restart failures are reported while connected clients still receive status.
 - Monitor iterations now log and recover from catalog/health/broadcast errors;
   status broadcasts have a finite timeout.
+- Bridge shutdown now bounds stream/WebSocket cleanup and attempts MCP child
+  shutdown even if an earlier teardown step fails.
 
 ## [0.1.0] — 2026-12-04
 
