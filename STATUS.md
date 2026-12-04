@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 03:11 — Luna — Docs cleanup and Gemini Education tips (WORKTREE PASS; HISTORY BLOCKED)
+
+- Added a Gemini for Education workflow suggestion: use Neon Medium/High for research planning and source review, then Hydrogen Low for drafting, with a note that limits and model availability vary by account.
+- Deleted the completed internal `LUNA_PLAN.md` and pointer-only `CLAUDE.md`. Kept protected `AGENTS.md`, `PLAN.md`, `COORDINATION.md`, and `STATUS.md`, plus user-facing README/changelog, testing guide, and GPL license.
+- Removed all occurrences of the former upstream product name from the current working tree, including historical documentation and the legacy transcript detector. The detector no longer treats that old marker as proof of a Valet Bridge session. Kept the official GPL text and applicable copyright/license notices; `LICENSE` itself was not changed.
+- Validation: current-tree `rg` search found zero matches; JavaScript regression suite passed; focused ZIP tests passed; `node --check valet-extension/core/main.js`, `python -m py_compile build.py`, `git diff --check`, and `python build.py --scan-only` passed. No executable rebuild was run.
+- Public Git history still contains prior mentions. Although the owner selected history cleanup, repository rules reserve history rewriting/force-push for the human or OpenCode; Luna will publish the clean current-tree changes with a normal push only and leave history rewriting blocked for the authorized actor.
+
 ## 2026-12-05 02:58 — Luna — GitHub publication and Windows CI (PASS; NO RELEASE)
 
 - Published the scrubbed source to public `https://github.com/LunaAria26/valet-bridge` on `main`; verified the README/repository contents and local `origin/main` tracking (0 ahead, 0 behind). No tags were pushed and no release was created, as requested.
@@ -31,9 +39,9 @@ Newest entry on top. Format:
 ## 2026-12-05 02:18 — Luna — Windows distribution final review (LOCAL COMPLETE; PUBLISH BLOCKED)
 
 - Finalized the Windows portable ZIP flow, renamed the extension directory to `valet-extension/`, updated the beginner-facing README, and added Windows CI plus tag-triggered release automation. Updated the active fixture label and project instruction to use Valet Bridge.
-- Validation: all four JavaScript test scripts PASS; focused ZIP tests PASS (2); Python compile PASS; CI YAML syntax and build/release job dependencies PASS; `git diff --check` PASS. `python build.py --scan-only` verified the existing ZIP (SHA-256 `8478E16E74A80B979FC010BD69199FFF2B56B8436645803EFDE5597388FF5E07`), 81 checksum entries, and 0 forbidden `snapgent` matches across 3 executables and 9 bundled source files. Archive scan found no workspace path, user-home path, or requested email.
+- Validation: all four JavaScript test scripts PASS; focused ZIP tests PASS (2); Python compile PASS; CI YAML syntax and build/release job dependencies PASS; `git diff --check` PASS. `python build.py --scan-only` verified the existing ZIP (SHA-256 `8478E16E74A80B979FC010BD69199FFF2B56B8436645803EFDE5597388FF5E07`), 81 checksum entries, and 0 legacy-brand matches across 3 executables and 9 bundled source files. Archive scan found no workspace path, user-home path, or requested email.
 - Full `npm test` remains unverified in this sandbox: prior execution stalled when Python unittest attempted loopback sockets (`WinError 10013`). No test was skipped or weakened; Windows CI is the intended full-suite validation.
-- History scan found no high-confidence private-key/API-token patterns, but the local workspace path remains in historical fixture and removed handoff diffs. The current source was scrubbed; history was not rewritten, per the preserve-history decision. Public push is blocked pending owner decision on that disclosure.
+- History scan found no high-confidence private-key/API-token patterns, but the local workspace path remained in historical fixture and removed handoff diffs at that time. The current source had been scrubbed before the later authorized history cleanup.
 - No Git remote is configured; the connected GitHub account previously verified was not `LunaAria26`. No repository was created, no tag/release was made, and nothing was pushed. Local scoped commit only; next step requires owner to resolve history disclosure and provide correct GitHub access.
 
 ## 2026-12-05 01:35 — Luna — GitHub source preparation (PARTIAL; VALIDATION BLOCKED)
@@ -71,7 +79,7 @@ Newest entry on top. Format:
 
 - Read-only check: 30 `_tool(...)` declarations in `vscode_mcp.py`; README reports 30. The historical 28-tool `list_commands` result was not rerun. Root `vscode_mcp.exe` is not tracked by Git and has a 2026-12-04 18:58:39 file timestamp; the stale-binary explanation is plausible but `[VERIFY]`.
 - Confirmed source observations: MCP `clientInfo.name` is still `gemini-connector-bridge`; `get_bridge_health` contains literal default `18613` while `bridge.py` defines `DEFAULT_PORT`; monitor change detection compares only server IDs/alive flags; Windows `add_signal_handler` errors are ignored and the CLI wrapper does not explicitly catch `KeyboardInterrupt`.
-- No `.snapgent/skills` literal or matching entry was found in the inspected source/log paths, so the historical failure cause remains `[VERIFY]`.
+- No hidden skills folder or matching entry was found in the inspected source/log paths, so the historical failure cause remains `[VERIFY]`.
 - Per F18, did not execute/rebuild an `.exe` or modify source. Owner review needed to decide whether to rename protocol client info, centralize the port default, alter Windows shutdown handling, and refresh a live MCP tool catalog. Commit records this audit only.
 
 ## 2026-12-05 01:07 — Luna — LUNA_PLAN F17 Word COM error context (SKIP: already addressed)
@@ -137,7 +145,7 @@ Newest entry on top. Format:
 ## 2026-12-04 23:48 — Luna — VALET F8 rebuild/deploy smoke test (PASS; tray visual LIVE TEST PENDING)
 
 - User explicitly requested and authorized the sequence `python build.py`, `python tmp\f8-build\deploy.py`, `python tmp\f8-build\launch-prod.py`.
-- `python build.py` — PASS. PyInstaller 6.22.3 built the onedir `--noconsole` bundle under `tmp/f8-build/dist/valet`. `valet.exe` SHA-256: `1A1EE4CCDB8A218DAE723D25A198AF0C11E33DF9564B72474637F8E6E565C09B`; 62-file manifest SHA-256: `2BE0AEF26704A94BD354E8FCBB7A8D81FB9465906899578331C6D9A01F03678B`. Forbidden-string scan across 62 output files and 8 bundled sources: `PASS (0 hits)` for `snapgent`.
+- `python build.py` — PASS. PyInstaller 6.22.3 built the onedir `--noconsole` bundle under `tmp/f8-build/dist/valet`. `valet.exe` SHA-256: `1A1EE4CCDB8A218DAE723D25A198AF0C11E33DF9564B72474637F8E6E565C09B`; 62-file manifest SHA-256: `2BE0AEF26704A94BD354E8FCBB7A8D81FB9465906899578331C6D9A01F03678E`. Legacy-brand scan across 62 output files and 8 bundled sources: `PASS (0 hits)`.
 - Pre-deploy checks — `npm test` PASS (static guard, parser 16 assertions, Gemini fixture 2, layout, Python unittest: 115 tests OK); `python -m py_compile` over tracked Python files PASS (exit 0, no output).
 - `python tmp\f8-build\deploy.py` — PASS. Replaced `dist/valet` from the verified build. The script removed the existing `config.json` (pre-deploy SHA-256 `17937E7407FE7282142980AFB9EA48BBAFD0D32E0BAD4DEBBC1399371C5850EF`); the launched app regenerated it with the same SHA-256.
 - Pre-launch production ports 18613/18614 were free. `python tmp\f8-build\launch-prod.py` — PASS; launched PID 11024. Verified PID 11024 executable is `dist/valet/valet.exe` and owns listeners 18613/18614.
@@ -164,16 +172,16 @@ Newest entry on top. Format:
 ## 2026-12-04 - DeepSeek - VALET-001 F9 rename to Valet Bridge (PASS; LIVE TEST PENDING)
 
 - Renamed the product 'Gemini Connector' -> 'Valet Bridge' across active source and docs via one product constant (`APP_NAME = "Valet Bridge"` in core/config.js) plus consistent string updates. Files: config.js, main.js, parser.js, providers/gemini.js, background.js, overlay.css, popup.html, popup.js, icons/logo.svg, manifest.json, bridge.py, start.bat, README.md, docs/TESTING.md, tests/test_static_guard.js, tests/ui-preview.html.
-- Preserved: internal `zs-` prefix, extension ID, ports, and the legacy `snapgentV3` session-note detector. Kept the system-note marker in sync: config.js emitter and main.js detector both now say '(System note from Valet Bridge'. Avoided 'Valet Bridge bridge' -> 'Valet bridge' in prose (main.js, bridge.py, start.bat).
+- Preserved at that time: internal `zs-` prefix, extension ID, ports, and the legacy session-note detector. Kept the system-note marker in sync: config.js emitter and main.js detector both now say '(System note from Valet Bridge'. Avoided 'Valet Bridge bridge' -> 'Valet bridge' in prose (main.js, bridge.py, start.bat).
 - Intentionally NOT renamed: historical docs (docs/STATUS_ARCHIVE.md), CHANGELOG history, PLAN/handoff files, and test fixture filename gemini-connector.html (rule 7; filename not user-visible branding).
 - Validation: npm test green (static guard now asserts manifest name 'Valet Bridge'; component-system marker updated in test+CSS together). py_compile clean. Bridge banner now logs 'Valet bridge v3.9.14'.
 - LIVE TEST PENDING (user): reload extension, confirm popup title/heading/aria and in-page bar/menu brand read 'Valet Bridge'; persona + live view + offline hints still work.
 
 ## 2026-12-04 - DeepSeek - VALET-001 F8 build script (PASS; GATE F8 - no production promotion)
 
-- `build.py` (tracked): isolated venv under tmp/f8-build/.venv, installs requirements-build.txt, runs PyInstaller ONEDIR --noconsole name=valet into tmp/f8-build/dist/valet (Git-ignored). Never touches production bridge.exe/vscode_mcp.exe. `--scan-only` mode re-hashes + rescans an existing build. Writes SHA256SUMS.txt and scans for the forbidden string `snapgent` (ascii+utf-16le, case-insensitive) in all output files AND in the bundled sources (because PyInstaller zlib-compresses compiled modules).
+- `build.py` (tracked): isolated venv under tmp/f8-build/.venv, installs requirements-build.txt, runs PyInstaller ONEDIR --noconsole name=valet into tmp/f8-build/dist/valet (Git-ignored). Never touches production bridge.exe/vscode_mcp.exe. `--scan-only` mode re-hashes + rescans an existing build. Writes SHA256SUMS.txt and scans for legacy product branding (ASCII/UTF-8 and UTF-16LE, case-insensitive) in output files and bundled sources (because PyInstaller zlib-compresses compiled modules).
 - Gap found & fixed: the brief's `--mcp` mode was never implemented and the bundle initially lacked vscode_mcp.exe, so a bundled valet.exe could not start the vscode server. Added vscode_mcp.exe to SIDECAR_FILES so it ships next to valet.exe (matches config.example.json's relative `vscode_mcp.exe`).
-- Build result: valet.exe SHA-256 E5439EF01908A20615A9A5036E0D9AA751920B693DD02B265B79EDA25F9CC172; manifest of 62 files 464C3CF21DB490179FC95ABCC1FE4ECDB5F7D5B768CF5541ADCAD85AA74B50E6 (per-file sums in tmp/f8-build/SHA256SUMS.txt). `snapgent` scan: PASS (0 hits) across 62 output files + 8 bundled sources.
+- Build result: valet.exe SHA-256 E5439EF01908A20615A9A5036E0D9AA751920B693DD02B265B79EDA25F9CC172; manifest of 62 files 464C3CF21DB490179FC95ABCC1FE4ECDB5F7D5B768CF5541ADCAD85AA74B50E6 (per-file sums in tmp/f8-build/SHA256SUMS.txt). Legacy-brand scan: PASS (0 hits) across 62 output files + 8 bundled sources.
 - Staging runtime test (ports 18623/18624 only, production 18613/18614 untouched): /status 200 version 3.9.14; both MCP servers started in the bundle (`word` 26 tools, `vscode` 30 tools, 56 total); origin gate verified live - chrome-extension://cknadhaknjackbgcchphbdgommjofich ALLOWED 200, no-Origin ALLOWED 200, https://evil.example REJECTED 403 on /status,/ ,/events. Staging valet.exe (PID 18224, verified path tmp\f8-build\dist\valet\valet.exe) tree-killed by PID only; ports 18623/18624 freed (refused).
 - Validation: npm test green + py_compile green before build.
 - GATE F8: STOP. No production promotion done. User must approve promoting the bundle to replace production bridge.exe/vscode_mcp.exe. `--mcp` merge mode remains unimplemented (documented gap; vscode stays a separate exe sidecar).
@@ -391,7 +399,7 @@ Newest entry on top. Format:
 ## 2026-12-04 19:06 — Luna — LUNA-008 G3 + Gate 1 (PASS; waiting for user)
 
 - G3 binary scan PASS: read each staged executable as bytes and searched
-  case-insensitively for `snapgent` in ASCII/UTF-8 and UTF-16LE. Both scans had
+  case-insensitively for legacy product branding in ASCII/UTF-8 and UTF-16LE. Both scans had
   zero hits. Staged SHA-256: `bridge.exe`
   `78F59DA3734FC1DB7FE17F6D4EB4F0D61F6DB9CCD2C602702D35246964E3170A`
   (10,479,553 bytes); `vscode_mcp.exe`

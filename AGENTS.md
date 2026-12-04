@@ -5,10 +5,9 @@ Read this file first, then `PLAN.md`. This project is built by multiple agents i
 
 ## Project
 
-**Valet Bridge** — a Gemini-only browser extension and local MCP bridge, derived
-from snapgentV3. It supports VS Code workspace tools and an optional Microsoft
-Word target. The local `v0.1.0` tag predates this branch; the next release
-version is not set.
+**Valet Bridge** — a Gemini-only browser extension and local MCP bridge. It
+supports VS Code workspace tools and an optional Microsoft Word target. The
+local `v0.1.0` tag predates this branch; the next release version is not set.
 
 - Workspace: `<workspace>`
 - Extension folder: `valet-extension/`
@@ -22,7 +21,7 @@ version is not set.
 |---|---|---|
 | **OpenCode** (DeepSeek) | OpenCode app | architecture, core/bridge, cross-file refactors, browser diagnosis, integration |
 | **Luna** (GPT) | VS Code (Copilot) | tests, review, targeted refactors, running checks, docs |
-| **Claude** | claude.ai via snapgent | prompt review, selector audit, code review, small bounded fixes |
+| **Claude** | claude.ai | prompt review, selector audit, code review, small bounded fixes |
 | **User** | human | reload extension, run DevTools snippets, switch Claude accounts, final acceptance |
 
 ## Hard rules
@@ -64,20 +63,19 @@ Get-Content logs\bridge_debug.log -Tail 40
 
 ## Testing
 
-- Automated: syntax checks above; adapt the old snapgent smoke tests before using.
+- Automated: syntax checks above and the focused test suite.
 - Manual: `docs/TESTING.md` checklist. Only the user can reload the unpacked
   extension and see the Gemini page.
 - The bridge log is the source of truth for tool calls.
 
-## Coexistence with snapgent
+## Port coexistence
 
-snapgent (for Claude) runs on **17613/17614**. Valet Bridge runs on
-**18613/18614**. Never start ours on 17613. Never kill processes by image name;
-free only the PID listening on 18613.
+Another local bridge may use **17613/17614**. Valet Bridge runs on
+**18613/18614**. Never start Valet Bridge on 17613. Never kill processes by
+image name; free only the PID listening on 18613.
 
-snapgent also injects on `gemini.google.com`. Avoid two bars: in
-`chrome://extensions` → snapgent → Details → Site access, remove
-`gemini.google.com` (keep `claude.ai`), or use a separate browser profile.
+If another extension also injects a bar on `gemini.google.com`, disable its
+access to that site or use a separate browser profile to avoid duplicate bars.
 
 ## Read order for a new session
 

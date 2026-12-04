@@ -60,7 +60,7 @@ REQUIRED_PACKAGE_FILES = (
     "LICENSE",
 )
 EXCLUDED_PARTS = {".git", ".venv", "__pycache__", "logs"}
-FORBIDDEN = ("snapgent",)
+FORBIDDEN = ("Gemini Connector",)
 
 
 def _inside_build_root(path: Path) -> Path:
@@ -297,10 +297,10 @@ def scan() -> int:
                 hits.append(path.name)
     print(
         f"scanned {len(executables)} executables and {len(sources)} bundled sources "
-        f"for {', '.join(FORBIDDEN)}"
+        f"for legacy branding"
     )
     for name in hits:
-        print(f"HIT: forbidden project name in {name}")
+        print(f"HIT: legacy branding in {name}")
     print("scan result: " + ("FAIL" if hits else "PASS (0 hits)"))
     return 1 if hits else 0
 

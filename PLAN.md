@@ -8,24 +8,24 @@
 
 | Field | Value |
 |---|---|
-| Project | Gemini Connector (fork of snapgentV3, Gemini-only) |
+| Project | Gemini-only browser extension and local MCP bridge |
 | Workspace | `<workspace>` |
 | Plan owner | OpenCode / DeepSeek V4.1 Flash ("OpenCode") |
-| Other agents | **Luna** (GPT inside VS Code, workspace access), **Claude** (free tier, 5 rotating accounts, via snapgent) |
+| Other agents | **Luna** (GPT inside VS Code, workspace access), **Claude** (free tier, 5 rotating accounts) |
 | Status | PLANNING — no code written yet |
 | Version target | `0.1.0` |
-| License | GPL-3.0-or-later (inherited from snapgent; attribution required) |
+| License | GPL-3.0-or-later; retain applicable upstream notices |
 | Last updated | 2026-12-03 |
 
 ---
 
 ## 0. TL;DR
 
-Build a **Gemini-only** version of snapgent: a browser extension that turns the
+Build a **Gemini-only** browser extension that turns the
 `gemini.google.com` web chat into an agent that can run **VS Code MCP** tools
 (read/write files, search, run commands) through a **local bridge**.
 
-The existing snapgent already has a Gemini provider, but on Gemini the in-page
+The existing source already had a Gemini provider, but on Gemini the in-page
 bar renders ("Ready.") and **cannot be clicked at all**. The most likely cause is
 that the bar is injected **inside Gemini's Angular-managed composer subtree** and
 is re-inserted every animation frame, so clicks never land. The fix is to mount
@@ -41,7 +41,7 @@ defines ownership, ports, a claim/lock protocol, handoff briefs, and test gates.
 
 ### In scope
 - Browser extension (Manifest V3) for `https://gemini.google.com/*` only.
-- Local bridge (Python) that speaks the snapgent WebSocket protocol.
+- Local bridge (Python) that speaks the connector WebSocket protocol.
 - Local MCP server: **`vscode_mcp`** only (28 workspace tools).
 - Working loop: Start → system prompt sent into Gemini → Gemini emits a command →
   extension parses it → bridge runs the MCP tool → result is pasted back into
@@ -54,7 +54,7 @@ defines ownership, ports, a claim/lock protocol, handoff briefs, and test gates.
 - Other AI providers (ChatGPT, Claude, DeepSeek, Kimi, Qwen, GLM, Arena, Meta,
   Grok, Mistral, Ptero).
 - Roblox Studio / FigCraft / EffectCraft / Blender / Word targets.
-- Standalone Electron app (`snapgent-app/`).
+- Standalone Electron application.
 - Remote commands, skills marketplace, antislop rules, image input.
 - Firefox support (Chromium only for v0.1; revisit later).
 - Automated login / bypassing Google auth or bot checks.
@@ -68,7 +68,7 @@ defines ownership, ports, a claim/lock protocol, handoff briefs, and test gates.
 ## 2. Current state and diagnosis
 
 ### What works
-- The snapgent bridge + `vscode_mcp` works in this environment. Bridge log shows
+- The existing bridge + `vscode_mcp` works in this environment. Bridge log shows
   successful `list_dir`, `read_file_lines`, `search_files`, `edit_file` calls
   (2026-12-02).
 - The Gemini provider loads: the `⚠ unstable` pill is visible, which only renders
@@ -81,7 +81,7 @@ defines ownership, ports, a claim/lock protocol, handoff briefs, and test gates.
   Discord, hide — all dead. Status still says "Ready.".
 
 ### Root-cause hypothesis (high confidence)
-`snapgent-extension/providers/gemini.js` → `barMount()` returns:
+`source-extension/providers/gemini.js` → `barMount()` returns:
 
 ```js
 { parent: <fieldset.input-area-container>, before: <input-area-v2> }
@@ -108,12 +108,12 @@ and marks the bar `.zs-bar-inline` (`position: static`). Consequences:
 - Verify with the DevTools snippet in §11.1 before/after.
 
 ### Existing code hot spots
-- `snapgent-extension/providers/gemini.js` — selectors, `barMount`, send/read logic.
-- `snapgent-extension/core/main.js` — `renderBar` (~4165), `placeBar` (~4703),
+- `source-extension/providers/gemini.js` — selectors, `barMount`, send/read logic.
+- `source-extension/core/main.js` — `renderBar` (~4165), `placeBar` (~4703),
   `barMount` (~4659), `startSession` (~2500), prompt injection (~2324).
-- `snapgent-extension/core/config.js` — `buildSystemPrompt` (~168), Roblox-heavy.
-- `snapgent-extension/background.js` — `PORT = 17613` (~23), `PROVIDER_URLS` (~30).
-- `snapgent-extension/manifest.json` — providers + CSP `17613`.
+- `source-extension/core/config.js` — `buildSystemPrompt` (~168), Roblox-heavy.
+- `source-extension/background.js` — `PORT = 17613` (~23), `PROVIDER_URLS` (~30).
+- `source-extension/manifest.json` — providers + CSP `17613`.
 - `bridge.py` — `PORT` (~33), `STREAM_PORT` (~37).
 - `start.bat` — kills PID on `17613` (~39), runs `bridge.exe` (~56).
 - `config.json` — currently one `vscode` server pointing at `vscode_mcp.exe`.
@@ -149,17 +149,17 @@ The extension:
 
 | # | Decision | Rationale |
 |---|---|---|
-| D1 | Fork snapgent and strip it, instead of writing from scratch | Proven bridge, parser, loop, and MCP server. Fastest path. |
+| D1 | Adapt an existing connector instead of writing from scratch | Proven bridge, parser, loop, and MCP server. Fastest path. |
 | D2 | Keep only the `vscode` MCP target | User only needs VS Code workspace access. Less config surface. |
-| D3 | **Dedicated port `18613` / stream `18614`** | snapgent (for Claude) owns `17613/17614`. A second bridge on the same port would kill or be killed by snapgent's launcher. |
+| D3 | **Dedicated port `18613` / stream `18614`** | Another local bridge uses `17613/17614`; separate ports prevent launcher conflicts. |
 | D4 | **Anchored bar mode** on Gemini (no node injection into Angular) | Fixes the unclickable bar and survives Angular re-renders. |
 | D5 | Keep `#zs-root` and all our UI outside the site's framework subtree | Prevents the site from re-rendering/moving our controls. |
-| D6 | Separate Gemini Connector from snapgent (no shared files) | Both must run at the same time: snapgent for Claude, Gemini Connector for Gemini. Independent configs, ports, and folders. |
-| D7 | Prevent double injection on `gemini.google.com` | snapgent also has a Gemini content script. Use Chrome site-access settings (see §6.2) or a separate browser profile. |
+| D6 | Keep the Gemini connector isolated from other local bridges | Independent configs, ports, and folders avoid collisions. |
+| D7 | Prevent double injection on `gemini.google.com` | Another extension may also inject on Gemini. Use Chrome site-access settings (see §6.2) or a separate browser profile. |
 | D8 | Rewrite the system prompt for generic MCP/VS Code | Current prompt is Roblox/Luau-specific and confuses Gemini. Shorter, explicit prompt = fewer dropped tool calls. |
 | D9 | Single working tree, single branch, claim-before-edit | Worktrees/branches would hide files from Claude's MCP workspace view. Coordination happens in files, not branches. |
 | D10 | All state lives on disk (`PLAN.md`, `COORDINATION.md`, `STATUS.md`) | Claude has 5 accounts; a new account must resume with zero chat memory. |
-| D11 | Keep GPL-3.0 + attribution | Derived work from snapgent. |
+| D11 | Keep GPL-3.0 and applicable attribution notices | Required notices for included upstream code remain intact. |
 
 ---
 
@@ -208,7 +208,7 @@ The extension:
     └── test_bridge_smoke.py
 ```
 
-> Note: `snapgent-connector-main` stays untouched as the reference/original.
+> Note: The upstream reference checkout stays untouched.
 
 ---
 
@@ -216,11 +216,11 @@ The extension:
 
 ### 6.1 Port allocation
 
-| Service | snapgent (Claude) | Gemini Connector |
+| Service | Other local bridge | Valet Bridge |
 |---|---|---|
 | Bridge WebSocket | `17613` | **`18613`** |
 | Live view / SSE | `17614` | **`18614`** |
-| Bridge process | snapgent folder | Gemini Connector folder |
+| Bridge process | Separate folder | Valet Bridge folder |
 | MCP server | its own `vscode_mcp.exe` | its own copy |
 
 Rules:
@@ -231,17 +231,17 @@ Rules:
 
 ### 6.2 Avoiding two extensions on Gemini
 
-snapgent injects on `gemini.google.com` too. Choose ONE:
+Another browser extension may also inject on `gemini.google.com`. Choose ONE:
 
 - **Option A (recommended): Chrome site-access control.**
-  `chrome://extensions` → snapgent → Details → Site access → "On specific sites"
+  `chrome://extensions` → the other extension → Details → Site access → "On specific sites"
   → keep `claude.ai` (and whatever else), **remove `gemini.google.com`**.
-  snapgent keeps working for Claude; Gemini Connector owns Gemini.
+  Keep the other extension enabled only on the sites where it is needed.
 - **Option B: separate browser profile.**
-  Profile "Claude" = snapgent only; Profile "Gemini" = Gemini Connector only.
-- **Option C: temporarily disable snapgent** while testing Gemini.
+  Use separate browser profiles for different extensions.
+- **Option C: temporarily disable the other extension** while testing Gemini.
 
-Never run two snapgent-style bars on the same Gemini tab.
+Never run two extension bars on the same Gemini tab.
 
 ### 6.3 Workspace targeting
 
@@ -343,7 +343,7 @@ Return: summary + files/lines + test output + open questions
 ```
 
 The user pastes the brief path (or contents) into the agent's chat. Claude reads
-files via the snapgent `read_file` / `read_file_lines` MCP tools.
+files via the local `read_file` / `read_file_lines` MCP tools.
 
 ### 8.5 Review rule
 
@@ -373,7 +373,7 @@ Status values start as `TODO`. Owners are assigned when claimed.
 |---|---|---|---|---|---|
 | A1 | Copy plan into workspace as `PLAN.md`; create `AGENTS.md`, `COORDINATION.md`, `STATUS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` | OpenCode | root docs | — | TODO |
 | A2 | `git init` + `.gitignore` + initial commit of source reference | OpenCode | `.git`, `.gitignore` | A1 | TODO |
-| A3 | Create `gemini-extension/` skeleton from snapgent; delete other providers/tests | OpenCode | `gemini-extension/**` | A2 | TODO |
+| A3 | Create the `gemini-extension/` skeleton from existing source; delete other providers/tests | OpenCode | `gemini-extension/**` | A2 | TODO |
 | A4 | Manifest: Gemini only, remove other hosts/content scripts, CSP 18613 | OpenCode | `manifest.json` | A3 | TODO |
 | A5 | `background.js`: `PORT=18613`, `PROVIDER_URLS` = gemini only | OpenCode | `background.js` | A4 | TODO |
 | A6 | `bridge.py`: default `PORT=18613`; copy `vscode_mcp`; write `config.json` + `start.bat` + `requirements.txt` | OpenCode | bridge files | A3 | TODO |
@@ -426,10 +426,10 @@ Status values start as `TODO`. Owners are assigned when claimed.
 ## 10. Technical work detail
 
 ### 10.1 Skeleton copy (A3)
-Copy only what is needed from `snapgent-connector-main`:
+Copy only the required files from the upstream source:
 
 ```
-snapgent-extension/  → gemini-extension/
+source-extension/  → gemini-extension/
   core/{config,parser,guard,main}.js
   providers/gemini.js
   overlay.css, popup.html, popup.js, icon.png, manifest.json, background.js
@@ -439,7 +439,7 @@ bridge.py, vscode_mcp.py, vscode_mcp.exe, LICENSE, .gitattributes
 Delete:
 - `core/antislop-data.js` (unless the new prompt keeps antislop).
 - all other `providers/*.js`.
-- `snapgent-app/`, `docs/`, `release-notes/`, `logs/`, `assets/` (optional keep icon).
+- Standalone application, release notes, logs, and unused assets.
 - setup scripts for FigCraft/EffectCraft/Word.
 - existing tests that target removed providers (replace with Gemini tests).
 
@@ -602,7 +602,7 @@ node test-parser.js
 - All of §11.3 passes twice in a row on a fresh chat.
 - No console errors from the extension.
 - Only ports 18613/18614 are used.
-- snapgent (Claude) still works on its own port simultaneously.
+- Other local bridges continue using their separately assigned ports.
 - README explains install, ports, coexistence, and known limits.
 
 ---
@@ -674,7 +674,7 @@ Update: STATUS.md row + COORDINATION.md claim.
 - **Anchored mode**: bar stays in `#zs-root` (fixed) and hugs the composer, instead
   of being inserted into the site's DOM.
 - **Luna**: the GPT agent working inside VS Code in this workspace.
-- **Claude**: the free-tier Claude chat used through snapgent, 5 rotating accounts.
+- **Claude**: the free-tier Claude chat, with rotating accounts.
 
 ---
 

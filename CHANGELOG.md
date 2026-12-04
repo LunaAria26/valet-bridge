@@ -12,6 +12,7 @@ All notable changes to Valet Bridge. This project follows
 - Add a self-contained Windows ZIP build with bundled VS Code and Word MCP
   executables, plus Windows CI and tag-triggered release publishing.
 - Simplify the main installation guide in Indonesian.
+- Add model-selection tips for Gemini for Education research and drafting.
 
 ### Security
 
@@ -104,7 +105,8 @@ All notable changes to Valet Bridge. This project follows
 
 ## [0.1.0] — 2026-12-04
 
-First Gemini-only release, forked from snapgentV3 (GPL-3.0-or-later).
+First Gemini-only release. The project includes code distributed under
+GPL-3.0-or-later; applicable copyright and license notices are retained.
 
 ### Added
 
@@ -155,5 +157,3 @@ First Gemini-only release, forked from snapgentV3 (GPL-3.0-or-later).
 - `run_command` is unrestricted and uses `cmd.exe /c` on Windows, so shell
   metacharacters are interpreted. It is not limited by the
   `run_project_script` script-name list.
-
-[0.1.0]: https://github.com/herdodp/snapgent-connector

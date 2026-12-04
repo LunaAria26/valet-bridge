@@ -5091,9 +5091,8 @@
     if (txt.includes("(System note:")) return true;
     // The restated-instructions rider is sent WITHOUT a colon after "note"
     // (core/config.js emits the system-note text without one), so the colon
-    // test alone never recognised that turn either. The second literal below is
-    // the marker used by earlier builds: kept so old transcripts still count.
-    if (txt.includes("(System note from Valet Bridge") || txt.includes("(System note from snapgentV3")) return true;
+    // test alone never recognised that turn either.
+    if (txt.includes("(System note from Valet Bridge")) return true;
     return false;
   }
   // A conversation IS a Valet Bridge session if any rendered turn carries a

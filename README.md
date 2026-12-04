@@ -30,6 +30,21 @@ Microsoft Word desktop harus sudah terpasang. Buka dokumen Word yang ingin
 digunakan, pilih **Microsoft Word** di bar Valet Bridge, pilih dokumen jika
 diminta, lalu tekan **Start**.
 
+## Tips Gemini for Education untuk menghemat kuota
+
+Untuk tugas yang perlu mencari data, sumber, atau referensi:
+
+1. Gunakan **Neon Menengah atau Tinggi** untuk menyusun rencana riset,
+   membandingkan sumber, dan membuat kerangka. Minta tautan atau judul sumber
+   agar kamu bisa memeriksanya sendiri.
+2. Setelah catatan dan kerangka riset siap, pindah ke **Hydrogen Low** untuk
+   menulis draf berdasarkan bahan yang sudah diperiksa.
+
+Cara ini memakai model yang lebih kuat untuk riset dan perencanaan, lalu model
+yang lebih ringan untuk penulisan, sehingga dapat membantu menghemat kuota
+harian. Nama model, batas kuota, dan ketersediaannya bergantung pada akun serta
+kebijakan Gemini for Education.
+
 ## Jika tidak berhasil
 
 - **Bar tidak muncul:** pastikan extension Valet Bridge aktif, lalu muat ulang
@@ -63,6 +78,6 @@ fitur Gemini mengikuti akun Google kamu.
 
 ## Lisensi
 
-Valet Bridge menggunakan lisensi GPL-3.0-or-later dan berasal dari
-[snapgentV3](https://github.com/herdodp/snapgent-connector). Lihat [LICENSE](LICENSE)
-dan [CHANGELOG.md](CHANGELOG.md).
+Valet Bridge menggunakan lisensi GPL-3.0-or-later. Pemberitahuan hak cipta dan
+lisensi yang berlaku tetap disertakan. Lihat [LICENSE](LICENSE) dan
+[CHANGELOG.md](CHANGELOG.md).
