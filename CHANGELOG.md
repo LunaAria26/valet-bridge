@@ -11,6 +11,8 @@ All notable changes to Gemini Connector. This project follows
   whose `.git` segment uses different letter casing.
 - Workspace searches and file enumeration skip symlinked files and
   directories, preventing reads outside the selected workspace.
+- The progress HTTP server now requires a loopback Host header on its configured
+  port and only reflects explicitly allowed origins in CORS responses.
 
 ## [0.1.0] — 2026-12-04
 

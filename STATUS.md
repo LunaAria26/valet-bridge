@@ -692,3 +692,14 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (7 tests) and `git diff --check`
   passed.
 - Next: S4.
+
+## 2026-12-05 00:32 +07 — Luna — LUNA audit S4 (PASS)
+
+- Verified stream routes had no Host check. The CORS helper emitted any
+  nonempty Origin, although current route flow checked Origin first.
+- The gate now permits only `127.0.0.1`/`localhost` with the configured stream
+  port; the CORS helper also checks `_origin_allowed` before reflection.
+- Added stream tests for wrong Host/wrong port and allowed localhost.
+- Validation: focused `test_bridge_stream_origin.py` (9 tests) and
+  `git diff --check` passed.
+- Next: S5.

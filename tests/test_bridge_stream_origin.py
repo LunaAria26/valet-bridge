@@ -24,9 +24,12 @@ class StreamOriginGateTests(unittest.IsolatedAsyncioTestCase):
         self.server = TestServer(self.app)
         self.client = TestClient(self.server)
         await self.client.start_server()
+        self.stream_port_patch = patch.object(bridge, "STREAM_PORT", self.server.port)
+        self.stream_port_patch.start()
 
     async def asyncTearDown(self):
         await self.client.close()
+        self.stream_port_patch.stop()
 
     def _patch_allowlist(self):
         return patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset({ALLOWED_ID}))
@@ -65,6 +68,19 @@ class StreamOriginGateTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_index_allows_no_origin(self):
         resp = await self.client.get("/")
+        self.assertEqual(resp.status, 200)
+
+    async def test_status_rejects_non_loopback_or_wrong_port_host(self):
+        for host in ("evil.example", f"127.0.0.1:{self.server.port + 1}"):
+            with self.subTest(host=host):
+                resp = await self.client.get("/status", headers={"Host": host})
+                self.assertEqual(resp.status, 403)
+
+    async def test_status_allows_localhost_with_expected_port(self):
+        resp = await self.client.get(
+            "/status",
+            headers={"Host": f"localhost:{self.server.port}"},
+        )
         self.assertEqual(resp.status, 200)
 
     async def test_events_rejects_foreign_origin_before_streaming(self):

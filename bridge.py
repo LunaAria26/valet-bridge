@@ -1195,6 +1195,14 @@ def _build_stream_app(hub: "EventHub") -> Any:
         # page in the same browser read them. Apply the same origin policy as the
         # WebSocket handshake: navigations (no Origin) and listed extension origins
         # pass; foreign sites get a 403 before any data is produced.
+        host = request.headers.get("Host", "").strip().casefold()
+        allowed_hosts = {
+            f"127.0.0.1:{STREAM_PORT}",
+            f"localhost:{STREAM_PORT}",
+        }
+        if host not in allowed_hosts:
+            log(f"rejected stream host={host!r} path={request.path!r}")
+            return web.Response(status=403, text="Host not allowed.\n")
         origin = request.headers.get("Origin")
         if _origin_allowed(origin):
             return None
@@ -1205,7 +1213,7 @@ def _build_stream_app(hub: "EventHub") -> Any:
         # Echo only an allowed Origin. No Origin header (navigations, curl, the
         # same-origin live view) needs no CORS grant.
         origin = request.headers.get("Origin")
-        if origin:
+        if origin and _origin_allowed(origin):
             return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
         return {}
 
