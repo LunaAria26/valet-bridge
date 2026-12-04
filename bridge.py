@@ -45,6 +45,27 @@ DEFAULT_EXTENSION_ID = "cknadhaknjackbgcchphbdgommjofich"
 # native apps) are allowed because they are not cross-site browser requests.
 EXTENSION_ORIGIN_SCHEMES = ("chrome-extension", "moz-extension", "safari-web-extension")
 
+# Lifecycle hook: the tray installs a callback here to learn the PID of every MCP
+# child the bridge spawns, so it can place the child in a kill-on-close Job Object
+# and keep a registry for a bounded shutdown fallback. Called with the child PID
+# right after spawn; a plain run (no tray) leaves it empty. Exceptions from the
+# hook are swallowed so a lifecycle problem can never fail a tool call path.
+_child_spawn_hooks = []
+
+
+def add_child_spawn_hook(callback):
+    """Register a callback(pid) invoked for every spawned MCP child process."""
+    if callback is not None and callback not in _child_spawn_hooks:
+        _child_spawn_hooks.append(callback)
+
+
+def _notify_child_spawn(pid):
+    for callback in list(_child_spawn_hooks):
+        try:
+            callback(pid)
+        except Exception as error:  # noqa: BLE001 - never break spawning
+            log(f"child spawn hook failed: {type(error).__name__}: {error}")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -346,6 +367,14 @@ class MCPServer:
                 self.error = str(error)
                 log(f"[{self.server_id}] failed to launch: {self.error}")
                 return False
+
+            # Lifecycle: tell the tray the child PID (Job Object assignment + registry).
+            try:
+                child_pid = self.process.pid
+                if child_pid:
+                    _notify_child_spawn(child_pid)
+            except Exception:
+                pass
 
             self.tools = []
             self.error = None

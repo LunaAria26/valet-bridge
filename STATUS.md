@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 - DeepSeek - VALET-001 F2 lifecycle (PASS; LIVE TEST PENDING)
+
+- Modul baru `valet_lifecycle.py` (lintas-platform, import pywin32 lokal): `SingleInstanceMutex` (named mutex via `win32event.CreateMutex`, deteksi `ERROR_ALREADY_EXISTS`), `JobObject` (KILL_ON_JOB_CLOSE 0x2000 + `AssignProcessToJobObject` per PID anak), `ChildRegistry` (hanya PID yang kita mulai) dan `terminate_tree(pid)` (`taskkill /PID <pid> /T /F`; SIGKILL di non-Windows). Non-Windows/missing pywin32 = no-op aman.
+- `bridge.py`: hook `add_child_spawn_hook(callback)` / `_notify_child_spawn(pid)` dipanggil tepat setelah `MCPServer.start` membuat subprocess, jadi tray (F3) bisa memasukkan anak ke Job Object dan mencatat PID-nya. Exception dari hook ditelan agar tak pernah menggagalkan jalur tool.
+- Tes baru `tests/test_bridge_lifecycle.py` (15 kasus): hook PID/dedup/exception-safe; nama mutex stabil per-root dan unik antar-root; degrade non-Windows; `ChildRegistry` add/remove/terminate_all (mock `terminate_tree`); `terminate_tree` menolak PID invalid, memakai `taskkill /PID ... /T /F` di Windows, melaporkan kegagalan taskkill; cabang mutex Windows via modul pywin32 palsu (instance pertama acquire, instance kedua ditolak).
+- Validasi: `python -m unittest discover` 79 tes OK; `npm test` (static guard, parser, Gemini fixtures, layout + Python) hijau; `py_compile` `bridge.py valet_lifecycle.py vscode_mcp.py word_mcp.py word_presets.py tests/test_bridge_lifecycle.py` lulus. Port produksi 18613/18614 tidak disentuh.
+- LIVE TEST PENDING (Luna/user): single-instance nyata (dua valet.exe), anak mati saat tray force-kill (Job Object), tree-kill fallback saat shutdown macet. Wiring tray menyusul di F3/F4.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F1 bridge foundation (PASS)
 
 - `bridge.py`: `log()` aman saat `sys.stdout` None (build `--noconsole`); `run(stop_event=None)` menerima stop event eksternal + helper `request_stop(stop_event, loop)` (`loop.call_soon_threadsafe`); `MCPServer.start` menambah `creationflags=CREATE_NO_WINDOW (0x08000000)` di Windows saja; port/stream-port/allowlist/extra-origin dibaca lewat `load_settings()`/`Settings`/`apply_settings()` (bukan konstanta saat import), default ID ekstensi = `cknadhaknjackbgcchphbdgommjofich` (sama dengan `start.bat`), env var menimpa default. `_serve_bridge`/`_start_stream_server` menerima port opsional.
