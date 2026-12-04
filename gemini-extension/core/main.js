@@ -3297,6 +3297,7 @@
     let targetBtn, targetMenuEl;
     let cover, coverRaf, barRaf;
     let openMenuFn = null; // set by build(); lets the popup force the panel open via runtime message
+    let applyPersonaUiRef = null; // set by build(); lets storage.onChanged refresh the persona chip
     let bridgeOk = false, workspaceReady = false, workspaceProbePending = false, workspaceProbeAt = 0;
     let workspaceProbeFails = 0;
     let wasConnected = false, bridgeBannerEl = null;
@@ -3347,6 +3348,7 @@
           </div>
           <button id="zs-choose-document" type="button" aria-label="Choose a Word document" title="Choose a Word document" hidden>Choose file</button>
           <button id="zs-switch" aria-label="Gemini model and options" title="Gemini model and options"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <button id="zs-persona" type="button" aria-pressed="true" aria-label="Persona mode on; applies to new chats" title="Persona mode: ON - applies to new chats"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span id="zs-persona-name">Persona</span></button>
           <button id="zs-bar-hide" type="button" aria-label="Hide status card" title="Hide status card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
         </div>
         <button id="zs-dot" type="button" hidden aria-label="Show Gemini Connector status" title="Show Gemini Connector status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></button>
@@ -3365,6 +3367,31 @@
       switchBtn = root.querySelector("#zs-switch");
       hideBtn = root.querySelector("#zs-bar-hide");
       dotBtn = root.querySelector("#zs-dot");
+      const personaBtn = root.querySelector("#zs-persona");
+      const personaName = root.querySelector("#zs-persona-name");
+      const applyPersonaUi = () => {
+        if (!personaBtn) return;
+        const on = getPersonaEnabled();
+        personaBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        personaBtn.classList.toggle("zs-persona-off", !on);
+        personaBtn.title = on
+          ? "Persona mode: ON - applies to new chats"
+          : "Persona mode: OFF (neutral tone) - applies to new chats";
+        personaBtn.setAttribute("aria-label", on ? "Persona mode on; applies to new chats" : "Persona mode off; applies to new chats");
+        if (personaName) personaName.textContent = on ? "Persona" : "Neutral";
+      };
+      applyPersonaUiRef = applyPersonaUi;
+      if (personaBtn) {
+        personaBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          personaEnabled = !getPersonaEnabled();
+          applyPersonaUi();
+          try { chrome.storage.local.set({ zsPersonaEnabled: personaEnabled }); } catch {}
+          toast(personaEnabled ? "Persona ON - applies to new chats" : "Persona OFF (neutral tone) - applies to new chats");
+        });
+      }
+      applyPersonaUi();
       const applyHud = () => {
         if (bar) {
           bar.hidden = hudHidden;
@@ -3535,6 +3562,13 @@
       });
     } catch {}
     function getPersonaEnabled() { return personaEnabled !== false; }
+    try {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== "local" || !changes.zsPersonaEnabled) return;
+        personaEnabled = changes.zsPersonaEnabled.newValue !== false;
+        if (applyPersonaUiRef) applyPersonaUiRef();
+      });
+    } catch {}
 
     function mergedMcpServers() {
       return ((A.bridge && A.bridge.servers) || [])

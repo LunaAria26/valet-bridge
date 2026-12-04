@@ -1671,6 +1671,46 @@ html.zs-light #zs-switch {
 html.zs-light #zs-switch:hover,
 html.zs-light .zs-target-wrap:hover { background: var(--gc-control-hover); }
 
+/* persona toggle chip: mirrors #zs-switch with a distinct OFF (neutral) state.
+   ON = accent border; OFF = muted text/icon. Applies to new chats. */
+#zs-persona {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  height: auto;
+  padding: 0 var(--gc-space-3);
+  color: var(--gc-text);
+  background: var(--gc-surface);
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-sm);
+  font: var(--gc-weight-strong) var(--gc-size-1)/1.2 var(--gc-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--gc-motion-fast) var(--gc-ease),
+    border-color var(--gc-motion-fast) var(--gc-ease),
+    color var(--gc-motion-fast) var(--gc-ease);
+}
+#zs-persona svg { color: var(--gc-accent); opacity: 1; }
+#zs-persona:hover { background: var(--gc-control-hover); }
+#zs-persona[aria-pressed="true"] { border-color: var(--gc-accent); }
+#zs-persona.zs-persona-off { color: var(--gc-text-muted); }
+#zs-persona.zs-persona-off svg { color: var(--gc-text-subtle); }
+#zs-persona:focus-visible { outline: 2px solid var(--gc-ring); outline-offset: 2px; }
+html.zs-light #zs-persona {
+  color: var(--gc-text);
+  background: var(--gc-surface);
+  border-color: var(--gc-border);
+}
+html.zs-light #zs-persona:hover { background: var(--gc-control-hover); }
+@media (max-width: 560px) {
+  #zs-persona { min-height: 36px; padding-left: 9px; padding-right: 9px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #zs-persona { transition: none; }
+}
+
 #zs-choose-document {
   display: inline-flex;
   flex: 0 1 180px;
