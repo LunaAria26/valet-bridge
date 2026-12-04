@@ -509,6 +509,50 @@ class ToolTimeoutTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(server.call_tool.await_args.args[2], 310)
 
 
+class ToolBusyIdentityTests(unittest.IsolatedAsyncioTestCase):
+    async def test_concurrent_clients_and_fallback_ids_keep_busy_entries_distinct(self):
+        for request_id in (7, None):
+            with self.subTest(request_id=request_id):
+                runtime = bridge.Bridge()
+                release = asyncio.Event()
+                both_started = asyncio.Event()
+                started = 0
+
+                async def call_tool(_name, _arguments, _timeout):
+                    nonlocal started
+                    started += 1
+                    if started == 2:
+                        both_started.set()
+                    await release.wait()
+                    return {"content": [{"type": "text", "text": "done"}]}
+
+                server = SimpleNamespace(
+                    server_id="test",
+                    alive=True,
+                    tools=[{"name": "mutate"}],
+                    call_tool=AsyncMock(side_effect=call_tool),
+                )
+                runtime.servers["test"] = server
+                with patch.object(runtime, "_send_client", AsyncMock()):
+                    request = {"id": request_id, "name": "test/mutate", "arguments": {}}
+                    tasks = [
+                        asyncio.create_task(runtime._call_tool(object(), request))
+                        for _ in range(2)
+                    ]
+                    await asyncio.wait_for(both_started.wait(), 1)
+
+                    status = runtime.hub.snapshot()
+                    self.assertEqual(status["queue"], 2)
+                    if request_id is None:
+                        self.assertEqual(len({entry["id"] for entry in status["busy"]}), 2)
+                    else:
+                        self.assertEqual([entry["id"] for entry in status["busy"]], [7, 7])
+
+                    release.set()
+                    await asyncio.wait_for(asyncio.gather(*tasks), 1)
+                    self.assertEqual(runtime.hub.snapshot()["queue"], 0)
+
+
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):
         class FakeStdin:

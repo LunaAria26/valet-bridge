@@ -745,13 +745,28 @@ class EventHub:
                 pass
         return frame
 
-    def begin(self, call_id: Any, tool: Optional[str], **extra: Any) -> Dict[str, Any]:
+    def begin(
+        self,
+        call_id: Any,
+        tool: Optional[str],
+        *,
+        busy_key: Optional[str] = None,
+        **extra: Any,
+    ) -> Dict[str, Any]:
         entry = {"id": call_id, "tool": tool, "started": time.time(), **extra}
-        self._busy[str(call_id)] = entry
+        self._busy[str(call_id) if busy_key is None else busy_key] = entry
         return self.publish("tool_start", **entry)
 
-    def end(self, call_id: Any, ok: bool = True, **extra: Any) -> Dict[str, Any]:
-        entry = self._busy.pop(str(call_id), {})
+    def end(
+        self,
+        call_id: Any,
+        ok: bool = True,
+        *,
+        busy_key: Optional[str] = None,
+        **extra: Any,
+    ) -> Dict[str, Any]:
+        key = str(call_id) if busy_key is None else busy_key
+        entry = self._busy.pop(key, {})
         started = entry.get("started", time.time())
         # Tokens are an ESTIMATE of the result text (chars/4): the bridge has no
         # tokenizer and the number is informational, not billed usage.
@@ -767,8 +782,14 @@ class EventHub:
         }
         return self.publish("tool_end", **frame)
 
-    def busy_for(self, call_id: Any) -> Optional[Dict[str, Any]]:
-        return self._busy.get(str(call_id))
+    def busy_for(
+        self,
+        call_id: Any,
+        *,
+        busy_key: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        key = str(call_id) if busy_key is None else busy_key
+        return self._busy.get(key)
 
     @contextlib.asynccontextmanager
     async def subscribe(self, since: int = 0):
@@ -800,6 +821,7 @@ class Bridge:
         self._last_calls: Dict[int, Dict[str, Any]] = {}
         self._client_tokens: Dict[int, int] = {}
         self._next_client_token = 0
+        self._next_busy_call_id = 0
 
     def load_config(self) -> Dict[str, Dict[str, Any]]:
         if not CONFIG_PATH.exists():
@@ -1251,8 +1273,14 @@ class Bridge:
                 log(f"<- {name} (repeated identical read-only call - answered from previous result)")
                 return
         self._last_calls.pop(client_key, None)
-        call_id = request_id if request_id is not None else f"{tool_name}-{int(time.time() * 1000)}"
-        self.hub.begin(call_id, name, server=server.server_id)
+        self._next_busy_call_id += 1
+        call_id = (
+            request_id
+            if request_id is not None
+            else f"{tool_name}-{self._next_busy_call_id}"
+        )
+        busy_key = f"{client_key}:{self._next_busy_call_id}"
+        self.hub.begin(call_id, name, busy_key=busy_key, server=server.server_id)
         # Every begun call must be finalised exactly once. A websocket drop cancels
         # the pending request task, which surfaces here as CancelledError and is not
         # an ordinary failure: without this `finally` the busy entry outlived its
@@ -1336,7 +1364,7 @@ class Bridge:
             )
             log(f"<- {name} UNEXPECTED: {message[:MAX_LOG_CHARS]}")
         finally:
-            self.hub.end(call_id, ok=end_ok, **end_extra)
+            self.hub.end(call_id, ok=end_ok, busy_key=busy_key, **end_extra)
 
     def _resolve_tool(self, name: str) -> Tuple[Optional[MCPServer], str]:
         if "/" in name:

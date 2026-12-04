@@ -68,6 +68,8 @@ All notable changes to Gemini Connector. This project follows
   guidance instead of appearing unavailable.
 - Bridge tool-call timeouts now reject booleans and non-finite/non-positive
   values; the maximum bridge deadline has a margin over 300-second scripts.
+- Progress busy-state tracking now uses unique per-client keys, preventing
+  concurrent calls with matching request IDs from overwriting each other.
 
 ## [0.1.0] — 2026-12-04
 

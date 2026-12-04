@@ -1022,3 +1022,14 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (28 tests),
   `py_compile bridge.py`, and `git diff --check` passed.
 - Next: F7.
+
+## 2026-12-05 01:30 +07 — Luna — LUNA audit F7 (PASS)
+
+- Verified `EventHub._busy` used `str(call_id)` globally, with fallback IDs
+  based on tool name and millisecond time.
+- Added unique per-call tracking keys scoped to the live client token and a
+  monotonic fallback ID counter; public event IDs remain unchanged when sent.
+- Validation: focused `test_bridge_foundation.py` (29 tests),
+  `py_compile bridge.py`, and `git diff --check` passed. Regression holds
+  concurrent calls from two clients using the same request ID.
+- Next: F8.
