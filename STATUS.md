@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:11 — Luna — LUNA_PLAN Phases 1–3 final verification (PASS)
+
+- Completed all checklist items S1–S9, R1–R17, and F1–F19. F17 was `[SKIP]` because the current implementation already wraps Word COM failures with actionable preset/phase/style context; F18 is a read-only audit marked `[NEEDS-OWNER-REVIEW]`.
+- Final `npm test` — PASS: static guard, parser (16 assertions), Gemini fixtures (2), browser layout, and Python unittest discovery (181 tests; 1 POSIX-mode test skipped on Windows).
+- `python -m py_compile bridge.py vscode_mcp.py word_mcp.py word_presets.py` — PASS. `git diff --check` — PASS. Branch `fix/luna-audit-2026-12-05`; all task changes committed; worktree clean.
+- No `.exe` rebuild, `package.json`/dependency change, push, workspace file deletion, or history rewrite.
+- Owner review remains for S1, S7, S8, R12, F5, and F18; residual `[VERIFY]` items are summarized in `LUNA_PLAN.md`.
+
 ## 2026-12-05 01:10 — Luna — LUNA_PLAN F19 log rotation and bind fallback (PASS)
 
 - Verified file logging used a non-rotating basic configuration and `_serve_bridge` retried on IPv4 without reporting the initial bind exception.
