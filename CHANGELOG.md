@@ -74,6 +74,8 @@ All notable changes to Gemini Connector. This project follows
   report malformed content arrays explicitly.
 - Tool execution status is now finalized independently of websocket result
   delivery, and offline MCP calls no longer surface stale startup errors.
+- WebSocket request tasks are now bounded per connection; fire-and-forget
+  progress frames are handled inline and never receive error replies.
 
 ## [0.1.0] — 2026-12-04
 

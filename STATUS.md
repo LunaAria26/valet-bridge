@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 00:58 — Luna — LUNA_PLAN F10 websocket request queue (PASS)
+
+- Verified `handle_client` created a task for every frame; its semaphore limited active handlers to 32 but allowed an unbounded per-connection backlog. Progress/stream frames were also scheduled as tasks even though they are fire-and-forget.
+- Added a 128-task per-connection cap. Overflow `call_tool` requests receive a `tool_result` with `kind="busy"`; other request types receive an ID-correlated `error`.
+- Stream/progress frames are now handled inline, avoiding task backlog. Handler exceptions are logged and do not produce a reply.
+- Added a fake-WebSocket regression test for overflow response and silent progress failure. Focused test: `python -m unittest tests.test_bridge_foundation.BridgeClientQueueTests -v` — PASS (1 test).
+- Commit: `[F10] Bound websocket request backlog`.
+
 ## 2026-12-04 23:48 — Luna — VALET F8 rebuild/deploy smoke test (PASS; tray visual LIVE TEST PENDING)
 
 - User explicitly requested and authorized the sequence `python build.py`, `python tmp\f8-build\deploy.py`, `python tmp\f8-build\launch-prod.py`.

@@ -267,6 +267,7 @@ MCP_PROTOCOL_VERSION = "2024-11-05"
 BRIDGE_VERSION = "3.9.14"
 MAX_LOG_CHARS = 1000
 MAX_CONCURRENT_REQUESTS = 32
+MAX_PENDING_REQUESTS_PER_CLIENT = 128
 BIG_PAYLOAD_THREAD_BYTES = 256 * 1024
 MCP_MAX_MESSAGE_BYTES = 128 * 1024 * 1024
 MAX_MCP_TOOL_TIMEOUT_SECONDS = 300.0
@@ -1000,16 +1001,23 @@ class Bridge:
                     raise
                 except Exception as error:
                     log(f"request handler error: {error}")
-                    await self._send_client(
-                        websocket,
-                        {
+                    if request.get("type") in ("stream", "progress"):
+                        return
+                    if request.get("type") == "call_tool":
+                        response = {
                             "type": "tool_result",
                             "id": request.get("id"),
                             "ok": False,
                             "kind": "tool_error",
                             "error": f"Bridge error: {error}",
-                        },
-                    )
+                        }
+                    else:
+                        response = {
+                            "type": "error",
+                            "id": request.get("id"),
+                            "error": f"Bridge error: {error}",
+                        }
+                    await self._send_client(websocket, response)
 
         try:
             async for raw in websocket:
@@ -1023,6 +1031,30 @@ class Bridge:
                     continue
                 if not isinstance(request, dict):
                     await self._send_client(websocket, {"type": "error", "error": "Request must be a JSON object."})
+                    continue
+                if request.get("type") in ("stream", "progress"):
+                    try:
+                        await self._handle_request(websocket, request)
+                    except Exception as error:
+                        log(f"fire-and-forget progress handler failed: {error}")
+                    continue
+                if len(pending) >= MAX_PENDING_REQUESTS_PER_CLIENT:
+                    request_id = request.get("id")
+                    if request.get("type") == "call_tool":
+                        response = {
+                            "type": "tool_result",
+                            "id": request_id,
+                            "ok": False,
+                            "kind": "busy",
+                            "error": "Too many pending requests for this connection.",
+                        }
+                    else:
+                        response = {
+                            "type": "error",
+                            "id": request_id,
+                            "error": "Too many pending requests for this connection.",
+                        }
+                    await self._send_client(websocket, response)
                     continue
                 task = asyncio.create_task(_run(request))
                 pending.add(task)

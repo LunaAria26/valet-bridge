@@ -617,6 +617,55 @@ class ToolDeliveryTests(unittest.IsolatedAsyncioTestCase):
             await server.call_tool("read", {}, timeout=1)
 
 
+class BridgeClientQueueTests(unittest.IsolatedAsyncioTestCase):
+    async def test_pending_requests_are_bounded_and_progress_errors_are_silent(self):
+        runtime = bridge.Bridge()
+        disconnect = asyncio.Event()
+        call_started = asyncio.Event()
+        release_call = asyncio.Event()
+        sent = []
+
+        class FakeWebSocket:
+            remote_address = None
+
+            async def __aiter__(self):
+                for request in (
+                    {"type": "call_tool", "id": "active"},
+                    {"type": "call_tool", "id": "overflow"},
+                    {"type": "progress", "id": "progress"},
+                ):
+                    yield json.dumps(request)
+                await disconnect.wait()
+
+        async def send_client(_websocket, message):
+            sent.append(message)
+
+        async def handle_request(_websocket, request):
+            if request["type"] == "call_tool":
+                call_started.set()
+                await release_call.wait()
+            elif request["type"] == "progress":
+                raise RuntimeError("progress processing failed")
+
+        with (
+            patch.object(bridge, "MAX_PENDING_REQUESTS_PER_CLIENT", 1),
+            patch.object(runtime, "_send_client", side_effect=send_client),
+            patch.object(runtime, "_handle_request", side_effect=handle_request),
+        ):
+            client_task = asyncio.create_task(runtime.handle_client(FakeWebSocket()))
+            try:
+                await asyncio.wait_for(call_started.wait(), timeout=1)
+                overflow = next(message for message in sent if message.get("id") == "overflow")
+                self.assertEqual(overflow["type"], "tool_result")
+                self.assertFalse(overflow["ok"])
+                self.assertEqual(overflow["kind"], "busy")
+                self.assertFalse(any(message.get("id") == "progress" for message in sent))
+            finally:
+                release_call.set()
+                disconnect.set()
+                await asyncio.wait_for(client_task, timeout=1)
+
+
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):
         class FakeStdin:
