@@ -24,7 +24,7 @@ Gejala nyata yang dilaporkan: error `vscode MCP server stopped` dan sesekali `Op
 
 ## 2. Fase 1: Keamanan (prioritas tertinggi)
 
-- [ ] S1 (tinggi) run_command di Windows lewat `cmd.exe /c`, jadi metakarakter (`&`, `|`, `%VAR%`, `^`, `<`, `>`) ditafsirkan shell. Daftar SAFE_PROJECT_SCRIPTS juga tidak membatasi apa pun karena run_command bisa menjalankan apa saja. Perbaikan: jalankan tanpa shell (list argumen, shell=False) bila memungkinkan, atau validasi/tolak metakarakter; perjelas nama/deskripsi tool soal risikonya. `[NEEDS-OWNER-REVIEW]` bila perilaku berubah.
+- [x] S1 (tinggi) [NEEDS-OWNER-REVIEW: runtime behavior retained; arbitrary commands must remain supported or receive an approved policy decision.] Verified `cmd.exe /c` and an unrestricted command path. Kept behavior for compatibility; clarified tool, README, and changelog warnings and added a regression assertion.
 - [ ] S2 (sedang) write_file/create_file/edit_file/move_file/copy_file bisa menulis ke dalam `.git` (misalnya `.git/hooks/pre-commit`, `.git/config`), yang dieksekusi saat git_commit. Perbaikan: tolak operasi tulis ke `.git` (perbandingan case-insensitive, cek semua segmen path) di jalur normalize_target untuk operasi tulis.
 - [ ] S3 (sedang) search_files dan find_references memakai `_iter_files` lalu `read_text` tanpa normalize_target/resolve per file. Symlink file di dalam workspace yang menunjuk ke luar bisa terbaca. Perbaikan: lewati symlink atau resolve lalu cek terhadap root untuk tiap file.
 - [ ] S4 (rendah-sedang) Stream server (/status, /events) hanya memeriksa Origin, tidak memeriksa Host, jadi rentan DNS rebinding. Perbaikan: validasi header Host (127.0.0.1/localhost dengan port yang benar) di gate. Selain itu `_stream_cors_headers` memantulkan Origin apa pun; ubah supaya hanya memantulkan Origin yang diizinkan, dan perbaiki komentarnya.
@@ -99,7 +99,7 @@ Urutkan dengan R1-R4 dulu, karena paling mungkin menjadi penyebab.
 
 - Baseline test (sebelum perubahan): PASS `npm test` (static guard, 16 parser assertions, 2 Gemini fixtures, browser layout, 115 Python unittest; 1.225s).
 - Branch: `fix/luna-audit-2026-12-05` (dibuat dari `feature/valet`; worktree awal hanya memiliki `LUNA_PLAN.md` untracked).
-- Item selesai / commit: ...
+- Item selesai / commit: S1 documented with compatibility-preserving warning and regression test; commit `[S1] document unrestricted run_command behavior`.
 - Item skip / blocked / butuh keputusan pemilik: ...
 
 ## 8. Prompt untuk Luna

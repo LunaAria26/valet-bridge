@@ -710,7 +710,7 @@ TOOLS = [
     _tool("git_diff", "Show unstaged Git changes, optionally for one workspace path.", {"path": STR}),
     _tool("git_log", "Show recent Git commits.", {"limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
     _tool("git_branches", "List local Git branches.", {}),
-    _tool("run_command", "Run a command with the workspace as its working directory.", {"command": STR, "args": {"type": "array", "items": STR}}, ["command"]),
+    _tool("run_command", "Run an unrestricted command with the workspace as its working directory. On Windows this uses cmd.exe /c and interprets shell syntax; only use trusted commands.", {"command": STR, "args": {"type": "array", "items": STR}}, ["command"]),
     _tool("run_project_script", "Run a named safe script (build, check, format, lint, test, typecheck) from package.json.", {"script": STR}, ["script"]),
     _tool("run_tests", "Run the workspace test script, pytest, or .NET tests when configured.", {}),
     _tool("delete_file", "Delete one file inside the workspace; directories, the workspace root, and .git are refused.", {"path": STR}, ["path"]),

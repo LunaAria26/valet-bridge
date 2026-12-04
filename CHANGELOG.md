@@ -53,7 +53,8 @@ First Gemini-only release, forked from snapgentV3 (GPL-3.0-or-later).
   `message-content`, which the connector never reads, so reasoning is excluded
   structurally. The legacy `model-thoughts` selector is inert on current builds.
 - Windows binaries are prebuilt; other platforms run `bridge.py`.
-- `run_command` uses `cmd.exe /c` on Windows, so shell metacharacters are
-  interpreted.
+- `run_command` is unrestricted and uses `cmd.exe /c` on Windows, so shell
+  metacharacters are interpreted. It is not limited by the
+  `run_project_script` script-name list.
 
 [0.1.0]: https://github.com/herdodp/snapgent-connector

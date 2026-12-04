@@ -654,3 +654,16 @@ Newest entry on top. Format:
 - Claimed the plan, status/coordination logs, bridge and MCP sources, related
   documentation, and existing focused tests in `COORDINATION.md`.
 - Next: verify Phase 1 items in order; no audit finding has been changed yet.
+
+## 2026-12-05 00:26 +07 — Luna — LUNA audit S1 (PASS; NEEDS-OWNER-REVIEW)
+
+- Verified `run_command` invokes `cmd.exe /c` on Windows and is unrestricted;
+  `SAFE_PROJECT_SCRIPTS` applies only to `run_project_script`.
+- Preserved runtime compatibility. Clarified the MCP tool description,
+  README, and CHANGELOG; added a regression assertion to
+  `tests/test_vscode_mcp.py`.
+- Validation: focused `test_vscode_mcp.py` (6 tests) and `git diff --check`
+  passed.
+- Owner decision remains open: whether to preserve arbitrary command execution
+  or approve a future restriction. No runtime policy was changed.
+- Next: S2.

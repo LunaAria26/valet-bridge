@@ -122,5 +122,14 @@ class BridgeHealthToolTests(unittest.TestCase):
                 vscode_mcp.get_bridge_health()
 
 
+class ToolDescriptionTests(unittest.TestCase):
+    def test_run_command_discloses_unrestricted_windows_shell_behavior(self):
+        tool = next(tool for tool in vscode_mcp.TOOLS if tool["name"] == "run_command")
+
+        self.assertIn("unrestricted", tool["description"])
+        self.assertIn("cmd.exe /c", tool["description"])
+        self.assertIn("interprets shell syntax", tool["description"])
+
+
 if __name__ == "__main__":
     unittest.main()

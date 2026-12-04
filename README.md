@@ -115,10 +115,10 @@ If that extension also injects on Gemini, avoid two bars by either:
 - `academic_en` does not add page numbers automatically. APA-style top-right
   numbering can be added explicitly with `insert_page_number` using
   `position="header"` and `align="right"`.
-- `run_command` executes through `cmd.exe /c`, so shell metacharacters in a
-  command are interpreted. The extension-origin allowlist is the primary
-  mitigation; do not leave Gemini sessions unattended because page content may
-  contain hidden instructions.
+- `run_command` is unrestricted. On Windows it executes through `cmd.exe /c`,
+  so shell metacharacters are interpreted; it is not constrained by the
+  `run_project_script` script-name list. Treat page content as untrusted and
+  supervise Gemini sessions that can invoke tools.
 
 ## Development
 
