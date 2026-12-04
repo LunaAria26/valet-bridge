@@ -26,6 +26,7 @@ from typing import Optional
 
 import bridge
 import valet_autostart as autostart
+import valet_config
 import valet_lifecycle as life
 
 # Icon colors per state. Kept as RGB tuples so draw_icon has no dependency on
@@ -301,6 +302,30 @@ class TrayApp:
             except Exception:
                 pass
 
+    def prepare_config(self) -> bool:
+        """Ensure config.json exists; return True if the bridge can start.
+
+        A missing config is made explicit: it is created from config.example.json
+        when possible, otherwise the tray surfaces a clear message rather than
+        starting a bridge with no MCP servers.
+        """
+        example = bridge.ROOT / "config.example.json"
+        ok, message = valet_config.ensure_config(bridge.CONFIG_PATH, example)
+        if message:
+            bridge.log(f"config: {message}")
+            self._notify("Valet Bridge", message)
+        return ok
+
+    def _notify(self, title: str, message: str) -> None:
+        """Best-effort tray notification; never raise if the GUI is absent."""
+        icon = self._icon
+        if icon is None:
+            return
+        try:
+            icon.notify(message, title)
+        except Exception:
+            pass
+
     def shutdown(self) -> None:
         self._stop_poll.set()
         self.stop_bridge()
@@ -339,7 +364,11 @@ def main() -> int:
         return 0
     if not app.job.create():
         bridge.log("warn: could not create job object; children may outlive the tray")
-    app.start_bridge()
+    config_ok = app.prepare_config()
+    if config_ok:
+        app.start_bridge()
+    else:
+        bridge.log("config missing: bridge not started; tray will show the message")
     try:
         app.run_tray()
     finally:

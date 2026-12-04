@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "vscode": {
+      "command": "vscode_mcp.exe",
+      "args": [],
+      "env": {
+        "VSCODE_WORKSPACE": "<workspace>"
+      }
+    },
+    "word": {
+      "command": "python",
+      "args": [
+        "word_mcp.py"
+      ],
+      "env": {
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

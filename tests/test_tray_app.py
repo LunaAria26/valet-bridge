@@ -139,5 +139,27 @@ class MenuBuildTests(unittest.TestCase):
         start.assert_called_once()
 
 
+class PrepareConfigTests(unittest.TestCase):
+    def _app(self):
+        settings = bridge.Settings(
+            port=0, stream_port=0,
+            allowed_extension_ids=frozenset({"abc"}), extra_origins=(),
+        )
+        return tray_app.TrayApp(settings=settings)
+
+    def test_returns_true_when_config_present(self):
+        app = self._app()
+        with patch.object(tray_app.valet_config, "ensure_config", return_value=(True, None)):
+            self.assertTrue(app.prepare_config())
+
+    def test_returns_false_when_missing(self):
+        app = self._app()
+        with patch.object(
+            tray_app.valet_config, "ensure_config", return_value=(False, "config.json is missing")
+        ), patch.object(app, "_notify") as note:
+            self.assertFalse(app.prepare_config())
+        note.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -703,13 +703,24 @@ class Bridge:
         servers = config.get("mcpServers") if isinstance(config, dict) else None
         if not isinstance(servers, dict):
             raise RuntimeError(f"{CONFIG_PATH.name} must contain an object named mcpServers.")
-        return {
+        filtered = {
             server_id: value
             for server_id, value in servers.items()
             if isinstance(server_id, str)
             and isinstance(value, dict)
             and re.fullmatch(r"[A-Za-z0-9._-]{1,64}", server_id)
         }
+        # Resolve relative command/args against the install folder so an exe-mode
+        # config.example.json with bare names (vscode_mcp.exe, word_mcp.py) runs
+        # its bundled servers; absolute paths (the production config.json) are
+        # returned unchanged, so this is backward compatible.
+        try:
+            import valet_config
+
+            return valet_config.resolve_servers({"mcpServers": filtered}, ROOT)["mcpServers"]
+        except Exception as error:  # never break config loading over resolution
+            log(f"config path resolution skipped: {type(error).__name__}: {error}")
+            return filtered
 
     async def start_servers(self) -> None:
         config = self.load_config()

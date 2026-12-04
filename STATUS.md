@@ -5,6 +5,39 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
+
+## 2026-12-04 - DeepSeek - VALET-001 F5 config handling (PASS)
+
+- `config.example.json` (ter-track, tanpa path pribadi): memakai nama polos relatif (`vscode_mcp.exe`, `word_mcp.py`) dengan placeholder `<workspace>`.
+- Modul baru `valet_config.py`: `resolve_command`/`resolve_args`/`resolve_servers` (path absolut dibiarkan; interpreter polos seperti `python`/`node` tetap di PATH; nama file relatif di-resolve terhadap folder install/exe), `ensure_config` (ada -> ok; tidak ada -> salin dari contoh dengan pesan; dua-duanya tidak ada -> error jelas), `load_config_file` (raise jelas bila tak terbaca).
+- `bridge.py` `load_config`: memanggil `valet_config.resolve_servers` terhadap `ROOT`, jadi config exe-mode dengan nama polos berjalan; config produksi (path absolut) TIDAK berubah. Diverifikasi runtime: config.json nyata tetap `vscode -> E:\...\vscode_mcp.exe`, `word -> python`.
+- `tray_app.py`: `prepare_config()` memastikan config.json ada sebelum bridge start; jika hilang dan bisa dibuat dari contoh -> dibuat + notifikasi; jika tidak -> tray menampilkan pesan jelas dan bridge tidak dijalankan dengan config kosong.
+- Tes baru `tests/test_valet_config.py` (13 kasus) + 2 kasus `prepare_config` di `tests/test_tray_app.py`: resolusi command/args/servers (relatif vs absolut vs interpreter), ensure_config (ada/salin/gagal), load_config_file, prepare_config true/false+notify.
+- Validasi: `python -m unittest discover` 115 tes OK; empat suite JS RC 0; `py_compile` lulus. Port produksi tidak disentuh.
+- Gap: pembuatan config.json nyata saat runtime belum diuji live (dites via mock/tempdir); notifikasi tray belum dilihat visual (LIVE TEST PENDING, bagian dari gate F4/F5 manual).
+
+## 2026-12-04 - DeepSeek - VALET-001 F1/F2 runtime confirmation (PASS) + resume
+
+- Cleared Luna's staging blocker: PID 2464 (`python.exe bridge.py`, staging ports 18623/18624) was verified as an orphan from DeepSeek's own F1 smoke test (created 21:07:10, parent 8676 gone, executable = this workspace's `bridge.py`). Stopped by PID only (rule 8); ports confirmed free. Production 18613/18614 untouched.
+- F1/F2 staging runtime now RUN and PASS on 18623/18624: fresh `bridge.py` started (PID 17948), `/status` returned `version=3.9.14 queue=0`, process verified as owner of 18623, clean terminate, ports freed (`PORTS_STILL_LISTENING []`). No production ports, tray, or source touched.
+- `COORDINATION.md`: VALET-001 re-claimed IN PROGRESS (user asked to continue); VALET-002 note updated to reflect the staging blocker was cleared; F4 remains LIVE TEST PENDING.
+- Next: resume F5 (config handling). F4 manual-tray gate still awaits Luna/user.
+
+- User confirmed DeepSeek has stopped and authorized VALET-002 testing. Latest branch state is `feature/valet`, HEAD `488f512800478f10aa9987622e245d8115206032`; worktree was clean before this test log/claim update.
+- Reviewed delivered commits and scopes:
+  - `[V1]` `6f013cf9b8fe7f3334f66792327a1707ec2ce3bb` — `bridge.py`, `tests/test_bridge_foundation.py`, `STATUS.md`.
+  - `[V2]` `2cbc3bbfabcdbca65c51315e39dfaad8ead9fffa` — `bridge.py`, `valet_lifecycle.py`, `tests/test_bridge_lifecycle.py`, `STATUS.md`.
+  - `[V3]` `fb7e530b73b2d5b2d529511d7e6088b2eca0114c` — `tray_app.py`, `requirements.txt`, `tests/test_tray_app.py`, `STATUS.md`.
+  - `[V4]` `488f512800478f10aa9987622e245d8115206032` — `tray_app.py`, `valet_autostart.py`, `tests/test_tray_app.py`, `tests/test_valet_autostart.py`, `STATUS.md`.
+- Commit authors/committers are Maki; no `Co-authored-by` trailers. No executable/build/config/log/tmp paths or personal paths found in the V1–V4 diff. Port settings were refactored while preserving the existing 18613 default; no new port values or `_origin_allowed` behavior changes were found.
+- `npm test` at HEAD `[V4]` — PASS: static guard, parser (16 assertions), Gemini fixtures (2), layout fixture, and Python unittest discovery (`Ran 100 tests ... OK`). This is one integrated run over the cumulative V1–V4 tree; intermediate historical commits were not separately checked out and rerun.
+- `python -m py_compile` on all 19 tracked `.py` files — PASS (exit 0, no output).
+- `git diff --check 47659c5..HEAD` — PASS (exit 0, no output).
+- F1/F2 staging runtime checks were NOT run: ports 18623 and 18624 were already listening under PID 2464 (`python.exe bridge.py`) before Luna started a bridge. That process was not started by Luna, so it was left untouched. Do not treat this as a runtime pass; repeat only after the staging ports are confirmed free.
+- F4 visual tray checks remain LIVE TEST PENDING. No production ports, tray process, source file, build artifact, or commit was touched.
+- VALET-001 and VALET-002 claims are released. Next: user may clear/identify the existing staging listener and report the visual tray check, or assign the remaining VALET-001 implementation phases.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F4 full tray menu and autostart (PASS; LIVE TEST PENDING â€” GATE F4)
 
 - Modul baru `valet_autostart.py`: autostart lewat HKCU `...\Run` (tanpa admin/Task Scheduler). `is_enabled()` SELALU membaca registry (bukan flag in-process); `enable` menolak path relatif dan mengutip path exe; `disable` idempoten; `toggle` mengembalikan state baru; `current_executable()` menunjuk exe yang sedang berjalan (frozen) atau skrip. Non-Windows = no-op/False.
