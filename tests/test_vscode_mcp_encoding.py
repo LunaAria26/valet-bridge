@@ -64,5 +64,33 @@ class VscodeFileEncodingTests(unittest.TestCase):
                 self.assertEqual(target.read_bytes(), original)
 
 
+class WorkspaceWriteProtectionTests(unittest.TestCase):
+    def test_write_operations_reject_git_metadata_paths_case_insensitively(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            git_file = root / ".git" / "config"
+            git_file.parent.mkdir()
+            git_file.write_text("existing", encoding="utf-8")
+            operations = (
+                lambda: vscode_mcp.create_file(".Git/new", "x"),
+                lambda: vscode_mcp.write_file(".GIT/config", "x"),
+                lambda: vscode_mcp.edit_file(".git/config", "existing", "x"),
+                lambda: vscode_mcp.move_file(".git/config", "config"),
+                lambda: vscode_mcp.move_file("config", ".git/moved"),
+                lambda: vscode_mcp.copy_file("config", ".git/copied"),
+                lambda: vscode_mcp.create_directory(".git/new-directory"),
+                lambda: vscode_mcp.apply_patch(".git/config", [{
+                    "old_text": "existing",
+                    "new_text": "x",
+                }]),
+            )
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                for operation in operations:
+                    with self.subTest(operation=operation):
+                        with self.assertRaisesRegex(ValueError, "protected Git metadata"):
+                            operation()
+            self.assertEqual(git_file.read_text(encoding="utf-8"), "existing")
+
+
 if __name__ == "__main__":
     unittest.main()

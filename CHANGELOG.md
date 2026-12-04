@@ -3,6 +3,13 @@
 All notable changes to Gemini Connector. This project follows
 [Semantic Versioning](https://semver.org/) once a public release exists.
 
+## Unreleased
+
+### Security
+
+- Workspace mutation tools now reject paths inside `.git`, including paths
+  whose `.git` segment uses different letter casing.
+
 ## [0.1.0] — 2026-12-04
 
 First Gemini-only release, forked from snapgentV3 (GPL-3.0-or-later).

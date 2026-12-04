@@ -25,7 +25,7 @@ Gejala nyata yang dilaporkan: error `vscode MCP server stopped` dan sesekali `Op
 ## 2. Fase 1: Keamanan (prioritas tertinggi)
 
 - [x] S1 (tinggi) [NEEDS-OWNER-REVIEW: runtime behavior retained; arbitrary commands must remain supported or receive an approved policy decision.] Verified `cmd.exe /c` and an unrestricted command path. Kept behavior for compatibility; clarified tool, README, and changelog warnings and added a regression assertion.
-- [ ] S2 (sedang) write_file/create_file/edit_file/move_file/copy_file bisa menulis ke dalam `.git` (misalnya `.git/hooks/pre-commit`, `.git/config`), yang dieksekusi saat git_commit. Perbaikan: tolak operasi tulis ke `.git` (perbandingan case-insensitive, cek semua segmen path) di jalur normalize_target untuk operasi tulis.
+- [x] S2 Verified writable path helpers allowed `.git` paths; `normalize_target(..., for_write=True)` now rejects any case-insensitive `.git` path segment across file/directory mutations and patch operations. Regression coverage verifies the protected file remains unchanged.
 - [ ] S3 (sedang) search_files dan find_references memakai `_iter_files` lalu `read_text` tanpa normalize_target/resolve per file. Symlink file di dalam workspace yang menunjuk ke luar bisa terbaca. Perbaikan: lewati symlink atau resolve lalu cek terhadap root untuk tiap file.
 - [ ] S4 (rendah-sedang) Stream server (/status, /events) hanya memeriksa Origin, tidak memeriksa Host, jadi rentan DNS rebinding. Perbaikan: validasi header Host (127.0.0.1/localhost dengan port yang benar) di gate. Selain itu `_stream_cors_headers` memantulkan Origin apa pun; ubah supaya hanya memantulkan Origin yang diizinkan, dan perbaiki komentarnya.
 - [ ] S5 (sedang) Frame stream/progress dari klien dipublikasikan apa adanya (bridge.py sekitar baris 956-965 dan EventHub.publish sekitar 627-639): nama event bebas tanpa whitelist, key `seq`/`at` dari klien bisa menimpa field internal (frame dibangun dengan `**payload` di urutan terakhir), key `self` memicu TypeError, `seq` non-integer membuat `subscribe()` dan /events error, dan nama event berisi newline bisa menyuntikkan field/event SSE palsu (baris sekitar 1241). Perbaikan: whitelist nama event, letakkan field internal setelah payload (tidak bisa ditimpa), buang key terlarang, sanitasi newline di keluaran SSE, batasi ukuran frame.
@@ -99,7 +99,7 @@ Urutkan dengan R1-R4 dulu, karena paling mungkin menjadi penyebab.
 
 - Baseline test (sebelum perubahan): PASS `npm test` (static guard, 16 parser assertions, 2 Gemini fixtures, browser layout, 115 Python unittest; 1.225s).
 - Branch: `fix/luna-audit-2026-12-05` (dibuat dari `feature/valet`; worktree awal hanya memiliki `LUNA_PLAN.md` untracked).
-- Item selesai / commit: S1 documented with compatibility-preserving warning and regression test; commit `[S1] document unrestricted run_command behavior`.
+- Item selesai / commit: S1 documented with compatibility-preserving warning and regression test (`6a77e35`); S2 blocks `.git` mutations with regression coverage (`[S2] protect Git metadata from workspace writes`).
 - Item skip / blocked / butuh keputusan pemilik: ...
 
 ## 8. Prompt untuk Luna

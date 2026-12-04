@@ -126,15 +126,17 @@ def get_root() -> Path:
     return active.resolve()
 
 
-def normalize_target(rel_or_abs: str, root: Path) -> Path:
+def normalize_target(rel_or_abs: str, root: Path, *, for_write: bool = False) -> Path:
     path = Path(rel_or_abs or ".")
     if not path.is_absolute():
         path = root / path
     target = path.resolve()
     try:
-        target.relative_to(root)
+        relative = target.relative_to(root)
     except ValueError as error:
         raise ValueError(f"Path escapes workspace root: {rel_or_abs}") from error
+    if for_write and any(part.casefold() == ".git" for part in relative.parts):
+        raise ValueError(f"Refusing to modify protected Git metadata: {rel_or_abs}")
     return target
 
 
@@ -460,7 +462,7 @@ def get_file_outline(path: str) -> List[Dict[str, Any]]:
 
 def create_file(path: str, content: str = "") -> str:
     root = get_root()
-    target = normalize_target(path, root)
+    target = normalize_target(path, root, for_write=True)
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
         with target.open("x", encoding="utf-8", newline="") as file:
@@ -480,7 +482,7 @@ def _read_text_for_edit(target: Path) -> str:
 
 def write_file(path: str, content: str) -> str:
     root = get_root()
-    target = normalize_target(path, root)
+    target = normalize_target(path, root, for_write=True)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", encoding="utf-8", newline="") as file:
         file.write(content)
@@ -491,7 +493,7 @@ def edit_file(path: str, old_text: str, new_text: str, replace_all: bool = False
     if not old_text:
         raise ValueError("old_text cannot be empty.")
     root = get_root()
-    target = normalize_target(path, root)
+    target = normalize_target(path, root, for_write=True)
     if not target.is_file():
         raise FileNotFoundError(f"File not found: {path}")
     content = _read_text_for_edit(target)
@@ -508,15 +510,15 @@ def edit_file(path: str, old_text: str, new_text: str, replace_all: bool = False
 
 def create_directory(path: str) -> str:
     root = get_root()
-    target = normalize_target(path, root)
+    target = normalize_target(path, root, for_write=True)
     target.mkdir(parents=True, exist_ok=True)
     return f"Directory ready: {_relative(target, root)}"
 
 
 def move_file(source: str, destination: str) -> str:
     root = get_root()
-    source_path = normalize_target(source, root)
-    destination_path = normalize_target(destination, root)
+    source_path = normalize_target(source, root, for_write=True)
+    destination_path = normalize_target(destination, root, for_write=True)
     if not source_path.is_file():
         raise FileNotFoundError(f"File not found: {source}")
     if destination_path.exists():
@@ -529,7 +531,7 @@ def move_file(source: str, destination: str) -> str:
 def copy_file(source: str, destination: str) -> str:
     root = get_root()
     source_path = normalize_target(source, root)
-    destination_path = normalize_target(destination, root)
+    destination_path = normalize_target(destination, root, for_write=True)
     if not source_path.is_file():
         raise FileNotFoundError(f"File not found: {source}")
     if destination_path.exists():
@@ -582,7 +584,7 @@ def apply_patch(path: str, edits: List[Dict[str, Any]]) -> str:
     if not isinstance(edits, list) or not edits:
         raise ValueError("edits must be a non-empty list.")
     root = get_root()
-    target = normalize_target(path, root)
+    target = normalize_target(path, root, for_write=True)
     if not target.is_file():
         raise FileNotFoundError(f"File not found: {path}")
     content = _read_text_for_edit(target)

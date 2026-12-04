@@ -667,3 +667,16 @@ Newest entry on top. Format:
 - Owner decision remains open: whether to preserve arbitrary command execution
   or approve a future restriction. No runtime policy was changed.
 - Next: S2.
+
+## 2026-12-05 00:28 +07 — Luna — LUNA audit S2 (PASS)
+
+- Verified file and directory mutation helpers used `normalize_target` without
+  excluding `.git` paths.
+- Added a write-mode guard after path resolution. It rejects every `.git`
+  path segment case-insensitively and is applied to create/write/edit/move/
+  copy/create-directory/apply-patch destinations (and move sources).
+- Added regression cases for mixed-case `.git` names and confirmed existing
+  metadata is unchanged. Updated CHANGELOG.
+- Validation: focused `test_vscode_mcp_encoding.py` (5 tests) and
+  `git diff --check` passed.
+- Next: S3.
