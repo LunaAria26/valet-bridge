@@ -166,6 +166,10 @@
     #servers:empty { display: none; }
 
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gc-space-2); }
+    .ghost.wide { margin-top: var(--gc-space-2); }
+    #persona-toggle[aria-pressed="false"] { color: var(--gc-text-muted); }
+    #persona-toggle[aria-pressed="false"] svg { color: var(--gc-text-subtle); }
+    #persona-toggle[aria-pressed="true"] { border-color: var(--gc-accent); }
     button {
       display: inline-flex;
       width: 100%;
@@ -253,7 +257,15 @@
       </button>
     </div>
 
-    <p class="hint">Bridge offline? Open the <strong>Valet</strong> tray app from the Windows system tray, then reconnect.</p>
+    <button class="ghost wide" id="persona-toggle" type="button" aria-pressed="true" aria-label="Persona mode on; applies to new chats" title="Persona mode: applies to new chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span id="persona-label">Persona: On</span>
+    </button>
+    <button class="ghost wide" id="live-view" type="button" aria-label="Open the bridge live view" title="Open the bridge live view in a new tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Open live view</span>
+    </button>
+    <p class="hint">Persona applies to new chats. Bridge offline? Open the <strong>Valet</strong> tray app from the Windows system tray, then reconnect.</p>
   </main>
   <script src="popup.js"></script>
 </body>

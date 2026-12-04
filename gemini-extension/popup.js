@@ -107,6 +107,34 @@ document.getElementById("settings").addEventListener("click", () => {
   });
 });
 
+const PERSONA_STORAGE_KEY = "zsPersonaEnabled";
+function renderPersona(enabled) {
+  const on = enabled !== false;
+  const btn = document.getElementById("persona-toggle");
+  const label = document.getElementById("persona-label");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.setAttribute("aria-label", on ? "Persona mode on; applies to new chats" : "Persona mode off; applies to new chats");
+  if (label) label.textContent = on ? "Persona: On" : "Persona: Off";
+}
+chrome.storage.local.get(PERSONA_STORAGE_KEY, (r) => renderPersona(r && r[PERSONA_STORAGE_KEY]));
+const personaToggleBtn = document.getElementById("persona-toggle");
+if (personaToggleBtn) {
+  personaToggleBtn.addEventListener("click", () => {
+    chrome.storage.local.get(PERSONA_STORAGE_KEY, (r) => {
+      const next = !(r && r[PERSONA_STORAGE_KEY] !== false);
+      chrome.storage.local.set({ [PERSONA_STORAGE_KEY]: next });
+      renderPersona(next);
+    });
+  });
+}
+const liveViewBtn = document.getElementById("live-view");
+if (liveViewBtn) {
+  liveViewBtn.addEventListener("click", () => {
+    chrome.tabs.create({ url: "http://127.0.0.1:18614/" });
+  });
+}
+
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === "zs-status") render(msg);
 });
@@ -114,6 +142,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && changes[TARGET_STORAGE_KEY]) {
     targetBadgeGeneration += 1;
     renderTargetBadge(changes[TARGET_STORAGE_KEY].newValue);
+  }
+  if (areaName === "local" && changes[PERSONA_STORAGE_KEY]) {
+    renderPersona(changes[PERSONA_STORAGE_KEY].newValue);
   }
 });
 refreshTargetBadge();
