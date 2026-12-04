@@ -155,6 +155,13 @@ class ToolDescriptionTests(unittest.TestCase):
         self.assertIn("cmd.exe /c", tool["description"])
         self.assertIn("interprets shell syntax", tool["description"])
 
+    def test_project_script_description_does_not_claim_scripts_are_safe(self):
+        tool = next(tool for tool in vscode_mcp.TOOLS if tool["name"] == "run_project_script")
+
+        self.assertIn("package.json script", tool["description"])
+        self.assertIn("may execute arbitrary code", tool["description"])
+        self.assertNotIn("safe script", tool["description"])
+
 
 if __name__ == "__main__":
     unittest.main()

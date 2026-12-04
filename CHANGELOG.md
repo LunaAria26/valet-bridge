@@ -19,6 +19,8 @@ All notable changes to Gemini Connector. This project follows
   target; deletion protects `.git` path segments without case sensitivity.
 - MCP subprocesses continue to inherit the bridge environment; filtering is
   deferred pending an owner-approved compatibility policy.
+- `run_project_script` documentation now clarifies that its name allowlist does
+  not sandbox project-defined `package.json` commands.
 
 ## [0.1.0] — 2026-12-04
 

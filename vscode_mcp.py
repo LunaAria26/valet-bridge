@@ -732,7 +732,7 @@ TOOLS = [
     _tool("git_log", "Show recent Git commits.", {"limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
     _tool("git_branches", "List local Git branches.", {}),
     _tool("run_command", "Run an unrestricted command with the workspace as its working directory. On Windows this uses cmd.exe /c and interprets shell syntax; only use trusted commands.", {"command": STR, "args": {"type": "array", "items": STR}}, ["command"]),
-    _tool("run_project_script", "Run a named safe script (build, check, format, lint, test, typecheck) from package.json.", {"script": STR}, ["script"]),
+    _tool("run_project_script", "Run a named package.json script (build, check, format, lint, test, typecheck). The script contents are project-defined and may execute arbitrary code.", {"script": STR}, ["script"]),
     _tool("run_tests", "Run the workspace test script, pytest, or .NET tests when configured.", {}),
     _tool("delete_file", "Delete one file inside the workspace; directories, the workspace root, and .git are refused.", {"path": STR}, ["path"]),
     _tool("apply_patch", "Apply several exact text replacements to one file; each old_text must match exactly once and nothing is written if any edit fails.", {"path": STR, "edits": {"type": "array", "items": {"type": "object", "properties": {"old_text": STR, "new_text": STR}, "required": ["old_text", "new_text"]}}}, ["path", "edits"]),

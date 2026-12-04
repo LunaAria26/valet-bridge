@@ -743,3 +743,15 @@ Newest entry on top. Format:
 - Owner decision remains open: define required variables before applying an
   allowlist or sensitive-variable filter.
 - Next: S8.
+
+## 2026-12-05 00:40 +07 — Luna — LUNA audit S8 (PASS; NEEDS-OWNER-REVIEW)
+
+- Verified `run_project_script` only restricts the requested name and executes
+  its project-defined package manager script.
+- Preserved existing execution behavior. Clarified the tool description and
+  README/CHANGELOG that package scripts can execute arbitrary code and are not
+  sandboxed; added a description regression test.
+- Validation: focused `test_vscode_mcp.py` (8 tests) and `git diff --check`
+  passed.
+- Owner decision remains open for any additional sandboxing or execution policy.
+- Next: S9.

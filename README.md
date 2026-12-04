@@ -122,6 +122,9 @@ If that extension also injects on Gemini, avoid two bars by either:
 - MCP child processes inherit the bridge environment, with server-specific
   `config.json` values overlaid. Filtering is pending an owner-approved
   compatibility policy.
+- `run_project_script` only allowlists script names; each script's
+  `package.json` definition can execute arbitrary project code and is editable
+  through workspace tools. It is not a sandbox.
 
 ## Development
 
