@@ -2,7 +2,9 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -15,6 +17,31 @@ class LogSafetyTests(unittest.TestCase):
         with patch.object(sys, "stdout", None), patch.object(bridge.logging, "info") as info:
             bridge.log("hello from a windowless build")
         info.assert_called_once_with("hello from a windowless build")
+
+
+class LogRotationTests(unittest.TestCase):
+    def test_file_logger_rotates_and_keeps_configured_backups(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bridge.log"
+            with patch.object(bridge, "LOG_MAX_BYTES", 128), patch.object(
+                bridge, "LOG_BACKUP_COUNT", 2
+            ):
+                handler = bridge._configure_logging(path)
+            try:
+                for index in range(8):
+                    record = bridge.logging.LogRecord(
+                        "test", bridge.logging.INFO, __file__, 1,
+                        f"message {index} " + ("x" * 40), (), None,
+                    )
+                    handler.emit(record)
+            finally:
+                logging_root = bridge.logging.getLogger()
+                logging_root.removeHandler(handler)
+                handler.close()
+
+            self.assertTrue(path.is_file())
+            self.assertTrue(Path(f"{path}.1").is_file())
+            self.assertLessEqual(path.stat().st_size, 128)
 
 
 class SettingsTests(unittest.TestCase):
@@ -734,6 +761,31 @@ class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
 
 
 class BridgeServerLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_server_fallback_logs_the_initial_bind_error(self):
+        server = object()
+
+        class FakeWebSockets:
+            calls = 0
+
+            async def serve(self, *_args, **_kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    raise OSError("dual-stack bind failed")
+                return server
+
+        fake_websockets = FakeWebSockets()
+        with patch.object(bridge, "websockets", fake_websockets), patch.object(
+            bridge, "log"
+        ) as log:
+            result = await bridge._serve_bridge(
+                SimpleNamespace(handle_client=lambda: None),
+                port=12345,
+            )
+
+        self.assertIs(result, server)
+        self.assertEqual(fake_websockets.calls, 2)
+        self.assertIn("dual-stack bind failed", log.call_args.args[0])
+        self.assertIn("retrying on 127.0.0.1", log.call_args.args[0])
     async def test_restart_waits_for_in_progress_server_start(self):
         instance = bridge.Bridge()
         entered = asyncio.Event()

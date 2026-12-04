@@ -91,6 +91,8 @@ All notable changes to Gemini Connector. This project follows
   accurately describes its Git-repository boolean.
 - `edit_file` errors now suggest likely line-ending or whitespace mismatches
   when the requested exact text is absent.
+- Bridge logs now rotate at 5 MiB with three backups, and WebSocket bind
+  fallback logs the initial failure before retrying.
 
 ## [0.1.0] — 2026-12-04
 

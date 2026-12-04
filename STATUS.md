@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:10 — Luna — LUNA_PLAN F19 log rotation and bind fallback (PASS)
+
+- Verified file logging used a non-rotating basic configuration and `_serve_bridge` retried on IPv4 without reporting the initial bind exception.
+- Replaced the file handler with UTF-8 `RotatingFileHandler` (5 MiB, three backups) and logged the original exception before fallback.
+- Focused tests: `LogRotationTests` and `BridgeServerLifecycleTests.test_server_fallback_logs_the_initial_bind_error` — PASS (2 tests); `python -m py_compile bridge.py` — PASS.
+- Commit: `[F19] Rotate bridge logs and report bind fallback`.
+
 ## 2026-12-05 01:08 — Luna — LUNA_PLAN F18 source/runtime consistency audit (NEEDS-OWNER-REVIEW)
 
 - Read-only check: 30 `_tool(...)` declarations in `vscode_mcp.py`; README reports 30. The historical 28-tool `list_commands` result was not rerun. Root `vscode_mcp.exe` is not tracked by Git and has a 2026-12-04 18:58:39 file timestamp; the stale-binary explanation is plausible but `[VERIFY]`.

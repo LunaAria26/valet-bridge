@@ -6,6 +6,7 @@ import contextlib
 from dataclasses import dataclass
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 import math
 import os
 import re
@@ -29,6 +30,8 @@ else:
     ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 LOG_PATH = ROOT / "logs" / "bridge_debug.log"
+LOG_MAX_BYTES = 5 * 1024 * 1024
+LOG_BACKUP_COUNT = 3
 HOSTS = ["127.0.0.1", "::1"]
 STREAM_HOST = "127.0.0.1"
 STREAM_BACKLOG = 200
@@ -295,13 +298,26 @@ DUPLICATE_CALL_TTL = 300.0
 # intentional repeat honest.
 TURNLESS_REPLAY_TTL = 5.0
 
-LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-logging.basicConfig(
-    filename=str(LOG_PATH),
-    level=logging.INFO,
-    format="%(asctime)s %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+def _configure_logging(log_path: Path) -> RotatingFileHandler:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(
+        str(log_path),
+        maxBytes=LOG_MAX_BYTES,
+        backupCount=LOG_BACKUP_COUNT,
+        encoding="utf-8",
+    )
+    handler.setFormatter(logging.Formatter(
+        "%(asctime)s %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    ))
+    logger = logging.getLogger()
+    logger.addHandler(handler)
+    if logger.level == logging.NOTSET or logger.level > logging.INFO:
+        logger.setLevel(logging.INFO)
+    return handler
+
+
+_LOG_HANDLER = _configure_logging(LOG_PATH)
 
 
 def log(message: str) -> None:
@@ -1557,7 +1573,11 @@ async def _serve_bridge(bridge_instance: "Bridge", port: Optional[int] = None) -
     )
     try:
         return await websockets.serve(bridge_instance.handle_client, HOSTS, port, **options)
-    except Exception:
+    except Exception as error:
+        log(
+            f"WebSocket bind on {HOSTS!r}:{port} failed "
+            f"({type(error).__name__}: {error}); retrying on 127.0.0.1."
+        )
         return await websockets.serve(bridge_instance.handle_client, "127.0.0.1", port, **options)
 
 
