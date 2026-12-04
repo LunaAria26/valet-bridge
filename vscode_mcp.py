@@ -126,11 +126,20 @@ def get_root() -> Path:
     return active.resolve()
 
 
-def normalize_target(rel_or_abs: str, root: Path, *, for_write: bool = False) -> Path:
+def normalize_target(
+    rel_or_abs: str,
+    root: Path,
+    *,
+    for_write: bool = False,
+    follow_final_symlink: bool = True,
+) -> Path:
     path = Path(rel_or_abs or ".")
     if not path.is_absolute():
         path = root / path
-    target = path.resolve()
+    if not follow_final_symlink and path.is_symlink():
+        target = path.parent.resolve() / path.name
+    else:
+        target = path.resolve()
     try:
         relative = target.relative_to(root)
     except ValueError as error:
@@ -521,11 +530,13 @@ def create_directory(path: str) -> str:
 
 def move_file(source: str, destination: str) -> str:
     root = get_root()
-    source_path = normalize_target(source, root, for_write=True)
+    source_path = normalize_target(
+        source, root, for_write=True, follow_final_symlink=False
+    )
     destination_path = normalize_target(destination, root, for_write=True)
-    if not source_path.is_file():
+    if not source_path.is_symlink() and not source_path.is_file():
         raise FileNotFoundError(f"File not found: {source}")
-    if destination_path.exists():
+    if destination_path.exists() or destination_path.is_symlink():
         raise FileExistsError(f"Destination already exists: {destination}")
     destination_path.parent.mkdir(parents=True, exist_ok=True)
     source_path.rename(destination_path)
@@ -573,8 +584,12 @@ def git_branches() -> str:
 
 def delete_file(path: str) -> str:
     root = get_root()
-    target = normalize_target(path, root)
-    if target == root or ".git" in target.relative_to(root).parts:
+    target = normalize_target(
+        path, root, for_write=True, follow_final_symlink=False
+    )
+    if target == root or any(
+        part.casefold() == ".git" for part in target.relative_to(root).parts
+    ):
         raise ValueError(f"Refusing to delete protected path: {path}")
     if target.is_dir():
         raise IsADirectoryError(f"Not a file (directories are not deleted): {path}")

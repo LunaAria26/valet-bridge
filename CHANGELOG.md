@@ -15,6 +15,8 @@ All notable changes to Gemini Connector. This project follows
   port and only reflects explicitly allowed origins in CORS responses.
 - Client progress frames now use a fixed event allowlist, reserved sequence/time
   fields, and a bounded payload size.
+- File deletion and moves now act on a final symlink itself instead of its
+  target; deletion protects `.git` path segments without case sensitivity.
 
 ## [0.1.0] — 2026-12-04
 

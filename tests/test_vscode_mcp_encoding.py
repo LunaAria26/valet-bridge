@@ -92,5 +92,53 @@ class WorkspaceWriteProtectionTests(unittest.TestCase):
             self.assertEqual(git_file.read_text(encoding="utf-8"), "existing")
 
 
+class WorkspaceSymlinkMutationTests(unittest.TestCase):
+    def test_delete_and_move_operate_on_symlink_itself(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            root = base / "workspace"
+            outside = base / "outside.txt"
+            root.mkdir()
+            outside.write_text("external target", encoding="utf-8")
+            delete_link = root / "delete-link"
+            move_link = root / "move-link"
+            delete_link.write_text("link placeholder", encoding="utf-8")
+            move_link.write_text("link placeholder", encoding="utf-8")
+            original_resolve = Path.resolve
+            original_is_symlink = Path.is_symlink
+
+            def simulated_resolve(path, strict=False):
+                if path in {delete_link, move_link}:
+                    return outside
+                return original_resolve(path, strict=strict)
+
+            def simulated_is_symlink(path):
+                return path in {delete_link, move_link} or original_is_symlink(path)
+
+            with patch.object(Path, "resolve", simulated_resolve), patch.object(
+                Path, "is_symlink", simulated_is_symlink
+            ), patch.object(vscode_mcp, "get_root", return_value=root):
+                vscode_mcp.delete_file("delete-link")
+                vscode_mcp.move_file("move-link", "moved-link")
+
+            self.assertFalse(delete_link.exists())
+            self.assertFalse(move_link.exists())
+            self.assertEqual((root / "moved-link").read_text(encoding="utf-8"), "link placeholder")
+            self.assertEqual(outside.read_text(encoding="utf-8"), "external target")
+
+    def test_delete_protects_case_variant_git_metadata_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            protected = root / ".Git" / "config"
+            protected.parent.mkdir()
+            protected.write_text("keep", encoding="utf-8")
+
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                with self.assertRaisesRegex(ValueError, "protected"):
+                    vscode_mcp.delete_file(".Git/config")
+
+            self.assertEqual(protected.read_text(encoding="utf-8"), "keep")
+
+
 if __name__ == "__main__":
     unittest.main()

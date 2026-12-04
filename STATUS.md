@@ -715,3 +715,18 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_health.py` (9 tests), including event
   injection, reserved fields, unknown event, and oversize frame cases; all pass.
 - Next: S6.
+
+## 2026-12-05 00:36 +07 — Luna — LUNA audit S6 (PASS; native symlink [VERIFY])
+
+- Verified delete/move followed final symlinks; delete's `.git` guard compared
+  segment case-sensitively.
+- Added a `follow_final_symlink` option used by delete/move, so mutation targets
+  the workspace link entry; `.git` checks are case-insensitive. Moving symlinks
+  now recognizes broken links and refuses an existing broken destination link.
+- Tests simulate resolution of the final link to an external file and verify the
+  external target remains unchanged; mixed-case `.Git` deletion is refused.
+  Native symlink creation could not be tested because Windows reported
+  `WinError 1314` (required privilege not held).
+- Validation: focused `test_vscode_mcp_encoding.py` (7 tests) and
+  `git diff --check` passed.
+- Next: S7.
