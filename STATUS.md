@@ -5,6 +5,12 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 03:43 — Luna — Release v0.1.1 (PACKAGE PASS; RELEASE BLOCKED)
+
+- Created and pushed tag `v0.1.1` to the verified `main` commit `b39f03c683670507b80acc5177f6f3c3b1d2dcd4`, after confirming the pre-existing local `v0.1.0` tag pointed to an older commit and leaving it untouched.
+- GitHub Actions run `47420928119`: tests passed and the Windows package build plus artifact upload passed. The `publish-release` job failed with exit code 1; the public run page exposes only a generic failure annotation, and authenticated job logs were unavailable in this session.
+- Verified that no published release exists for `v0.1.1`. The Windows ZIP and `SHA256SUMS.txt` are available in the Actions artifact; manual release publication remains pending diagnosis or owner action.
+
 ## 2026-12-05 03:11 — Luna — Docs cleanup and Gemini Education tips (WORKTREE PASS; HISTORY BLOCKED)
 
 - Added a Gemini for Education workflow suggestion: use Neon Medium/High for research planning and source review, then Hydrogen Low for drafting, with a note that limits and model availability vary by account.
