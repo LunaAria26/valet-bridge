@@ -351,6 +351,85 @@ class MCPRequestCancellationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stdin.messages[1]["params"]["requestId"], 2)
 
 
+class ToolReplayGuardTests(unittest.IsolatedAsyncioTestCase):
+    def _server(self, server_id, read_only=True):
+        annotations = {"readOnlyHint": True} if read_only else {}
+        return SimpleNamespace(
+            server_id=server_id,
+            alive=True,
+            tools=[{"name": "inspect", "annotations": annotations}],
+            call_tool=AsyncMock(
+                return_value={"content": [{"type": "text", "text": server_id}]}
+            ),
+        )
+
+    async def test_only_read_only_tools_are_replayed(self):
+        server = self._server("alpha")
+        runtime = bridge.Bridge()
+        runtime.servers["alpha"] = server
+        websocket = object()
+        with patch.object(runtime, "_send_client", AsyncMock()) as send:
+            request = {
+                "name": "alpha/inspect",
+                "arguments": {},
+                "turn": "conversation|turn",
+            }
+            await runtime._call_tool(websocket, {"id": 1, **request})
+            await runtime._call_tool(websocket, {"id": 2, **request})
+
+            side_effect_server = self._server("side-effect", read_only=False)
+            runtime.servers["side-effect"] = side_effect_server
+            request["name"] = "side-effect/inspect"
+            await runtime._call_tool(websocket, {"id": 3, **request})
+            await runtime._call_tool(websocket, {"id": 4, **request})
+
+        server.call_tool.assert_awaited_once()
+        self.assertTrue(send.await_args_list[1].args[1]["duplicate"])
+        self.assertEqual(send.await_args_list[1].args[1]["id"], 2)
+        self.assertEqual(side_effect_server.call_tool.await_count, 2)
+
+    async def test_server_scope_is_part_of_read_only_replay_signature(self):
+        alpha = self._server("alpha")
+        beta = self._server("beta")
+        runtime = bridge.Bridge()
+        runtime.servers.update({"alpha": alpha, "beta": beta})
+        websocket = object()
+        with patch.object(runtime, "_send_client", AsyncMock()) as send:
+            base = {
+                "name": "inspect",
+                "arguments": {},
+                "turn": "conversation|turn",
+            }
+            await runtime._call_tool(websocket, {"id": 1, "server": "alpha", **base})
+            await runtime._call_tool(websocket, {"id": 2, "server": "beta", **base})
+
+        alpha.call_tool.assert_awaited_once()
+        beta.call_tool.assert_awaited_once()
+        self.assertEqual(send.await_args_list[1].args[1]["text"], "beta")
+
+    async def test_rejected_server_call_does_not_clear_previous_cache(self):
+        server = self._server("alpha")
+        runtime = bridge.Bridge()
+        runtime.servers["alpha"] = server
+        websocket = object()
+        with patch.object(runtime, "_send_client", AsyncMock()) as send:
+            request = {
+                "name": "alpha/inspect",
+                "arguments": {},
+                "turn": "conversation|turn",
+            }
+            await runtime._call_tool(websocket, {"id": 1, **request})
+            await runtime._call_tool(
+                websocket,
+                {"id": 2, "server": "missing", **request},
+            )
+            await runtime._call_tool(websocket, {"id": 3, **request})
+
+        server.call_tool.assert_awaited_once()
+        self.assertEqual(send.await_args_list[1].args[1]["ok"], False)
+        self.assertTrue(send.await_args_list[2].args[1]["duplicate"])
+
+
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):
         class FakeStdin:

@@ -985,3 +985,17 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (20 tests), `py_compile
   vscode_mcp.py`, and `git diff --check` passed.
 - Next: F4.
+
+## 2026-12-05 01:24 +07 — Luna — LUNA audit F4 (PASS)
+
+- Verified replay responses were checked before server selection/authorization,
+  side-effect tools could be cached, and failed/unknown calls cleared prior
+  cache entries.
+- Moved replay handling after server resolution and isolation, included the
+  selected server in the signature, and restricted caching to explicit
+  `annotations.readOnlyHint: true`. Rejected calls preserve the last valid
+  entry; unannotated tools always execute.
+- Validation: focused `test_bridge_foundation.py` (28 tests) and
+  `git diff --check` passed. Tests cover annotated read-only caching,
+  side-effect re-execution, server scoping, and rejected-call cache retention.
+- Next: F5 (`NEEDS-OWNER-REVIEW` required by plan).

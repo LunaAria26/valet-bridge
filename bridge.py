@@ -273,7 +273,8 @@ MCP_MAX_MESSAGE_BYTES = 128 * 1024 * 1024
 # a stale instance keeps re-sending one identical call - measured: the same
 # `list_dir` every 30-40 s for over an hour because that process still runs the old
 # bundle in memory. Re-running it cannot yield new information, so an identical call
-# that arrives AGAIN right after itself is answered from the previous result.
+# that arrives AGAIN right after itself is answered from the previous result,
+# but only when the server explicitly marks the tool read-only.
 # Deliberately narrow: only a consecutive repeat (list_dir -> write_file -> list_dir
 # is never suppressed) and only within this window.
 DUPLICATE_CALL_TTL = 300.0
@@ -285,8 +286,9 @@ DUPLICATE_CALL_TTL = 300.0
 # (or the workspace probe, which never carries a turn) re-sends the identical call
 # over and over. Running that again multiplies turns in a long chat and is one of
 # the ways such a chat hits provider rate limits, so a turnless repeat is answered
-# from the previous result - but only inside this short window. After it, the call
-# is real work again, which keeps an intentional repeat honest.
+# from the previous result - but only for explicitly read-only tools and inside
+# this short window. After it, the call is real work again, which keeps an
+# intentional repeat honest.
 TURNLESS_REPLAY_TTL = 5.0
 
 LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -1107,58 +1109,11 @@ class Bridge:
             timeout_seconds = max(1.0, min(float(timeout) / 1000, 300.0))
         except (TypeError, ValueError):
             timeout_seconds = 120.0
-        # Replay guard (see DUPLICATE_CALL_TTL): a re-rendered turn re-sends the
-        # call it already ran, so the bridge answers that exact call from the result
-        # it just produced instead of running it again.
-        #
-        # Deduplication is scoped to ONE logical call. The extension states which
-        # turn the call belongs to ("turn": "<conversation>|<turn>"), so an identical
-        # call in a later turn carries a different turn id and really runs - a
-        # legitimate repeat is never answered from a stale result. A caller that
-        # sends no turn id is honoured only inside TURNLESS_REPLAY_TTL: a byte-identical
-        # call seconds apart is a re-render replay, while the same call later is real
-        # work. A caller that really wants the work redone sends "force": true, and
-        # two sockets are never answered from each other's results.
         turn = request.get("turn")
         if isinstance(turn, str):
             turn = turn.strip() or None
         else:
             turn = None
-        try:
-            if turn:
-                sig = json.dumps({"n": name, "a": arguments, "t": turn}, sort_keys=True, ensure_ascii=False)
-                replay_ttl = DUPLICATE_CALL_TTL
-            else:
-                # Turnless: identity is the bare call, honoured only for a few
-                # seconds (see TURNLESS_REPLAY_TTL) so a re-render replay is not
-                # turned into a second real execution.
-                sig = json.dumps({"n": name, "a": arguments}, sort_keys=True, ensure_ascii=False)
-                replay_ttl = TURNLESS_REPLAY_TTL
-        except (TypeError, ValueError):
-            sig = None
-            replay_ttl = DUPLICATE_CALL_TTL
-        client_key = self._client_token(websocket)
-        now = time.time()
-        for stale_key in [k for k, v in self._last_calls.items() if now - v.get("at", 0) > DUPLICATE_CALL_TTL]:
-            self._last_calls.pop(stale_key, None)
-        last = self._last_calls.get(client_key)
-        if (
-            request.get("force") is not True
-            and sig
-            and last
-            and last.get("sig") == sig
-            and now - last.get("at", 0) <= replay_ttl
-        ):
-            cached = dict(last.get("response") or {})
-            if cached:
-                cached["id"] = request_id
-                cached["duplicate"] = True
-                await self._send_client(websocket, cached)
-                log(f"<- {name} (repeated identical call - answered from the previous result)")
-                return
-        # Any different call breaks the chain, so an ordinary repeat after real work
-        # still runs for real.
-        self._last_calls.pop(client_key, None)
         server, tool_name = self._resolve_tool(name)
         # Isolation: the extension states which server is selected. The bridge refuses to
         # run a tool that belongs to any other server (requests without the field keep
@@ -1193,6 +1148,51 @@ class Bridge:
                 },
             )
             return
+        tool_info = next(
+            (tool for tool in server.tools if tool.get("name") == tool_name),
+            {},
+        )
+        annotations = tool_info.get("annotations")
+        cacheable = (
+            isinstance(annotations, dict)
+            and annotations.get("readOnlyHint") is True
+        )
+        sig = None
+        replay_ttl = TURNLESS_REPLAY_TTL
+        if cacheable:
+            try:
+                signature = {"n": name, "a": arguments, "s": server.server_id}
+                if turn:
+                    signature["t"] = turn
+                    replay_ttl = DUPLICATE_CALL_TTL
+                sig = json.dumps(signature, sort_keys=True, ensure_ascii=False)
+            except (TypeError, ValueError):
+                sig = None
+
+        client_key = self._client_token(websocket)
+        now = time.time()
+        for stale_key in [
+            key
+            for key, value in self._last_calls.items()
+            if now - value.get("at", 0) > DUPLICATE_CALL_TTL
+        ]:
+            self._last_calls.pop(stale_key, None)
+        last = self._last_calls.get(client_key)
+        if (
+            request.get("force") is not True
+            and sig
+            and last
+            and last.get("sig") == sig
+            and now - last.get("at", 0) <= replay_ttl
+        ):
+            cached = dict(last.get("response") or {})
+            if cached:
+                cached["id"] = request_id
+                cached["duplicate"] = True
+                await self._send_client(websocket, cached)
+                log(f"<- {name} (repeated identical read-only call - answered from previous result)")
+                return
+        self._last_calls.pop(client_key, None)
         call_id = request_id if request_id is not None else f"{tool_name}-{int(time.time() * 1000)}"
         self.hub.begin(call_id, name, server=server.server_id)
         # Every begun call must be finalised exactly once. A websocket drop cancels
