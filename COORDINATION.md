@@ -33,7 +33,7 @@ One writer per file. See `AGENTS.md` for the full rules.
 | C1 selector audit | OpenCode | B3 | DONE 12-04 10:05 — live DOM evidence recorded in STATUS |
 | C6 review of C1–C3 | Claude | C1–C3 | C1–C3 are DONE; review can start from STATUS + fixtures |
 | F1 README/docs | Luna | E4 | README/TESTING updated 12-04; keep in sync with CHANGELOG |
-| F4 tag `v0.1.0` | User + OpenCode | F1–F3 | Gate met 12-04 10:35: §11.3 twice on fresh chats, no extension console errors, ports 18613/18614 only, snapgent 17613/17614 untouched, README/CHANGELOG written. Awaiting user confirmation to tag. |
+| F4 tag `v0.1.0` | User + OpenCode | DONE | released | 12-04 | Gate met 12-04 10:35 (§11.3 twice on fresh chats, no extension console errors, ports 18613/18614 only, snapgent 17613/17614 untouched, README/CHANGELOG written). User confirmed; annotated tag `v0.1.0` created 10:45. Local only — no remote configured. |
 
 ## Claude account rotation log
 

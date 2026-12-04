@@ -5,6 +5,21 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 10:45 — OpenCode — Tagged `v0.1.0` (release)
+
+- Created the annotated tag **`v0.1.0`** on the release commit (user-confirmed in
+  `PLAN.md` F4, which requires OpenCode + user). Message records the scope, the
+  two verified live passes, and the port coexistence guarantee.
+- Version consistency: `gemini-extension/manifest.json` → `"version": "0.1.0"`;
+  `package.json` is the test harness only (no version field, private). `CHANGELOG.md`
+  has a matching `[0.1.0] — 2026-12-04` section.
+- Gate evidence is the 10:35 entry: §11.3 twice on fresh chats, no extension
+  console errors, only 18613/18614 in use, snapgent 17613/17614 untouched,
+  README/CHANGELOG written.
+- No git remote is configured, so the tag is local only. Pushing/publishing is a
+  separate decision (needs a remote and a licence/attribution review first).
+- Working tree clean after the tag; no code changes in this step.
+
 ## 2026-12-04 10:35 — OpenCode — Second full pass on a fresh chat + v0.1.0 gate check (PASS)
 
 - **Second independent pass** on a brand-new conversation (`/app` → `c833be6e5fddae6b`), after the first pass at 10:00 (`75cf8967…`):
