@@ -58,6 +58,8 @@ All notable changes to Gemini Connector. This project follows
   the next frame or fail every pending request.
 - `read_file_lines` now reads directly from disk beyond `read_file`'s character
   cap; truncated outlines include an explicit warning.
+- Workspace subprocess output now labels and includes both stdout and stderr,
+  including on nonzero exits.
 
 ## [0.1.0] — 2026-12-04
 

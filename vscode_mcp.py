@@ -277,7 +277,12 @@ def _run_process(command: List[str], root: Path, timeout: int = 30) -> str:
                 pass
             process.communicate()
         raise
-    output = stdout.strip() or stderr.strip() or "(no output)"
+    output_parts = []
+    if stdout.strip():
+        output_parts.append(f"stdout:\n{stdout.strip()}")
+    if stderr.strip():
+        output_parts.append(f"stderr:\n{stderr.strip()}")
+    output = "\n".join(output_parts) or "(no output)"
     if process.returncode:
         raise RuntimeError(
             f"Command exited with status {process.returncode}:\n{output[:MAX_FILE_CHARS]}"

@@ -964,3 +964,13 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (17 tests), `py_compile
   vscode_mcp.py`, and `git diff --check` passed.
 - Next: F2.
+
+## 2026-12-05 01:20 +07 — Luna — LUNA audit F2 (PASS)
+
+- Verified `_run_process()` returned stdout *or* stderr, hiding stderr whenever
+  stdout was nonempty.
+- It now labels and combines nonempty stdout/stderr for both successful output
+  and command errors.
+- Validation: focused `test_vscode_mcp.py` (18 tests), `py_compile
+  vscode_mcp.py`, and `git diff --check` passed.
+- Next: F3.

@@ -263,8 +263,19 @@ class ProcessExecutionTests(unittest.TestCase):
         with patch.object(vscode_mcp.subprocess, "Popen", return_value=process) as popen:
             output = vscode_mcp._run_process(["tool"], Path("."), timeout=5)
 
-        self.assertEqual(output, "ok")
+        self.assertEqual(output, "stdout:\nok")
         self.assertIs(popen.call_args.kwargs["stdin"], vscode_mcp.subprocess.DEVNULL)
+
+    def test_command_error_includes_labeled_stdout_and_stderr(self):
+        process = SimpleNamespace(returncode=1)
+        process.communicate = Mock(return_value=("compiler output", "diagnostic detail"))
+        with patch.object(vscode_mcp.subprocess, "Popen", return_value=process):
+            with self.assertRaises(RuntimeError) as raised:
+                vscode_mcp._run_process(["tool"], Path("."), timeout=5)
+
+        message = str(raised.exception)
+        self.assertIn("stdout:\ncompiler output", message)
+        self.assertIn("stderr:\ndiagnostic detail", message)
 
     def test_windows_timeout_terminates_process_tree_and_reaps_parent(self):
         process = SimpleNamespace(pid=1234, returncode=None)
