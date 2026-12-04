@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse
 from urllib.request import urlopen
@@ -27,11 +27,12 @@ _configure_stdio()
 
 IGNORED_DIRECTORIES = {
     ".git", ".hg", ".svn", ".venv", "venv", "node_modules",
-    "__pycache__", ".pytest_cache", ".mypy_cache", ".next", "dist", "build",
+    "__pycache__", ".pytest_cache", ".mypy_cache", ".next",
 }
 MAX_RESULTS = 500
 MAX_FILE_CHARS = 200_000
 MAX_READ_FILES_TOTAL_CHARS = 1_000_000
+MAX_SEARCH_FILE_BYTES = 2 * 1024 * 1024
 SAFE_PROJECT_SCRIPTS = {"build", "check", "format", "lint", "test", "typecheck"}
 _ROOT_CACHE_TTL_SECONDS = 5
 _ROOT_CACHE: Optional[Path] = None
@@ -228,6 +229,38 @@ def _iter_files(base: Path) -> Iterable[Path]:
                 yield candidate
 
 
+def _read_searchable_text(file_path: Path) -> Tuple[Optional[str], Optional[str]]:
+    try:
+        with file_path.open("rb") as file:
+            data = file.read(MAX_SEARCH_FILE_BYTES + 1)
+    except OSError:
+        return None, "unreadable"
+    if len(data) > MAX_SEARCH_FILE_BYTES:
+        return None, "too_large"
+    if b"\0" in data:
+        return None, "binary"
+    return data.decode("utf-8", errors="replace"), None
+
+
+def _append_search_warning(
+    results: List[Dict[str, Any]], skipped: Dict[str, int]
+) -> None:
+    if not any(skipped.values()):
+        return
+    details = ", ".join(
+        f"{count} {label}"
+        for label, count in (
+            ("too large", skipped["too_large"]),
+            ("binary", skipped["binary"]),
+            ("unreadable", skipped["unreadable"]),
+        )
+        if count
+    )
+    if len(results) >= MAX_RESULTS:
+        del results[MAX_RESULTS - 1:]
+    results.append({"warning": f"Skipped files during search ({details})."})
+
+
 def _terminate_process_tree(process: subprocess.Popen) -> None:
     if os.name == "nt":
         try:
@@ -348,15 +381,27 @@ def list_tree(path: str = ".", max_depth: int = 3) -> List[Dict[str, Any]]:
     for current, dirs, files in os.walk(target):
         current_path = Path(current)
         depth = len(current_path.relative_to(target).parts)
+        symlink_dirs = [
+            name for name in dirs
+            if name not in IGNORED_DIRECTORIES and (current_path / name).is_symlink()
+        ]
         dirs[:] = sorted(
             name for name in dirs
-            if name not in IGNORED_DIRECTORIES
+            if name not in IGNORED_DIRECTORIES and name not in symlink_dirs
         )
-        for name in sorted(dirs) + sorted(files):
+        symlink_files = [
+            name for name in files if (current_path / name).is_symlink()
+        ]
+        regular_files = [name for name in files if name not in symlink_files]
+        for name in sorted(dirs) + sorted(regular_files) + sorted(symlink_dirs) + sorted(symlink_files):
             entry_path = current_path / name
             result.append({
                 "path": _relative(entry_path, root),
-                "type": "directory" if entry_path.is_dir() else "file",
+                "type": (
+                    "symlink" if entry_path.is_symlink()
+                    else "directory" if entry_path.is_dir()
+                    else "file"
+                ),
             })
             if len(result) >= MAX_RESULTS:
                 return result
@@ -390,13 +435,16 @@ def search_files(path: str, query: str, file_pattern: str = "*", case_sensitive:
         raise ValueError("Search query cannot be empty.")
     needle = query if case_sensitive else query.lower()
     matches: List[Dict[str, Any]] = []
+    skipped = {"too_large": 0, "binary": 0, "unreadable": 0}
     files = [target] if target.is_file() else _iter_files(target)
     for file_path in files:
         if not fnmatch.fnmatch(file_path.name, file_pattern):
             continue
-        try:
-            text = file_path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        text, skip_reason = _read_searchable_text(file_path)
+        if skip_reason:
+            skipped[skip_reason] += 1
+            continue
+        if text is None:
             continue
         for line_number, line in enumerate(text.splitlines(), start=1):
             haystack = line if case_sensitive else line.lower()
@@ -407,7 +455,9 @@ def search_files(path: str, query: str, file_pattern: str = "*", case_sensitive:
                     "text": line[:500],
                 })
                 if len(matches) >= MAX_RESULTS:
+                    _append_search_warning(matches, skipped)
                     return matches
+    _append_search_warning(matches, skipped)
     return matches
 
 
@@ -432,13 +482,16 @@ def find_references(
         needle = rf"(?<!\w){needle}(?!\w)"
     matcher = re.compile(needle, 0 if case_sensitive else re.IGNORECASE)
     matches: List[Dict[str, Any]] = []
+    skipped = {"too_large": 0, "binary": 0, "unreadable": 0}
     files = [target] if target.is_file() else _iter_files(target)
     for file_path in files:
         if not fnmatch.fnmatch(file_path.name, file_pattern):
             continue
-        try:
-            text = file_path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        text, skip_reason = _read_searchable_text(file_path)
+        if skip_reason:
+            skipped[skip_reason] += 1
+            continue
+        if text is None:
             continue
         for line_number, line in enumerate(text.splitlines(), start=1):
             for match in matcher.finditer(line):
@@ -450,7 +503,9 @@ def find_references(
                     "text": line[:500],
                 })
                 if len(matches) >= MAX_RESULTS:
+                    _append_search_warning(matches, skipped)
                     return matches
+    _append_search_warning(matches, skipped)
     return matches
 
 
@@ -913,10 +968,10 @@ TOOLS = [
     _tool("get_workspace_info", "Get the active VS Code workspace name, path, and Git status.", {}),
     _tool("get_project_info", "Inspect common project manifests and package scripts.", {}),
     _tool("list_dir", "List files and folders in the workspace.", {"path": STR}),
-    _tool("list_tree", "List a bounded tree of workspace files and folders.", {"path": STR, "max_depth": {"type": "integer", "minimum": 0, "maximum": 8}}),
+    _tool("list_tree", "List a bounded workspace tree; symlinks are labeled but not traversed, and build/dist are included.", {"path": STR, "max_depth": {"type": "integer", "minimum": 0, "maximum": 8}}),
     _tool("find_files", "Find workspace files by glob pattern.", {"path": STR, "pattern": STR}),
-    _tool("search_files", "Search text in workspace files.", {"path": STR, "query": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}}, ["path", "query"]),
-    _tool("find_references", "Find literal symbol references with optional whole-word matching.", {"path": STR, "symbol": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}, "whole_word": {"type": "boolean"}}, ["path", "symbol"]),
+    _tool("search_files", "Search workspace text files; binary, unreadable, and files over 2 MiB are skipped and summarized in a warning result.", {"path": STR, "query": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}}, ["path", "query"]),
+    _tool("find_references", "Find literal references; binary, unreadable, and files over 2 MiB are skipped and summarized in a warning result.", {"path": STR, "symbol": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}, "whole_word": {"type": "boolean"}}, ["path", "symbol"]),
     _tool("get_bridge_health", "Get read-only local bridge connection, call latency, and recent error status.", {}),
     _tool("read_file", "Read a UTF-8 text file in the workspace.", {"path": STR}, ["path"]),
     _tool("read_files", "Read up to 50 workspace files with per-file errors and a 1,000,000-character combined content limit.", {"paths": {"type": "array", "items": STR}}, ["paths"]),

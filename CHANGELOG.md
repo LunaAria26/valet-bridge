@@ -83,6 +83,9 @@ All notable changes to Gemini Connector. This project follows
 - `move_file` supports case-only Windows renames; `read_files` returns partial
   results after per-file errors and limits combined content to 1,000,000
   characters.
+- Workspace searches now skip binary, unreadable, and files over 2 MiB with a
+  warning summary; tree listings label symlinks without traversing them, and
+  include `dist`/`build` directories.
 
 ## [0.1.0] — 2026-12-04
 

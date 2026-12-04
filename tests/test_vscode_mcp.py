@@ -93,6 +93,54 @@ class FindReferencesTests(unittest.TestCase):
         self.assertEqual(files, [])
 
 
+class SearchFileLimitTests(unittest.TestCase):
+    def test_search_and_references_skip_large_and_binary_files_with_warning(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "normal.py").write_text("needle\n", encoding="utf-8")
+            (root / "large.py").write_text("needle " + ("x" * 50), encoding="utf-8")
+            (root / "binary.bin").write_bytes(b"needle\x00binary")
+
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                with patch.object(vscode_mcp, "MAX_SEARCH_FILE_BYTES", 32):
+                    search = vscode_mcp.search_files(".", "needle", case_sensitive=True)
+                    references = vscode_mcp.find_references(
+                        ".", "needle", whole_word=False
+                    )
+
+        for results in (search, references):
+            self.assertEqual([item["path"] for item in results if "path" in item], ["normal.py"])
+            self.assertIn("1 too large, 1 binary", results[-1]["warning"])
+
+    def test_list_tree_does_not_follow_symlink_dirs_and_includes_build_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            linked_dir = root / "linked-dir"
+            linked_dir.mkdir()
+            (linked_dir / "secret.txt").write_text("hidden", encoding="utf-8")
+            for name in ("build", "dist"):
+                output_dir = root / name
+                output_dir.mkdir()
+                (output_dir / "output.txt").write_text("output", encoding="utf-8")
+
+            original_is_symlink = Path.is_symlink
+
+            def mark_link(path):
+                return path == linked_dir or original_is_symlink(path)
+
+            with patch.object(Path, "is_symlink", mark_link):
+                with patch.object(vscode_mcp, "get_root", return_value=root):
+                    tree = vscode_mcp.list_tree(".")
+
+        entries = {item["path"]: item["type"] for item in tree}
+        self.assertEqual(entries["linked-dir"], "symlink")
+        self.assertNotIn("linked-dir/secret.txt", entries)
+        self.assertEqual(entries["build"], "directory")
+        self.assertEqual(entries["dist"], "directory")
+        self.assertIn("build/output.txt", entries)
+        self.assertIn("dist/output.txt", entries)
+
+
 class FileReadRangeTests(unittest.TestCase):
     def test_line_range_reads_past_read_file_limit_and_outline_warns(self):
         with tempfile.TemporaryDirectory() as directory:

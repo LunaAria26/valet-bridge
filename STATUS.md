@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:04 — Luna — LUNA_PLAN F14 bounded workspace search (PASS)
+
+- Verified recursive search/reference read every file fully, `list_tree` followed symlinks for classification, and `dist`/`build` were silently excluded by `IGNORED_DIRECTORIES`.
+- Search/reference now read no more than 2 MiB per file, skip binary/unreadable/oversized files, and append a summary warning when files are skipped. Tree listing labels symlinks without descending through them; `dist` and `build` are no longer ignored.
+- Tests cover warning counts for binary/oversized files, symlink non-traversal, and visibility of build outputs.
+- Focused test: `python -m unittest tests.test_vscode_mcp.SearchFileLimitTests tests.test_vscode_mcp.FindReferencesTests -v` — PASS (5 tests).
+- Commit: `[F14] Bound recursive search and expose skipped files`.
+
 ## 2026-12-05 00:58 — Luna — LUNA_PLAN F13 move/read batch edge cases (PASS)
 
 - Verified the source-symlink move behavior was already fixed in S6: `move_file` preserves the final symlink path, and the existing regression test covers moving it.
