@@ -45,6 +45,9 @@ All notable changes to Gemini Connector. This project follows
   the per-server write lock forever.
 - MCP request timeouts/disconnects now send `notifications/cancelled`; timed-out
   Windows workspace commands attempt to terminate their full process tree.
+- VS Code workspace discovery now caches a recently valid root briefly, retries
+  transient misses, warns about invalid workspace environment paths, and matches
+  Windows editor process names exactly.
 
 ## [0.1.0] — 2026-12-04
 

@@ -149,6 +149,67 @@ class BridgeHealthToolTests(unittest.TestCase):
                 vscode_mcp.get_bridge_health()
 
 
+class WorkspaceDiscoveryTests(unittest.TestCase):
+    def test_invalid_environment_warns_and_retries_discovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            stderr = io.StringIO()
+            with patch.dict(vscode_mcp.os.environ, {"ZS_WORKSPACE": "missing"}, clear=True):
+                with patch.object(vscode_mcp, "_ROOT_CACHE", None):
+                    with patch.object(vscode_mcp, "_ROOT_CACHE_EXPIRES_AT", 0):
+                        with patch.object(vscode_mcp.time, "monotonic", return_value=100):
+                            with patch.object(
+                                vscode_mcp,
+                                "_discover_vscode_active_folder",
+                                side_effect=[None, root],
+                            ) as discover:
+                                with patch.object(sys, "stderr", stderr):
+                                    active = vscode_mcp._vscode_active_folder()
+
+        self.assertEqual(active, root)
+        self.assertEqual(discover.call_count, 2)
+        self.assertIn("Ignoring ZS_WORKSPACE", stderr.getvalue())
+
+    def test_recent_valid_root_is_cached(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            with patch.dict(vscode_mcp.os.environ, {}, clear=True):
+                with patch.object(vscode_mcp, "_ROOT_CACHE", root):
+                    with patch.object(vscode_mcp, "_ROOT_CACHE_EXPIRES_AT", 110):
+                        with patch.object(vscode_mcp.time, "monotonic", return_value=100):
+                            with patch.object(
+                                vscode_mcp, "_discover_vscode_active_folder"
+                            ) as discover:
+                                self.assertEqual(vscode_mcp._vscode_active_folder(), root)
+
+        discover.assert_not_called()
+
+    def test_windows_process_detection_matches_executable_names_exactly(self):
+        with patch.object(vscode_mcp.sys, "platform", "win32"):
+            with patch.object(vscode_mcp, "_vscode_storage_paths", return_value=[]) as paths:
+                with patch.object(
+                    vscode_mcp.subprocess,
+                    "run",
+                    return_value=SimpleNamespace(
+                        returncode=0,
+                        stdout='"NotCode.exe","1234","Console","1","1,234 K"\n',
+                    ),
+                ):
+                    self.assertIsNone(vscode_mcp._discover_vscode_active_folder())
+                paths.assert_not_called()
+
+                with patch.object(
+                    vscode_mcp.subprocess,
+                    "run",
+                    return_value=SimpleNamespace(
+                        returncode=0,
+                        stdout='"Code - Insiders.exe","1234","Console","1","1,234 K"\n',
+                    ),
+                ):
+                    self.assertIsNone(vscode_mcp._discover_vscode_active_folder())
+                paths.assert_called_once_with()
+
+
 class ToolDescriptionTests(unittest.TestCase):
     def test_run_command_discloses_unrestricted_windows_shell_behavior(self):
         tool = next(tool for tool in vscode_mcp.TOOLS if tool["name"] == "run_command")

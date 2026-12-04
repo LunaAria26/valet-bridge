@@ -895,3 +895,16 @@ Newest entry on top. Format:
   decision; deferred it for owner approval as directed.
 - No runtime change or test was needed for this review-only disposition.
 - Next: R13.
+
+## 2026-12-05 01:08 +07 — Luna — LUNA audit R13 (PASS; residuals [VERIFY])
+
+- Verified workspace detection launched `tasklist` each lookup, accepted process
+  names by substring, and silently fell through from invalid environment paths.
+- Added a five-second cache for valid roots, one fresh-detection retry, explicit
+  warnings for invalid `ZS_WORKSPACE`/`VSCODE_WORKSPACE`, and exact CSV process
+  image matching.
+- Validation: focused `test_vscode_mcp.py` (14 tests), `py_compile
+  vscode_mcp.py`, and `git diff --check` passed.
+- `[VERIFY]` Multi-root `.code-workspace`, non-file URI schemes, and choosing
+  among multiple VS Code product storage files remain unhandled.
+- Next: R14.

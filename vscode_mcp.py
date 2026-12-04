@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import csv
 import fnmatch
 import json
 import os
@@ -6,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 from urllib.error import URLError
@@ -28,19 +30,58 @@ IGNORED_DIRECTORIES = {
 MAX_RESULTS = 500
 MAX_FILE_CHARS = 200_000
 SAFE_PROJECT_SCRIPTS = {"build", "check", "format", "lint", "test", "typecheck"}
+_ROOT_CACHE_TTL_SECONDS = 5
+_ROOT_CACHE: Optional[Path] = None
+_ROOT_CACHE_EXPIRES_AT = 0.0
 
 
 def _vscode_active_folder() -> Optional[Path]:
-    env_dir = os.environ.get("ZS_WORKSPACE") or os.environ.get("VSCODE_WORKSPACE")
-    if env_dir:
-        cand = Path(env_dir).resolve()
-        if cand.is_dir():
-            return cand
+    global _ROOT_CACHE, _ROOT_CACHE_EXPIRES_AT
 
+    for env_name in ("ZS_WORKSPACE", "VSCODE_WORKSPACE"):
+        env_dir = os.environ.get(env_name)
+        if not env_dir:
+            continue
+        try:
+            candidate = Path(env_dir).expanduser().resolve()
+        except (OSError, RuntimeError, ValueError) as error:
+            _warn_workspace_discovery(f"Ignoring invalid {env_name}: {error}")
+            continue
+        if candidate.is_dir():
+            _ROOT_CACHE = candidate
+            _ROOT_CACHE_EXPIRES_AT = time.monotonic() + _ROOT_CACHE_TTL_SECONDS
+            return candidate
+        _warn_workspace_discovery(f"Ignoring {env_name}; not a directory: {candidate}")
+
+    now = time.monotonic()
+    if _ROOT_CACHE is not None and now < _ROOT_CACHE_EXPIRES_AT:
+        if _ROOT_CACHE.is_dir():
+            return _ROOT_CACHE
+        _ROOT_CACHE = None
+        _ROOT_CACHE_EXPIRES_AT = 0.0
+
+    for _ in range(2):
+        candidate = _discover_vscode_active_folder()
+        if candidate is not None:
+            _ROOT_CACHE = candidate
+            _ROOT_CACHE_EXPIRES_AT = time.monotonic() + _ROOT_CACHE_TTL_SECONDS
+            return candidate
+    return None
+
+
+def _warn_workspace_discovery(message: str) -> None:
+    try:
+        sys.stderr.write(f"VS Code workspace discovery: {message}\n")
+        sys.stderr.flush()
+    except (OSError, ValueError):
+        pass
+
+
+def _discover_vscode_active_folder() -> Optional[Path]:
     if sys.platform == "win32":
         try:
             result = subprocess.run(
-                ["tasklist", "/NH"],
+                ["tasklist", "/FO", "CSV", "/NH"],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -49,11 +90,22 @@ def _vscode_active_folder() -> Optional[Path]:
                 check=False,
             )
             if result.returncode != 0:
+                _warn_workspace_discovery(
+                    f"tasklist exited with status {result.returncode}"
+                )
                 return None
-            valid_procs = ("Code.exe", "Code - Insiders.exe", "VSCodium.exe")
-            if not any(proc in result.stdout for proc in valid_procs):
+            process_names = {
+                row[0].strip().casefold()
+                for row in csv.reader(result.stdout.splitlines())
+                if row
+            }
+            valid_procs = {"code.exe", "code - insiders.exe", "vscodium.exe"}
+            if not process_names.intersection(valid_procs):
                 return None
-        except (subprocess.SubprocessError, OSError):
+        except (subprocess.SubprocessError, OSError, csv.Error) as error:
+            _warn_workspace_discovery(
+                f"could not inspect running VS Code processes: {error}"
+            )
             return None
 
     all_paths = list(_vscode_storage_paths())
