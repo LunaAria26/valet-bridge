@@ -730,3 +730,16 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp_encoding.py` (7 tests) and
   `git diff --check` passed.
 - Next: S7.
+
+## 2026-12-05 00:38 +07 — Luna — LUNA audit S7 (PASS; NEEDS-OWNER-REVIEW)
+
+- Verified MCP launch builds `env` with `os.environ.copy()` and overlays
+  server-specific environment values.
+- Preserved compatibility rather than filtering potentially required variables.
+  Added README/CHANGELOG disclosure and a launch test confirming both inherited
+  and configured environment entries reach the child process.
+- Validation: focused `test_bridge_foundation.py` (8 tests) and
+  `git diff --check` passed.
+- Owner decision remains open: define required variables before applying an
+  allowlist or sensitive-variable filter.
+- Next: S8.

@@ -30,7 +30,7 @@ Gejala nyata yang dilaporkan: error `vscode MCP server stopped` dan sesekali `Op
 - [x] S4 Verified the stream gate checked only Origin, and the CORS helper echoed any nonempty Origin. Routes now require Host `127.0.0.1` or `localhost` with the configured stream port; CORS helper independently checks the allowlist. Tests cover invalid/wrong-port hosts and allowed localhost.
 - [x] S5 Verified client frames accepted arbitrary event names and could override `seq`/`at`; `self` could break keyword dispatch. Added a fixed event allowlist, reserved internal fields, SSE newline sanitation, and 256 KiB serialized-frame bound (oversize frames retain only metadata). Regression tests cover injection, reserved keys, and size.
 - [x] S6 Verified delete/move resolved final symlinks and `.git` delete protection was case-sensitive. Final symlinks are now preserved for delete/move, and `.git` matching is case-insensitive. A deterministic test simulates symlink resolution (actual symlink creation requires an unavailable Windows privilege here) and verifies target preservation.
-- [ ] S7 (rendah) Proses anak MCP mewarisi seluruh `os.environ` bridge (bridge.py sekitar baris 343), termasuk ke run_command. Perbaikan: whitelist atau filter variabel sensitif `[NEEDS-OWNER-REVIEW]` karena bisa memutus alur yang bergantung env.
+- [x] S7 [NEEDS-OWNER-REVIEW: choose an allowlist/filter policy only after identifying required runtime variables.] Verified `MCPServer.start` copies the complete bridge environment then overlays per-server config. Preserved behavior; documented inheritance and added a regression test confirming inherited and configured values.
 - [ ] S8 (sedang, dokumentasi) run_project_script tidak benar-benar aman karena menjalankan isi package.json yang bisa diubah lewat write_file/edit_file. Minimal: perjelas deskripsi dan dokumentasi; opsi lanjutan `[NEEDS-OWNER-REVIEW]`.
 - [ ] S9 (rendah) Celah TOCTOU antara cek path dan akses file. Catat saja di dokumentasi risiko kecuali ada perbaikan murah.
 
@@ -99,7 +99,7 @@ Urutkan dengan R1-R4 dulu, karena paling mungkin menjadi penyebab.
 
 - Baseline test (sebelum perubahan): PASS `npm test` (static guard, 16 parser assertions, 2 Gemini fixtures, browser layout, 115 Python unittest; 1.225s).
 - Branch: `fix/luna-audit-2026-12-05` (dibuat dari `feature/valet`; worktree awal hanya memiliki `LUNA_PLAN.md` untracked).
-- Item selesai / commit: S1 documented with compatibility-preserving warning and regression test (`6a77e35`); S2 blocks `.git` mutations (`ad10fa9`); S3 skips search/list symlinks (`7979ce6`); S4 checks stream Host/CORS allowlist (`1e4acc7`); S5 validates/bounds progress frames (`14840f9`); S6 handles symlink mutations and case-insensitive `.git` protection (commit pending).
+- Item selesai / commit: S1 documented with compatibility-preserving warning and regression test (`6a77e35`); S2 blocks `.git` mutations (`ad10fa9`); S3 skips search/list symlinks (`7979ce6`); S4 checks stream Host/CORS allowlist (`1e4acc7`); S5 validates/bounds progress frames (`14840f9`); S6 handles symlink mutations and case-insensitive `.git` protection (`9aa9b95`); S7 documents inherited MCP environment with regression test (`[S7] document MCP child environment inheritance`).
 - Item skip / blocked / butuh keputusan pemilik: ...
 
 ## 8. Prompt untuk Luna

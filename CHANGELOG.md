@@ -17,6 +17,8 @@ All notable changes to Gemini Connector. This project follows
   fields, and a bounded payload size.
 - File deletion and moves now act on a final symlink itself instead of its
   target; deletion protects `.git` path segments without case sensitivity.
+- MCP subprocesses continue to inherit the bridge environment; filtering is
+  deferred pending an owner-approved compatibility policy.
 
 ## [0.1.0] — 2026-12-04
 

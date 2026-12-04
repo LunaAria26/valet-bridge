@@ -119,6 +119,9 @@ If that extension also injects on Gemini, avoid two bars by either:
   so shell metacharacters are interpreted; it is not constrained by the
   `run_project_script` script-name list. Treat page content as untrusted and
   supervise Gemini sessions that can invoke tools.
+- MCP child processes inherit the bridge environment, with server-specific
+  `config.json` values overlaid. Filtering is pending an owner-approved
+  compatibility policy.
 
 ## Development
 

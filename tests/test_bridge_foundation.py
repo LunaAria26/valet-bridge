@@ -2,7 +2,7 @@ import asyncio
 import os
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import bridge
 
@@ -105,6 +105,28 @@ class ExternalStopEventTests(unittest.IsolatedAsyncioTestCase):
                 patcher.stop()
             bridge.PORT, bridge.STREAM_PORT = original[0], original[1]
             bridge.ALLOWED_EXTENSION_IDS, bridge.EXTRA_ORIGINS = original[2], original[3]
+
+
+class MCPEnvironmentTests(unittest.IsolatedAsyncioTestCase):
+    async def test_mcp_child_inherits_bridge_environment_and_server_overrides(self):
+        process = type("FakeProcess", (), {"pid": 123, "returncode": 0, "stdin": None})()
+        server = bridge.MCPServer(
+            "test",
+            {"command": "fake-mcp", "args": [], "env": {"LUNA_SERVER_OVERRIDE": "config"}},
+        )
+        spawn = AsyncMock(return_value=process)
+        with patch.dict(os.environ, {"LUNA_BRIDGE_ENV_TEST": "inherited"}, clear=False):
+            with patch.object(bridge.asyncio, "create_subprocess_exec", spawn):
+                with patch.object(server, "_request", AsyncMock(side_effect=[{}, {"tools": []}])):
+                    with patch.object(server, "_notify", AsyncMock()):
+                        with patch.object(server, "_read_stdout", AsyncMock()):
+                            with patch.object(server, "_read_stderr", AsyncMock()):
+                                self.assertTrue(await server.start())
+            child_env = spawn.await_args.kwargs["env"]
+
+        self.assertEqual(child_env["LUNA_BRIDGE_ENV_TEST"], "inherited")
+        self.assertEqual(child_env["LUNA_SERVER_OVERRIDE"], "config")
+        await server.stop()
 
 
 if __name__ == "__main__":
