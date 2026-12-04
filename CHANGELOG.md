@@ -49,7 +49,9 @@ First Gemini-only release, forked from snapgentV3 (GPL-3.0-or-later).
 
 ### Known limitations
 
-- Thinking turns (`model-thoughts`) are not exercised live yet.
+- Thinking turns: Gemini exposes reasoning in `<thinking-overlay>` outside
+  `message-content`, which the connector never reads, so reasoning is excluded
+  structurally. The legacy `model-thoughts` selector is inert on current builds.
 - Windows binaries are prebuilt; other platforms run `bridge.py`.
 - `run_command` uses `cmd.exe /c` on Windows, so shell metacharacters are
   interpreted.

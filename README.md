@@ -66,9 +66,11 @@ snapgent also injects on Gemini. To avoid two bars, either:
 
 ## Known limitations (v0.1.0)
 
-- The "thinking" path (`model-thoughts`) has not been exercised live: the test
-  account produced no thinking turns. Commands drafted inside reasoning are
-  excluded by selector, but that branch is covered by fixtures only.
+- The "thinking" branch: current Gemini builds surface reasoning in
+  `<thinking-overlay>`, which sits outside `message-content`; the connector reads
+  only `message-content`, so reasoning text is excluded structurally. The legacy
+  `model-thoughts` selector is inert here. If a future build moves reasoning
+  inside `message-content`, re-audit before trusting it.
 - Behaviour depends on Gemini's own model picker; the connector does not pin a
   model. Model choice is account-specific and may change between sessions.
 - Windows build only (`bridge.exe` / `vscode_mcp.exe` are prebuilt). On other

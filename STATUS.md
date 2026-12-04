@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 10:25 — OpenCode — Thinking-model branch checked live (PASS, no code change)
+
+- Switched the account to Gemini's **Analisis lebih dalam (4 Neon)** mode through its own picker, ran one read-only task (`git_status`), then switched back to **Bantuan sehari-hari (4 Hydrogen)**. The picker label confirmed both transitions.
+- The loop worked on the thinking model: `tool.start`/`tool.done` for `git_status`, result injected (`33/33`), reply read, `loop.end`. Bridge log: `10:20:56 <- git_status (## master)`.
+- `model-thoughts` is **not** emitted by this Gemini build: 0 elements, before and after the thinking turn. Reasoning is surfaced through `<thinking-overlay>` (empty while collapsed) which sits **outside** `message-content`. Because `itemText()`/`classifyText()` read only `message-content` for assistant turns, reasoning text is structurally excluded from command parsing even without the `model-thoughts` selector. The selector is inert but harmless; no code change.
+- Remaining risk, documented rather than fixed: if a future Gemini build moved reasoning *inside* `message-content`, a command drafted in reasoning would become parseable. Re-check `message-content > thinking-overlay` when the provider is next audited.
+- Mode restored to the account's original setting; no model preference was left changed.
+
 ## 2026-12-04 10:20 — OpenCode — Live fixture, parser edge tests, Stop/reload verification, v0.1.0 docs (PASS)
 
 - **B4 — live fixture captured.** `tests/fixtures/gemini-live-2026-12.html` is a sanitized capture of the real conversation from 10:05: the user task turn, the fence-less `JSON{"command":"get_workspace_info","params":{}}` reply inside `code-block.zs-tool-hide`, and the chip-only result turn. Angular `_ngcontent`/`_nghost` attributes, `jslog`, inline styles, icons, and long text nodes were removed; no account identity is present. The composer is a compact structural replica (`input-area-v2` + `.ql-editor` + send button).

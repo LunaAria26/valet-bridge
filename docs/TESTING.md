@@ -190,6 +190,9 @@ does not re-run historical commands.
 - [ ] Confirm the connector submits through Gemini's Send control and never
   activates the microphone/Dictation control.
 - [ ] Confirm Stop halts the loop, and page reload leaves the composer usable.
+- [ ] Once per release, switch Gemini to a thinking mode, run one read-only tool
+  task, and confirm the loop still completes and no reasoning text is executed;
+  switch back afterwards.
 - [ ] Check the console for new errors and verify there is no duplicate bar.
 
 Do not deliberately disconnect a bridge or induce a tool error if the workspace
