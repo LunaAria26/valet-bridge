@@ -42,6 +42,19 @@ class VscodeFileEncodingTests(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), "before")
             self.assertEqual(list(root.glob(".sample.txt.*.tmp")), [])
 
+    def test_edit_file_explains_line_ending_and_whitespace_mismatches(self):
+        examples = (
+            ("first\r\nsecond", "first\nsecond", "line-ending mismatch"),
+            ("const value = 1;", "const  value = 1;", "whitespace mismatch"),
+        )
+        for content, old_text, hint in examples:
+            with self.subTest(hint=hint), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                (root / "sample.txt").write_bytes(content.encode("utf-8"))
+                with patch.object(vscode_mcp, "get_root", return_value=root):
+                    with self.assertRaisesRegex(ValueError, hint):
+                        vscode_mcp.edit_file("sample.txt", old_text, "replacement")
+
     def test_edit_file_preserves_existing_mode(self):
         if os.name == "nt":
             self.skipTest("POSIX permission bits are not available on Windows")

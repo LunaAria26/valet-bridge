@@ -89,6 +89,8 @@ All notable changes to Gemini Connector. This project follows
 - Test execution now falls back to pytest/.NET when a package has no test
   script; project manifests are discovered recursively, and workspace info
   accurately describes its Git-repository boolean.
+- `edit_file` errors now suggest likely line-ending or whitespace mismatches
+  when the requested exact text is absent.
 
 ## [0.1.0] — 2026-12-04
 

@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 01:07 — Luna — LUNA_PLAN F16 edit mismatch hints (PASS)
+
+- Verified `edit_file` exposed only `"The exact old_text was not found."` when text differed.
+- Added bounded diagnostics identifying likely LF/CRLF-only differences or whitespace differences, with an explicit exact-match checklist otherwise.
+- Regression tests cover LF/CRLF and spacing mismatches without modifying file contents.
+- Focused test: `python -m unittest tests.test_vscode_mcp_encoding.VscodeFileEncodingTests -v` — PASS (8 tests, 1 Windows platform skip).
+- Commit: `[F16] Explain exact edit mismatch causes`.
+
 ## 2026-12-05 01:06 — Luna — LUNA_PLAN F15 project discovery/test selection (PASS)
 
 - Verified `run_tests` selected a package script solely because `package.json` existed, `get_project_info` searched only root manifests, and `get_workspace_info` claimed to return Git status while returning only a repository boolean.

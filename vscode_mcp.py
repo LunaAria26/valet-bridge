@@ -707,6 +707,20 @@ def _read_text_for_edit(target: Path) -> str:
         raise ValueError(f"File is not valid UTF-8; refusing to modify it: {target}") from error
 
 
+def _edit_mismatch_hint(content: str, old_text: str) -> str:
+    if len(content) > 1_000_000 or len(old_text) > 100_000:
+        return " Matching is exact; check whitespace, LF/CRLF line endings, and the current file contents."
+    normalized_content = content.replace("\r\n", "\n").replace("\r", "\n")
+    normalized_old = old_text.replace("\r\n", "\n").replace("\r", "\n")
+    if normalized_old in normalized_content:
+        return " A LF/CRLF line-ending mismatch may be the cause."
+    compact_content = re.sub(r"\s+", "", normalized_content)
+    compact_old = re.sub(r"\s+", "", normalized_old)
+    if compact_old and compact_old in compact_content:
+        return " A whitespace mismatch (spaces, tabs, or indentation) may be the cause."
+    return " Matching is exact; check whitespace, LF/CRLF line endings, and the current file contents."
+
+
 def _write_text_atomically(target: Path, content: str) -> None:
     try:
         target_mode = stat.S_IMODE(target.stat().st_mode)
@@ -757,7 +771,7 @@ def edit_file(path: str, old_text: str, new_text: str, replace_all: bool = False
     content = _read_text_for_edit(target)
     occurrences = content.count(old_text)
     if occurrences == 0:
-        raise ValueError("The exact old_text was not found.")
+        raise ValueError(f"The exact old_text was not found.{_edit_mismatch_hint(content, old_text)}")
     if not replace_all and occurrences != 1:
         raise ValueError(f"old_text occurs {occurrences} times; provide a unique snippet or set replace_all.")
     updated = content.replace(old_text, new_text) if replace_all else content.replace(old_text, new_text, 1)
