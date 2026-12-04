@@ -5,6 +5,22 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 10:35 — OpenCode — Second full pass on a fresh chat + v0.1.0 gate check (PASS)
+
+- **Second independent pass** on a brand-new conversation (`/app` → `c833be6e5fddae6b`), after the first pass at 10:00 (`75cf8967…`):
+  - Start via a real click on `#zs-action` → bootstrap prompt sent (3107 chars) → `list_commands` (30 tools) → result injected and cleared → reply read → `Active · 30 tools · VS Code`.
+  - Task `list_dir tests` → `762/762` inserted, submit resolved, cleared on first try → final answer read ("9 item: 2 direktori, 7 file"). `loop.end`; 4 user / 4 model turns.
+- **Stop with a real click** (not a synthetic `.click()`): `stopLoop` → `stop.drain` → growth-gated retries → `stop.quiet {wedged:true}`; bar returned to Active, cover off, editor `contenteditable=true` and accepting text. An earlier attempt did not register because the loop had already ended; hit-testing confirmed `document.elementFromPoint` at the button centre returns `#zs-stop` while it is visible, so the control itself is not covered.
+- **Console check** (capture on, page reloaded, Start + bootstrap): only two errors, both Gemini's own CSP warnings (`manifest-src 'none'` for `BardChatUi/manifest.json`). No error or warning from the extension.
+- **Definition-of-done check (§11.4):**
+  - §11.3 twice on a fresh chat — PASS (two separate conversations).
+  - No extension console errors — PASS.
+  - Only 18613/18614 used — PASS (PID 12984).
+  - snapgent still on its own ports — PASS (17613/17614, PID 17252, untouched).
+  - README install/ports/coexistence/limits — PASS (`README.md`, `CHANGELOG.md`).
+- **Cosmetic finding:** `/status.recent_error` shows `find_files: Path not found: .snapgent/skills`. That probe is the optional workspace-skills loader (one call per page load) and the failure is expected when the folder is absent; the extension already treats it as "no skills". It only makes the status field look unhealthy. Left as-is (documented), because changing `find_files` semantics for a missing path would hide real typos.
+- **Tag `v0.1.0` not created:** the gate is met on our side, but `PLAN.md` F4 assigns the tag to "OpenCode + user". Ask before tagging.
+
 ## 2026-12-04 10:25 — OpenCode — Thinking-model branch checked live (PASS, no code change)
 
 - Switched the account to Gemini's **Analisis lebih dalam (4 Neon)** mode through its own picker, ran one read-only task (`git_status`), then switched back to **Bantuan sehari-hari (4 Hydrogen)**. The picker label confirmed both transitions.
