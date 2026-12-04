@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-05 00:58 — Luna — LUNA_PLAN F13 move/read batch edge cases (PASS)
+
+- Verified the source-symlink move behavior was already fixed in S6: `move_file` preserves the final symlink path, and the existing regression test covers moving it.
+- Added a Windows case-only rename path that temporarily renames the source before applying the requested casing; added a regression test that checks the final filename.
+- `read_files` now returns per-file errors without aborting later reads and caps returned content at 1,000,000 characters, adding a truncation marker or a limit error for remaining files.
+- Focused test: `python -m unittest tests.test_vscode_mcp_encoding -v` — PASS (14 tests, 1 Windows platform skip for POSIX mode-bit assertions).
+- Commit: `[F13] Bound batch reads and support case-only rename`.
+
 ## 2026-12-05 00:58 — Luna — LUNA_PLAN F12 atomic workspace text writes (PASS)
 
 - Verified `write_file`, `edit_file`, and `apply_patch` opened destinations with `"w"` and could truncate them before the replacement text was fully written.

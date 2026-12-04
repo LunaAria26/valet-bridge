@@ -123,6 +123,36 @@ class VscodeFileEncodingTests(unittest.TestCase):
                 self.assertEqual(target.read_bytes(), original)
 
 
+class WorkspaceBatchReadTests(unittest.TestCase):
+    def test_read_files_returns_per_file_errors_and_continues(self):
+        with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                (root / "first.txt").write_text("first", encoding="utf-8")
+                (root / "last.txt").write_text("last", encoding="utf-8")
+                with patch.object(vscode_mcp, "get_root", return_value=root):
+                    results = vscode_mcp.read_files(["first.txt", "missing.txt", "last.txt"])
+        self.assertEqual(results[0], {"path": "first.txt", "content": "first"})
+        self.assertEqual(results[1]["path"], "missing.txt")
+        self.assertIn("error", results[1])
+        self.assertEqual(results[2], {"path": "last.txt", "content": "last"})
+
+    def test_read_files_enforces_combined_content_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                (root / "first.txt").write_text("a" * 20, encoding="utf-8")
+                (root / "second.txt").write_text("b" * 150, encoding="utf-8")
+                (root / "later.txt").write_text("later", encoding="utf-8")
+                with patch.object(vscode_mcp, "get_root", return_value=root):
+                    with patch.object(vscode_mcp, "MAX_READ_FILES_TOTAL_CHARS", 100):
+                        results = vscode_mcp.read_files(
+                            ["first.txt", "second.txt", "later.txt"]
+                        )
+        self.assertEqual(len(results), 2)
+        total_content = sum(len(item.get("content", "")) for item in results)
+        self.assertLessEqual(total_content, 100)
+        self.assertIn("[truncated:", results[1]["content"])
+
+
 class WorkspaceWriteProtectionTests(unittest.TestCase):
     def test_write_operations_reject_git_metadata_paths_case_insensitively(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -152,6 +182,17 @@ class WorkspaceWriteProtectionTests(unittest.TestCase):
 
 
 class WorkspaceSymlinkMutationTests(unittest.TestCase):
+    def test_move_file_supports_case_only_rename(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "name.txt").write_text("content", encoding="utf-8")
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                vscode_mcp.move_file("name.txt", "Name.txt")
+            entries = list(root.iterdir())
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0].name, "Name.txt")
+            self.assertEqual(entries[0].read_text(encoding="utf-8"), "content")
+
     def test_delete_and_move_operate_on_symlink_itself(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()

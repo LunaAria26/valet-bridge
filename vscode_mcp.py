@@ -31,6 +31,7 @@ IGNORED_DIRECTORIES = {
 }
 MAX_RESULTS = 500
 MAX_FILE_CHARS = 200_000
+MAX_READ_FILES_TOTAL_CHARS = 1_000_000
 SAFE_PROJECT_SCRIPTS = {"build", "check", "format", "lint", "test", "typecheck"}
 _ROOT_CACHE_TTL_SECONDS = 5
 _ROOT_CACHE: Optional[Path] = None
@@ -531,7 +532,30 @@ def read_file(path: str) -> str:
 def read_files(paths: List[str]) -> List[Dict[str, str]]:
     if len(paths) > 50:
         raise ValueError("Read at most 50 files per request.")
-    return [{"path": path, "content": read_file(path)} for path in paths]
+    results = []
+    total_chars = 0
+    for index, path in enumerate(paths):
+        try:
+            content = read_file(path)
+        except (OSError, RuntimeError, ValueError) as error:
+            results.append({"path": path, "error": str(error)})
+            continue
+
+        remaining = MAX_READ_FILES_TOTAL_CHARS - total_chars
+        if len(content) > remaining:
+            marker = "\n[truncated: combined output limit reached]"
+            if remaining <= len(marker):
+                results.append({
+                    "path": path,
+                    "error": "Combined output limit reached; this and later file contents were omitted.",
+                })
+            else:
+                content = content[:remaining - len(marker)] + marker
+                results.append({"path": path, "content": content})
+            break
+        results.append({"path": path, "content": content})
+        total_chars += len(content)
+    return results
 
 
 def read_file_lines(path: str, start_line: int = 1, end_line: int = 200) -> str:
@@ -687,12 +711,37 @@ def move_file(source: str, destination: str) -> str:
         source, root, for_write=True, follow_final_symlink=False
     )
     destination_path = normalize_target(destination, root, for_write=True)
+    destination_name = Path(destination).name
+    case_only_rename = (
+        os.name == "nt"
+        and source_path.parent == destination_path.parent
+        and source_path.name.casefold() == destination_name.casefold()
+        and source_path.name != destination_name
+    )
+    if case_only_rename:
+        destination_path = source_path.with_name(destination_name)
     if not source_path.is_symlink() and not source_path.is_file():
         raise FileNotFoundError(f"File not found: {source}")
-    if destination_path.exists() or destination_path.is_symlink():
+    if (destination_path.exists() or destination_path.is_symlink()) and not case_only_rename:
         raise FileExistsError(f"Destination already exists: {destination}")
     destination_path.parent.mkdir(parents=True, exist_ok=True)
-    source_path.rename(destination_path)
+    if case_only_rename:
+        for _ in range(100):
+            intermediate = source_path.with_name(
+                f".{source_path.name}.{secrets.token_hex(8)}.rename"
+            )
+            if not intermediate.exists() and not intermediate.is_symlink():
+                break
+        else:
+            raise FileExistsError(f"Could not create an intermediate path for: {source}")
+        source_path.rename(intermediate)
+        try:
+            intermediate.rename(destination_path)
+        except OSError:
+            intermediate.rename(source_path)
+            raise
+    else:
+        source_path.rename(destination_path)
     return f"Moved {_relative(source_path, root)} to {_relative(destination_path, root)}"
 
 
@@ -870,7 +919,7 @@ TOOLS = [
     _tool("find_references", "Find literal symbol references with optional whole-word matching.", {"path": STR, "symbol": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}, "whole_word": {"type": "boolean"}}, ["path", "symbol"]),
     _tool("get_bridge_health", "Get read-only local bridge connection, call latency, and recent error status.", {}),
     _tool("read_file", "Read a UTF-8 text file in the workspace.", {"path": STR}, ["path"]),
-    _tool("read_files", "Read up to 50 workspace files.", {"paths": {"type": "array", "items": STR}}, ["paths"]),
+    _tool("read_files", "Read up to 50 workspace files with per-file errors and a 1,000,000-character combined content limit.", {"paths": {"type": "array", "items": STR}}, ["paths"]),
     _tool("read_file_lines", "Read up to 1000 inclusive lines from a UTF-8 workspace file.", {"path": STR, "start_line": {"type": "integer", "minimum": 1}, "end_line": {"type": "integer", "minimum": 1}}, ["path"]),
     _tool("get_file_info", "Get size, type, extension, and modification time for a workspace path.", {"path": STR}, ["path"]),
     _tool("get_file_outline", "List class and function declarations from a source file.", {"path": STR}, ["path"]),

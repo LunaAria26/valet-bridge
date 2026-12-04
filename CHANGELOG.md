@@ -80,6 +80,9 @@ All notable changes to Gemini Connector. This project follows
   results and that a failed edit leaves the file unchanged.
 - Workspace text writes and edits now use a same-directory temporary file and
   atomic replacement, preserving existing mode bits and line endings.
+- `move_file` supports case-only Windows renames; `read_files` returns partial
+  results after per-file errors and limits combined content to 1,000,000
+  characters.
 
 ## [0.1.0] — 2026-12-04
 
