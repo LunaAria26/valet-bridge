@@ -7,6 +7,13 @@ Newest entry on top. Format:
 
 ## 2026-12-04 21:19 — Luna — VALET-002 through V4 (PARTIAL; staging runtime BLOCKED, F4 LIVE TEST PENDING)
 
+## 2026-12-04 - DeepSeek - VALET-001 F7 live test PASS + F8 handed to Claude (GATE F7 CLEARED)
+
+- Live UI test by user PASS: persona chip (on/off, label 'applies to new chats') PASS; bar/popup offline hints pointing to the Valet tray app PASS (screenshot); Open live view opens http://127.0.0.1:18614/ PASS; bridge online showed 'Connected, 56 tools'.
+- Issue found in live test: popup too tall, scrolled and clipped the bottom hint. Fixed in `[V7d]` be2cd29 - Persona and Live view moved into the existing `.actions` 2-column grid (3 clean rows), labels shortened ('Live view'), hint trimmed, unused `.ghost.wide` removed. `npm test` green after the change. User confirmed layout OK.
+- F7 is complete: `[V7a]` 5fad7f9, `[V7b]` 1e3815a, `[V7c]` 2501538, `[V7d]` be2cd29.
+- GATE F8 handoff: user decided F8 (build script) will be done by Claude, not DeepSeek. VALET-001 claim released. Claude must follow the same rules: onedir --noconsole PyInstaller into an ignored folder, no overwrite of production exe, record SHA-256, stop at the F8 gate before any production promotion. F0/F1 findings (stream-origin audit, old build recipe gap) still need to be recorded by whoever resumes F0/F8.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F7 UI bar and popup (PASS; LIVE TEST PENDING - GATE F7)
 
 - `[V7a]` 5fad7f9 - persona toggle chip in the Gemini bar (`#zs-persona`, `zs-persona-off`). Mirrors `#zs-switch`, uses only `--gc-*` tokens (no hardcoded colors outside tokens), honors `prefers-reduced-motion`, has a `focus-visible` ring. ON = accent border, OFF = muted text/icon. Label 'Persona'/'Neutral'. Click writes `zsPersonaEnabled`; `storage.onChanged` refreshes the chip. Em-dash in titles/toast normalized to ASCII hyphen (previous double-encoding bug).
