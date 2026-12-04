@@ -808,3 +808,12 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (9 tests), including array,
   request-with-matching-ID, then valid response; all pass.
 - Next: R5.
+
+## 2026-12-05 00:52 +07 — Luna — LUNA audit R5 (PASS)
+
+- Verified reader cleanup did not fail pending futures after a child had exited.
+- Cleanup now fails outstanding futures whenever this reader still belongs to
+  the current process, regardless of `returncode`.
+- Validation: focused `test_bridge_foundation.py` (10 tests), including an
+  exited child with a pending future, and `git diff --check` passed.
+- Next: R6.

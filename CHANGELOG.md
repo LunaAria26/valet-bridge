@@ -31,6 +31,8 @@ All notable changes to Gemini Connector. This project follows
   file and subprocess text paths already specify UTF-8 explicitly.
 - MCP stdout now ignores malformed/non-object messages and server-initiated
   requests instead of treating them as responses to pending calls.
+- MCP stdout reader shutdown now fails all pending requests even when the child
+  process has already exited.
 
 ## [0.1.0] — 2026-12-04
 

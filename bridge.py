@@ -553,7 +553,7 @@ class MCPServer:
         except Exception as error:
             log(f"[{self.server_id}] MCP stdout read failed: {type(error).__name__}: {error}")
         finally:
-            if self.process is process and process.returncode is None:
+            if self.process is process:
                 log(f"[{self.server_id}] MCP stdout closed.")
                 for future in self._pending.values():
                     if not future.done():

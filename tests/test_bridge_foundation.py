@@ -155,6 +155,22 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(future.result()["result"], {"ok": True})
 
+    async def test_reader_exit_fails_pending_future_after_child_has_exited(self):
+        class FakeReader:
+            async def readline(self):
+                return b""
+
+        server = bridge.MCPServer("test", {})
+        future = asyncio.get_running_loop().create_future()
+        server._pending[8] = future
+        server.process = SimpleNamespace(stdout=FakeReader(), returncode=1)
+
+        await server._read_stdout()
+
+        self.assertTrue(future.done())
+        with self.assertRaisesRegex(RuntimeError, "MCP server disconnected"):
+            future.result()
+
 
 if __name__ == "__main__":
     unittest.main()
