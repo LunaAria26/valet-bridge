@@ -506,12 +506,16 @@ def get_bridge_health() -> Dict[str, Any]:
     }
 
 
-def read_file(path: str) -> str:
+def _read_file_text(path: str) -> str:
     root = get_root()
     target = normalize_target(path, root)
     if not target.is_file():
         raise FileNotFoundError(f"File not found: {path}")
-    content = target.read_text(encoding="utf-8", errors="replace")
+    return target.read_text(encoding="utf-8", errors="replace")
+
+
+def read_file(path: str) -> str:
+    content = _read_file_text(path)
     if len(content) > MAX_FILE_CHARS:
         return content[:MAX_FILE_CHARS] + "\n[truncated]"
     return content
@@ -528,11 +532,19 @@ def read_file_lines(path: str, start_line: int = 1, end_line: int = 200) -> str:
         raise ValueError("Line numbers must be positive, and end_line must be >= start_line.")
     if end_line - start_line > 999:
         raise ValueError("Read at most 1000 lines per request.")
-    lines = read_file(path).splitlines()
-    return "\n".join(
-        f"{number}: {lines[number - 1]}"
-        for number in range(start_line, min(end_line, len(lines)) + 1)
-    )
+    root = get_root()
+    target = normalize_target(path, root)
+    if not target.is_file():
+        raise FileNotFoundError(f"File not found: {path}")
+    selected_lines = []
+    with target.open("r", encoding="utf-8", errors="replace") as file:
+        for number, line in enumerate(file, start=1):
+            if number > end_line:
+                break
+            if number >= start_line:
+                text = line[:-1] if line.endswith("\n") else line
+                selected_lines.append(f"{number}: {text}")
+    return "\n".join(selected_lines)
 
 
 def get_file_info(path: str) -> Dict[str, Any]:
@@ -551,7 +563,9 @@ def get_file_info(path: str) -> Dict[str, Any]:
 
 
 def get_file_outline(path: str) -> List[Dict[str, Any]]:
-    content = read_file(path)
+    content = _read_file_text(path)
+    truncated = len(content) > MAX_FILE_CHARS
+    content = content[:MAX_FILE_CHARS]
     patterns = (
         r"^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)",
         r"^\s*class\s+([A-Za-z_]\w*)",
@@ -565,7 +579,14 @@ def get_file_outline(path: str) -> List[Dict[str, Any]]:
             if match:
                 result.append({"name": match.group(1), "line": line_number})
                 break
-    return result[:MAX_RESULTS]
+    if truncated:
+        result = result[:MAX_RESULTS - 1]
+        result.append({
+            "warning": f"Outline truncated at {MAX_FILE_CHARS} characters; later declarations are omitted."
+        })
+    else:
+        result = result[:MAX_RESULTS]
+    return result
 
 
 def create_file(path: str, content: str = "") -> str:
@@ -813,7 +834,7 @@ TOOLS = [
     _tool("get_bridge_health", "Get read-only local bridge connection, call latency, and recent error status.", {}),
     _tool("read_file", "Read a UTF-8 text file in the workspace.", {"path": STR}, ["path"]),
     _tool("read_files", "Read up to 50 workspace files.", {"paths": {"type": "array", "items": STR}}, ["paths"]),
-    _tool("read_file_lines", "Read a bounded line range from a workspace file.", {"path": STR, "start_line": {"type": "integer", "minimum": 1}, "end_line": {"type": "integer", "minimum": 1}}, ["path"]),
+    _tool("read_file_lines", "Read up to 1000 inclusive lines from a UTF-8 workspace file.", {"path": STR, "start_line": {"type": "integer", "minimum": 1}, "end_line": {"type": "integer", "minimum": 1}}, ["path"]),
     _tool("get_file_info", "Get size, type, extension, and modification time for a workspace path.", {"path": STR}, ["path"]),
     _tool("get_file_outline", "List class and function declarations from a source file.", {"path": STR}, ["path"]),
     _tool("create_file", "Create a new file without overwriting an existing file.", {"path": STR, "content": STR}, ["path"]),

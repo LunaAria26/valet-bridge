@@ -93,6 +93,28 @@ class FindReferencesTests(unittest.TestCase):
         self.assertEqual(files, [])
 
 
+class FileReadRangeTests(unittest.TestCase):
+    def test_line_range_reads_past_read_file_limit_and_outline_warns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "large.py"
+            target.write_text(
+                ("x" * 100 + "\n") * 2001 + "def later_declaration():\n    pass\n",
+                encoding="utf-8",
+            )
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                lines = vscode_mcp.read_file_lines("large.py", 2001, 2001)
+                outline = vscode_mcp.get_file_outline("large.py")
+
+        self.assertEqual(lines, f"2001: {'x' * 100}")
+        self.assertNotIn("[truncated]", lines)
+        self.assertNotIn(
+            "later_declaration",
+            [entry.get("name") for entry in outline],
+        )
+        self.assertIn("warning", outline[-1])
+
+
 class BridgeHealthToolTests(unittest.TestCase):
     def test_reads_summarized_health_from_local_status_endpoint(self):
         payload = {
@@ -214,6 +236,11 @@ class WorkspaceDiscoveryTests(unittest.TestCase):
 
 
 class ToolDescriptionTests(unittest.TestCase):
+    def test_read_file_lines_description_states_1000_line_limit(self):
+        tool = next(tool for tool in vscode_mcp.TOOLS if tool["name"] == "read_file_lines")
+
+        self.assertIn("1000", tool["description"])
+
     def test_run_command_discloses_unrestricted_windows_shell_behavior(self):
         tool = next(tool for tool in vscode_mcp.TOOLS if tool["name"] == "run_command")
 

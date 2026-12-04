@@ -56,6 +56,8 @@ All notable changes to Gemini Connector. This project follows
   the bridge can recover it.
 - MCP stdout is now framed incrementally; oversized responses no longer consume
   the next frame or fail every pending request.
+- `read_file_lines` now reads directly from disk beyond `read_file`'s character
+  cap; truncated outlines include an explicit warning.
 
 ## [0.1.0] — 2026-12-04
 

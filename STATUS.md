@@ -954,3 +954,13 @@ Newest entry on top. Format:
   response or timeout; extracting IDs from arbitrarily ordered oversized JSON
   would require a streaming JSON parser.
 - Next: Phase 3, F1.
+
+## 2026-12-05 01:18 +07 — Luna — LUNA audit F1 (PASS)
+
+- Verified line reads and outlines both reused `read_file()`, truncating at
+  200,000 characters; `read_file_lines` could also expose the marker as a line.
+- Added a direct bounded line-range reader, an explicit outline truncation
+  warning, and a 1000-inclusive-line limit in the tool description.
+- Validation: focused `test_vscode_mcp.py` (17 tests), `py_compile
+  vscode_mcp.py`, and `git diff --check` passed.
+- Next: F2.
