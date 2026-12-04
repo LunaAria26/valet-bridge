@@ -63,13 +63,15 @@ def _origin_allowed(origin: Optional[str]) -> bool:
     scheme, separator, rest = candidate.partition("://")
     if not separator or not rest:
         return False
+    if candidate in EXTRA_ORIGINS:
+        return True
     if scheme == "chrome-extension":
         extension_id, path_separator, _ = rest.partition("/")
         if path_separator or not extension_id:
             return False
         return not ALLOWED_EXTENSION_IDS or extension_id in ALLOWED_EXTENSION_IDS
-    if candidate in EXTRA_ORIGINS:
-        return True
+    if ALLOWED_EXTENSION_IDS and scheme in EXTENSION_ORIGIN_SCHEMES:
+        return False
     return scheme in EXTENSION_ORIGIN_SCHEMES
 
 

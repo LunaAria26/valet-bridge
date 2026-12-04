@@ -36,10 +36,25 @@ class BridgeOriginPolicyTests(unittest.TestCase):
         with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset({"a" * 32})):
             self.assertFalse(bridge._origin_allowed(f"chrome-extension://{'b' * 32}"))
 
+    def test_allowlist_rejects_other_extension_schemes_unless_exactly_exempted(self):
+        extra_chrome_origin = f"chrome-extension://{'b' * 32}"
+        extra_moz_origin = "moz-extension://explicit-addon"
+        with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset({"a" * 32})), patch.object(
+            bridge,
+            "EXTRA_ORIGINS",
+            (extra_chrome_origin, extra_moz_origin),
+        ):
+            self.assertTrue(bridge._origin_allowed(extra_chrome_origin))
+            self.assertTrue(bridge._origin_allowed(extra_moz_origin))
+            self.assertFalse(bridge._origin_allowed("moz-extension://unlisted-addon"))
+            self.assertFalse(bridge._origin_allowed("safari-web-extension://unlisted-addon"))
+
     def test_missing_origin_and_empty_allowlist_preserve_legacy_behavior(self):
         with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset()):
             self.assertTrue(bridge._origin_allowed(None))
             self.assertTrue(bridge._origin_allowed("chrome-extension://any-extension-id"))
+            self.assertTrue(bridge._origin_allowed("moz-extension://any-addon"))
+            self.assertTrue(bridge._origin_allowed("safari-web-extension://any-addon"))
 
     def test_chrome_extension_origin_with_path_is_rejected(self):
         with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset()):
