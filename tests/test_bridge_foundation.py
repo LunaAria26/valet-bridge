@@ -186,7 +186,7 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
             def __init__(self, lines):
                 self.lines = iter(lines)
 
-            async def readline(self):
+            async def read(self, _size):
                 return next(self.lines, b"")
 
         server = bridge.MCPServer("test", {})
@@ -207,7 +207,7 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_reader_exit_fails_pending_future_after_child_has_exited(self):
         class FakeReader:
-            async def readline(self):
+            async def read(self, _size):
                 return b""
 
         server = bridge.MCPServer("test", {})
@@ -219,6 +219,66 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(future.done())
         with self.assertRaisesRegex(RuntimeError, "MCP server disconnected"):
+            future.result()
+
+
+class MCPStdoutOversizeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_oversized_message_preserves_following_frame_and_other_future(self):
+        class FakeReader:
+            def __init__(self, data):
+                self.data = data
+
+            async def read(self, size):
+                if self.data:
+                    chunk, self.data = self.data[:size], self.data[size:]
+                    return chunk
+                await asyncio.Event().wait()
+
+        oversized = b'{"id":1,"result":"' + b"x" * 40 + b'"}\n'
+        next_response = b'{"jsonrpc":"2.0","id":2,"result":{"ok":true}}\n'
+        server = bridge.MCPServer("test", {})
+        first = asyncio.get_running_loop().create_future()
+        second = asyncio.get_running_loop().create_future()
+        server._pending.update({1: first, 2: second})
+        server.process = SimpleNamespace(
+            stdout=FakeReader(oversized + next_response),
+            returncode=None,
+        )
+
+        with patch.object(bridge, "MCP_MAX_MESSAGE_BYTES", 50):
+            with patch.object(bridge, "log"):
+                reader_task = asyncio.create_task(server._read_stdout())
+                self.assertEqual((await asyncio.wait_for(second, 1))["result"], {"ok": True})
+                self.assertFalse(first.done())
+                reader_task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await reader_task
+
+        with self.assertRaisesRegex(RuntimeError, "MCP server disconnected"):
+            first.result()
+
+    async def test_single_pending_request_gets_oversize_error(self):
+        class FakeReader:
+            def __init__(self, data):
+                self.data = data
+
+            async def read(self, size):
+                chunk, self.data = self.data[:size], self.data[size:]
+                return chunk
+
+        server = bridge.MCPServer("test", {})
+        future = asyncio.get_running_loop().create_future()
+        server._pending[3] = future
+        server.process = SimpleNamespace(
+            stdout=FakeReader(b'{"id":3,"result":"' + b"x" * 40 + b'"}\n'),
+            returncode=None,
+        )
+
+        with patch.object(bridge, "MCP_MAX_MESSAGE_BYTES", 50):
+            with patch.object(bridge, "log"):
+                await server._read_stdout()
+
+        with self.assertRaisesRegex(RuntimeError, "response for request 3 was too large"):
             future.result()
 
 

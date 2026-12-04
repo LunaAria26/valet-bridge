@@ -939,3 +939,18 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (20 tests),
   `py_compile bridge.py`, and `git diff --check` passed.
 - Next: R17.
+
+## 2026-12-05 01:16 +07 — Luna — LUNA audit R17 (PASS; concurrent-ID [VERIFY])
+
+- Verified stdout `readline()` overflow recovery discarded arbitrary chunks and
+  failed every pending request.
+- Replaced it with bounded 64 KiB reads and newline-aware framing. Oversized
+  frames fail a sole pending request; if multiple requests are in flight, their
+  futures remain untouched because the discarded frame ID is unavailable.
+- Validation: focused `test_bridge_foundation.py` (22 tests),
+  `py_compile bridge.py`, and `git diff --check` passed. Tests verify the next
+  response frame remains intact and another request's future is not failed.
+- `[VERIFY]` The affected concurrent request remains pending until its own
+  response or timeout; extracting IDs from arbitrarily ordered oversized JSON
+  would require a streaming JSON parser.
+- Next: Phase 3, F1.

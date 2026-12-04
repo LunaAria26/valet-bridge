@@ -267,6 +267,7 @@ BRIDGE_VERSION = "3.9.14"
 MAX_LOG_CHARS = 1000
 MAX_CONCURRENT_REQUESTS = 32
 BIG_PAYLOAD_THREAD_BYTES = 256 * 1024
+MCP_MAX_MESSAGE_BYTES = 128 * 1024 * 1024
 # Transport-level replay guard. Two live extension instances can share this bridge
 # (the daily Chrome and the CDP test Chrome both load the same unpacked folder), and
 # a stale instance keeps re-sending one identical call - measured: the same
@@ -374,7 +375,7 @@ class MCPServer:
                     stdin=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
-                    limit=128 * 1024 * 1024,
+                    limit=MCP_MAX_MESSAGE_BYTES,
                     **spawn_kwargs,
                 )
             except (OSError, ValueError) as error:
@@ -550,48 +551,39 @@ class MCPServer:
         process = self.process
         if not process or not process.stdout:
             return
+        buffer = bytearray()
+        discarding_oversized_message = False
         try:
             while True:
-                try:
-                    line = await process.stdout.readline()
-                except ValueError:
-                    # Response line exceeded the stream limit. Discard the rest of it,
-                    # fail waiting requests with a clear error, and keep the server alive.
-                    log(f"[{self.server_id}] MCP response exceeded the buffer limit; discarding it.")
-                    while True:
-                        chunk = await process.stdout.read(1024 * 1024)
-                        if not chunk or b"\n" in chunk:
-                            break
-                    for future in list(self._pending.values()):
-                        if not future.done():
-                            future.set_exception(
-                                RuntimeError(
-                                    f"{self.server_id} MCP response was too large (over 128 MB). "
-                                    "Request a smaller range or fewer items."
-                                )
-                            )
-                    continue
-                if not line:
+                chunk = await process.stdout.read(64 * 1024)
+                if not chunk:
+                    if buffer and not discarding_oversized_message:
+                        await self._handle_stdout_line(bytes(buffer))
                     break
-                try:
-                    if len(line) > BIG_PAYLOAD_THREAD_BYTES:
-                        message = await asyncio.to_thread(lambda raw=line: json.loads(raw.decode("utf-8")))
-                    else:
-                        message = json.loads(line.decode("utf-8"))
-                except (UnicodeDecodeError, json.JSONDecodeError):
-                    log(f"[{self.server_id}] ignored non-JSON MCP stdout.")
-                    continue
-                if not isinstance(message, dict):
-                    log(f"[{self.server_id}] ignored non-object MCP stdout message.")
-                    continue
-                if "method" in message:
-                    log(f"[{self.server_id}] ignored server-initiated MCP request.")
-                    continue
-                request_id = message.get("id")
-                if type(request_id) is int:
-                    future = self._pending.get(request_id)
-                    if future and not future.done():
-                        future.set_result(message)
+                buffer.extend(chunk)
+                while True:
+                    newline = buffer.find(b"\n")
+                    if discarding_oversized_message:
+                        if newline < 0:
+                            buffer.clear()
+                            break
+                        del buffer[:newline + 1]
+                        discarding_oversized_message = False
+                        continue
+                    if newline >= 0:
+                        if newline + 1 > MCP_MAX_MESSAGE_BYTES:
+                            del buffer[:newline + 1]
+                            self._fail_oversized_response()
+                            continue
+                        line = bytes(buffer[:newline + 1])
+                        del buffer[:newline + 1]
+                        await self._handle_stdout_line(line)
+                        continue
+                    if len(buffer) > MCP_MAX_MESSAGE_BYTES:
+                        buffer.clear()
+                        discarding_oversized_message = True
+                        self._fail_oversized_response()
+                    break
         except asyncio.CancelledError:
             raise
         except Exception as error:
@@ -602,6 +594,51 @@ class MCPServer:
                 for future in self._pending.values():
                     if not future.done():
                         future.set_exception(RuntimeError(f"{self.server_id} MCP server disconnected."))
+
+    def _fail_oversized_response(self) -> None:
+        waiting = [
+            (request_id, future)
+            for request_id, future in self._pending.items()
+            if not future.done()
+        ]
+        log(
+            f"[{self.server_id}] MCP response exceeded "
+            f"{MCP_MAX_MESSAGE_BYTES} bytes; discarding it."
+        )
+        if len(waiting) == 1:
+            request_id, future = waiting[0]
+            future.set_exception(
+                RuntimeError(
+                    f"{self.server_id} MCP response for request {request_id} was too large "
+                    f"(over {MCP_MAX_MESSAGE_BYTES} bytes). Request a smaller range or fewer items."
+                )
+            )
+        elif len(waiting) > 1:
+            log(
+                f"[{self.server_id}] oversized response ID is unavailable with multiple "
+                "requests pending; leaving their futures untouched."
+            )
+
+    async def _handle_stdout_line(self, line: bytes) -> None:
+        try:
+            if len(line) > BIG_PAYLOAD_THREAD_BYTES:
+                message = await asyncio.to_thread(lambda raw=line: json.loads(raw.decode("utf-8")))
+            else:
+                message = json.loads(line.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            log(f"[{self.server_id}] ignored non-JSON MCP stdout.")
+            return
+        if not isinstance(message, dict):
+            log(f"[{self.server_id}] ignored non-object MCP stdout message.")
+            return
+        if "method" in message:
+            log(f"[{self.server_id}] ignored server-initiated MCP request.")
+            return
+        request_id = message.get("id")
+        if type(request_id) is int:
+            future = self._pending.get(request_id)
+            if future and not future.done():
+                future.set_result(message)
 
     async def _read_stderr(self) -> None:
         process = self.process

@@ -54,6 +54,8 @@ All notable changes to Gemini Connector. This project follows
   method-not-found response with a null ID.
 - MCP stderr-reader failures are now reported and mark the server unhealthy so
   the bridge can recover it.
+- MCP stdout is now framed incrementally; oversized responses no longer consume
+  the next frame or fail every pending request.
 
 ## [0.1.0] — 2026-12-04
 
