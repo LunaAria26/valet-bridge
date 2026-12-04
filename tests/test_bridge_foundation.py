@@ -172,5 +172,72 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
             future.result()
 
 
+class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
+    def _fake_process(self):
+        class FakeStdin:
+            def close(self):
+                pass
+
+        class FakeProcess:
+            pid = 123
+            returncode = None
+            stdin = FakeStdin()
+
+            async def wait(self):
+                self.returncode = 0
+
+            def terminate(self):
+                self.returncode = 0
+
+            def kill(self):
+                self.returncode = -9
+
+        return FakeProcess()
+
+    async def test_stop_waits_until_start_initialization_finishes(self):
+        process = self._fake_process()
+        server = bridge.MCPServer("test", {"command": "fake-mcp", "args": []})
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        spawn = AsyncMock(return_value=process)
+
+        async def request(method, _params, timeout=30):
+            if method == "initialize":
+                entered.set()
+                await release.wait()
+                return {}
+            return {"tools": []}
+
+        with patch.object(bridge.asyncio, "create_subprocess_exec", spawn):
+            with patch.object(server, "_request", side_effect=request):
+                with patch.object(server, "_notify", AsyncMock()):
+                    with patch.object(server, "_read_stdout", AsyncMock()):
+                        with patch.object(server, "_read_stderr", AsyncMock()):
+                            start_task = asyncio.create_task(server.start())
+                            await entered.wait()
+                            stop_task = asyncio.create_task(server.stop())
+                            await asyncio.sleep(0)
+                            self.assertFalse(stop_task.done())
+                            release.set()
+                            self.assertTrue(await start_task)
+                            await stop_task
+
+        self.assertIsNone(server.process)
+        self.assertEqual(process.returncode, 0)
+
+    async def test_unexpected_start_exception_stops_spawned_child(self):
+        process = self._fake_process()
+        server = bridge.MCPServer("test", {"command": "fake-mcp", "args": []})
+        with patch.object(bridge.asyncio, "create_subprocess_exec", AsyncMock(return_value=process)):
+            with patch.object(server, "_request", AsyncMock(side_effect=KeyError("unexpected"))):
+                with patch.object(server, "_read_stdout", AsyncMock()):
+                    with patch.object(server, "_read_stderr", AsyncMock()):
+                        self.assertFalse(await server.start())
+
+        self.assertIsNone(server.process)
+        self.assertEqual(process.returncode, 0)
+        self.assertIn("unexpected", server.error)
+
+
 if __name__ == "__main__":
     unittest.main()

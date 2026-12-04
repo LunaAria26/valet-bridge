@@ -332,7 +332,7 @@ class MCPServer:
         async with self._start_lock:
             if self.alive and self.ready:
                 return True
-            await self.stop()
+            await self._stop_unlocked()
             command = self.config.get("command")
             args = self.config.get("args", [])
             if not isinstance(command, str) or not command.strip():
@@ -406,13 +406,20 @@ class MCPServer:
                 self.ready = True
                 log(f"[{self.server_id}] MCP server up ({len(self.tools)} tools advertised)")
                 return True
-            except (asyncio.TimeoutError, RuntimeError, OSError, ValueError) as error:
+            except asyncio.CancelledError:
+                await self._stop_unlocked()
+                raise
+            except Exception as error:
                 self.error = str(error)
                 log(f"[{self.server_id}] MCP startup failed: {self.error}")
-                await self.stop()
+                await self._stop_unlocked()
                 return False
 
     async def stop(self) -> None:
+        async with self._start_lock:
+            await self._stop_unlocked()
+
+    async def _stop_unlocked(self) -> None:
         process = self.process
         self.process = None
         self.tools = []

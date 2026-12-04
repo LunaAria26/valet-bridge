@@ -817,3 +817,14 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (10 tests), including an
   exited child with a pending future, and `git diff --check` passed.
 - Next: R6.
+
+## 2026-12-05 00:54 +07 — Luna — LUNA audit R6 (PASS)
+
+- Verified `stop()` was unlocked while `start()` held `_start_lock`, and
+  startup caught only a fixed exception tuple.
+- Serialized public stop with the start lock; `start()` uses lock-held cleanup,
+  cleans up on cancellation/ordinary exceptions, and preserves cancellation
+  propagation.
+- Validation: focused `test_bridge_foundation.py` (12 tests), including
+  concurrent stop/start and unexpected startup exception cleanup; passed.
+- Next: R7.
