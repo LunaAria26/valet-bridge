@@ -8,7 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
+from urllib.error import URLError
 from urllib.parse import unquote, urlparse
+from urllib.request import urlopen
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -289,6 +291,109 @@ def search_files(path: str, query: str, file_pattern: str = "*", case_sensitive:
                 if len(matches) >= MAX_RESULTS:
                     return matches
     return matches
+
+
+def find_references(
+    path: str,
+    symbol: str,
+    file_pattern: str = "*",
+    case_sensitive: bool = True,
+    whole_word: bool = True,
+) -> List[Dict[str, Any]]:
+    root = get_root()
+    target = normalize_target(path, root)
+    if not target.exists():
+        raise FileNotFoundError(f"Path not found: {path}")
+    if not symbol.strip():
+        raise ValueError("Symbol cannot be empty.")
+    if len(symbol) > 256:
+        raise ValueError("Symbol must be 256 characters or fewer.")
+
+    needle = re.escape(symbol)
+    if whole_word:
+        needle = rf"(?<!\w){needle}(?!\w)"
+    matcher = re.compile(needle, 0 if case_sensitive else re.IGNORECASE)
+    matches: List[Dict[str, Any]] = []
+    files = [target] if target.is_file() else _iter_files(target)
+    for file_path in files:
+        if not fnmatch.fnmatch(file_path.name, file_pattern):
+            continue
+        try:
+            text = file_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line_number, line in enumerate(text.splitlines(), start=1):
+            for match in matcher.finditer(line):
+                matches.append({
+                    "path": _relative(file_path, root),
+                    "line": line_number,
+                    "column": match.start() + 1,
+                    "match": match.group(0),
+                    "text": line[:500],
+                })
+                if len(matches) >= MAX_RESULTS:
+                    return matches
+    return matches
+
+
+def get_bridge_health() -> Dict[str, Any]:
+    bridge_port = int(os.environ.get("ZS_BRIDGE_PORT", "18613"))
+    stream_port = int(os.environ.get("ZS_BRIDGE_STREAM_PORT", str(bridge_port + 1)))
+    if not 1 <= stream_port <= 65535:
+        raise ValueError("ZS_BRIDGE_STREAM_PORT must be between 1 and 65535.")
+
+    url = f"http://127.0.0.1:{stream_port}/status"
+    try:
+        with urlopen(url, timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"Bridge health endpoint unavailable at {url}: {error}") from error
+    if not isinstance(payload, dict):
+        raise RuntimeError("Bridge health endpoint returned an invalid response.")
+    version = payload.get("version")
+    if not isinstance(version, str):
+        raise RuntimeError("Bridge health response has an invalid version.")
+
+    def nonnegative_int(field: str) -> int:
+        value = payload.get(field)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise RuntimeError(f"Bridge health response has an invalid {field} value.")
+        return value
+
+    busy = payload.get("busy")
+    if not isinstance(busy, list):
+        raise RuntimeError("Bridge health response has an invalid busy-call list.")
+    last_call = payload.get("last_call")
+    recent_error = payload.get("recent_error")
+    if last_call is not None and not isinstance(last_call, dict):
+        raise RuntimeError("Bridge health response has an invalid last-call summary.")
+    if recent_error is not None and not isinstance(recent_error, dict):
+        raise RuntimeError("Bridge health response has an invalid recent-error summary.")
+    if last_call is not None:
+        duration = last_call.get("duration_ms")
+        if (
+            not isinstance(last_call.get("ok"), bool)
+            or isinstance(duration, bool)
+            or not isinstance(duration, int)
+            or duration < 0
+        ):
+            raise RuntimeError("Bridge health response has invalid last-call metrics.")
+    if recent_error is not None and (
+        not isinstance(recent_error.get("summary"), str)
+        or not isinstance(recent_error.get("tool"), (str, type(None)))
+    ):
+        raise RuntimeError("Bridge health response has invalid recent-error metrics.")
+
+    return {
+        "reachable": True,
+        "version": version,
+        "active_clients": nonnegative_int("active_clients"),
+        "progress_subscribers": nonnegative_int("subscribers"),
+        "queued_calls": nonnegative_int("queue"),
+        "busy_calls": len(busy),
+        "last_call": last_call,
+        "recent_error": recent_error,
+    }
 
 
 def read_file(path: str) -> str:
@@ -577,6 +682,8 @@ TOOLS = [
     _tool("list_tree", "List a bounded tree of workspace files and folders.", {"path": STR, "max_depth": {"type": "integer", "minimum": 0, "maximum": 8}}),
     _tool("find_files", "Find workspace files by glob pattern.", {"path": STR, "pattern": STR}),
     _tool("search_files", "Search text in workspace files.", {"path": STR, "query": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}}, ["path", "query"]),
+    _tool("find_references", "Find literal symbol references with optional whole-word matching.", {"path": STR, "symbol": STR, "file_pattern": STR, "case_sensitive": {"type": "boolean"}, "whole_word": {"type": "boolean"}}, ["path", "symbol"]),
+    _tool("get_bridge_health", "Get read-only local bridge connection, call latency, and recent error status.", {}),
     _tool("read_file", "Read a UTF-8 text file in the workspace.", {"path": STR}, ["path"]),
     _tool("read_files", "Read up to 50 workspace files.", {"paths": {"type": "array", "items": STR}}, ["paths"]),
     _tool("read_file_lines", "Read a bounded line range from a workspace file.", {"path": STR, "start_line": {"type": "integer", "minimum": 1}, "end_line": {"type": "integer", "minimum": 1}}, ["path"]),
@@ -610,6 +717,14 @@ def tool_dispatch(name: str, args: Dict[str, Any]) -> Any:
         "list_tree": lambda: list_tree(args.get("path", "."), args.get("max_depth", 3)),
         "find_files": lambda: find_files(args.get("path", "."), args.get("pattern", "*")),
         "search_files": lambda: search_files(args["path"], args["query"], args.get("file_pattern", "*"), args.get("case_sensitive", False)),
+        "find_references": lambda: find_references(
+            args.get("path", "."),
+            args["symbol"],
+            args.get("file_pattern", "*"),
+            args.get("case_sensitive", True),
+            args.get("whole_word", True),
+        ),
+        "get_bridge_health": lambda: get_bridge_health(),
         "read_file": lambda: read_file(args["path"]),
         "read_files": lambda: read_files(args["paths"]),
         "read_file_lines": lambda: read_file_lines(args["path"], args.get("start_line", 1), args.get("end_line", 200)),
@@ -659,7 +774,10 @@ def handle_request(request: Dict[str, Any]) -> None:
         return
 
     if method == "tools/list":
-        tools = TOOLS if _vscode_active_folder() is not None else []
+        if _vscode_active_folder() is not None:
+            tools = TOOLS
+        else:
+            tools = [tool for tool in TOOLS if tool["name"] == "get_bridge_health"]
         send_message({"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools}})
         return
 

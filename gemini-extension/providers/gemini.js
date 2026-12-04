@@ -209,17 +209,9 @@ const ZSProvider = (() => {
   const RE_SEND_LABEL = /^(send|send message|kirim|kirim pesan|envoyer|enviar|enviar mensagem)$/i;
   const RE_STOP_LABEL = /^(stop|stop response|stop generating|hentikan|arr[eê]ter|detener)$/i;
   const findButtonByLabel = (re) => actionButtons().find((b) => re.test(ariaLabel(b).trim())) || null;
-  // Last resort: while the composer holds text, Gemini's submit control is the
-  // LAST enabled control in the composer (mic / attach / tools sit to its left).
-  // Only reached when both the icon and the label lookups miss, and gated on
-  // non-empty text so a stray click on a menu button can't happen on an empty box.
-  const lastResortSend = () => {
-    if (!editorText().trim()) return null;
-    const ctrls = actionButtons().filter((b) => !b.disabled && iconName(b) !== "stop");
-    return ctrls.length ? ctrls[ctrls.length - 1] : null;
-  };
+  // Never guess among composer controls: the microphone is in the same area.
   const sendButton = () =>
-    findButtonByIcon("arrow_upward") || findButtonByLabel(RE_SEND_LABEL) || lastResortSend();
+    findButtonByIcon("arrow_upward") || findButtonByLabel(RE_SEND_LABEL);
   const stopButton = () => findButtonByIcon("stop") || findButtonByLabel(RE_STOP_LABEL);
 
   // ── Generation detection ──────────────────────────────────────────────────

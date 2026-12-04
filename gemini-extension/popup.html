@@ -3,19 +3,79 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gemini Connector</title>
   <style>
+    /* DESIGN TOKENS — keep synchronized with overlay.css. */
     :root {
-      --bg: #16161a;
-      --surface: #1e1e24;
-      --surface-2: #26262e;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #e8e8ec;
-      --muted: rgba(232, 232, 236, 0.6);
-      --accent: #7c8cff;
-      --ok: #3ddc97;
-      --warn: #ffb454;
-      --bad: #ff6b6b;
-      --radius: 10px;
+      color-scheme: dark;
+      --gc-surface: #121920;
+      --gc-surface-raised: #1b2631;
+      --gc-surface-elevated: #243342;
+      --gc-border: #415363;
+      --gc-border-strong: #526779;
+      --gc-text: #f4f7fa;
+      --gc-text-muted: #c0cbd4;
+      --gc-text-subtle: #a9b7c4;
+      --gc-accent: #9cc9e9;
+      --gc-accent-strong: #b9d9f4;
+      --gc-accent-soft: #263d50;
+      --gc-accent-ink: #12202b;
+      --gc-ok: #93d9b3;
+      --gc-warn: #f4cc7e;
+      --gc-danger: #ff9b93;
+      --gc-danger-soft: #4b2728;
+      --gc-control-hover: #2a3a48;
+      --gc-control-disabled: #293540;
+      --gc-ring: #9cc9e9;
+      --gc-shadow-1: 0 2px 6px rgba(0, 0, 0, 0.26);
+      --gc-shadow-2: 0 12px 32px rgba(4, 12, 20, 0.48);
+      --gc-backdrop: rgba(8, 14, 20, 0.64);
+      --gc-radius-sm: 8px;
+      --gc-radius-md: 12px;
+      --gc-radius-lg: 18px;
+      --gc-space-1: 4px;
+      --gc-space-2: 8px;
+      --gc-space-3: 12px;
+      --gc-space-4: 16px;
+      --gc-space-5: 24px;
+      --gc-space-6: 32px;
+      --gc-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --gc-size-1: 11px;
+      --gc-size-2: 12.5px;
+      --gc-size-3: 14px;
+      --gc-weight-regular: 400;
+      --gc-weight-strong: 600;
+      --gc-motion-fast: 120ms;
+      --gc-motion-normal: 180ms;
+      --gc-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --gc-surface: #f7f9fb;
+        --gc-surface-raised: #ffffff;
+        --gc-surface-elevated: #ffffff;
+        --gc-border: #dce3ec;
+        --gc-border-strong: #b5c4d1;
+        --gc-text: #1e242e;
+        --gc-text-muted: #55606e;
+        --gc-text-subtle: #607181;
+        --gc-accent: #275c81;
+        --gc-accent-strong: #1e4f72;
+        --gc-accent-soft: #e5f0f8;
+        --gc-accent-ink: #ffffff;
+        --gc-ok: #1e6b49;
+        --gc-warn: #805500;
+        --gc-danger: #ad2923;
+        --gc-danger-soft: #fce8e6;
+        --gc-control-hover: #edf3f7;
+        --gc-control-disabled: #edf1f5;
+        --gc-ring: #2f75a2;
+        --gc-shadow-1: 0 2px 6px rgba(25, 45, 65, 0.1);
+        --gc-shadow-2: 0 12px 32px rgba(25, 45, 65, 0.18);
+        --gc-backdrop: rgba(20, 33, 45, 0.38);
+      }
     }
 
     * { box-sizing: border-box; }
@@ -24,174 +84,177 @@
       width: min(340px, 100vw);
       max-width: 100vw;
       margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      color: var(--gc-text);
+      background: var(--gc-surface);
+      font: var(--gc-weight-regular) var(--gc-size-2)/1.45 var(--gc-font);
       -webkit-font-smoothing: antialiased;
     }
 
     .wrap {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: clamp(12px, 4vw, 16px);
+      gap: var(--gc-space-3);
+      padding: var(--gc-space-4);
     }
 
-    /* Header */
     header {
       display: flex;
+      min-width: 0;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: var(--gc-space-3);
     }
-    h1 {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
-    .ver {
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--muted);
-    }
-    .badge {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-      color: var(--accent);
-      background: rgba(124, 140, 255, 0.12);
-      border: 1px solid rgba(124, 140, 255, 0.3);
-    }
-
-    /* Card */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-    }
-
-    .status {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .dot {
+    .brand-mark {
+      display: inline-flex;
+      width: 36px;
+      height: 36px;
       flex: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--gc-accent);
+      background: var(--gc-accent-soft);
+      border: 1px solid var(--gc-border);
+      border-radius: var(--gc-radius-sm);
+    }
+    .gc-mark { display: block; width: 24px; height: 24px; }
+    .brand { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+    h1 { margin: 0; font-size: var(--gc-size-3); font-weight: var(--gc-weight-strong); line-height: 1.3; }
+    .ver { min-height: 14px; color: var(--gc-text-muted); font-size: var(--gc-size-1); }
+    .badge {
+      flex: none;
+      padding: 3px 8px;
+      color: var(--gc-accent);
+      background: var(--gc-accent-soft);
+      border: 1px solid var(--gc-border);
+      border-radius: 999px;
+      font-size: var(--gc-size-1);
+      font-weight: var(--gc-weight-strong);
+    }
+
+    .card {
+      padding: var(--gc-space-3);
+      background: var(--gc-surface-raised);
+      border: 1px solid var(--gc-border);
+      border-radius: var(--gc-radius-md);
+      box-shadow: var(--gc-shadow-1);
+    }
+    .status { display: flex; align-items: flex-start; gap: var(--gc-space-3); }
+    .dot {
       width: 9px;
       height: 9px;
-      margin-top: 4px;
+      flex: none;
+      margin: 5px 0 0 2px;
+      background: var(--gc-text-subtle);
       border-radius: 50%;
-      background: var(--muted);
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
-      transition: background 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 0 3px var(--gc-accent-soft);
+      transition: background var(--gc-motion-normal) var(--gc-ease);
     }
-    .dot.ok   { background: var(--ok);   box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.18); }
-    .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(255, 180, 84, 0.18); }
-    .dot.bad  { background: var(--bad);  box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.18); }
-
+    .dot.ok { background: var(--gc-ok); }
+    .dot.warn { background: var(--gc-warn); }
+    .dot.bad { background: var(--gc-danger); }
     .status-text { min-width: 0; flex: 1; }
-    #state {
-      font-size: 12.5px;
-      font-weight: 600;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-    }
-    #tools {
-      margin-top: 2px;
-      font-size: 11.5px;
-      color: var(--muted);
-      overflow-wrap: anywhere;
-    }
-
+    #state { font-weight: var(--gc-weight-strong); overflow-wrap: anywhere; }
+    #tools { margin-top: 2px; color: var(--gc-text-muted); font-size: var(--gc-size-1); overflow-wrap: anywhere; }
     #servers {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-      font-size: 11px;
-      line-height: 1.6;
-      color: var(--muted);
+      margin-top: var(--gc-space-3);
+      padding-top: var(--gc-space-3);
+      color: var(--gc-text-muted);
+      border-top: 1px solid var(--gc-border);
+      font: var(--gc-weight-regular) var(--gc-size-1)/1.6 ui-monospace, "Cascadia Code", Consolas, monospace;
       white-space: pre-line;
       overflow-wrap: anywhere;
     }
     #servers:empty { display: none; }
 
-    /* Buttons */
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .actions .full { grid-column: 1 / -1; }
-
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gc-space-2); }
     button {
+      display: inline-flex;
       width: 100%;
-      min-height: 36px;
+      min-width: 0;
+      min-height: 40px;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--gc-space-2);
       padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      color: var(--gc-text);
+      background: var(--gc-surface-raised);
+      border: 1px solid var(--gc-border);
+      border-radius: var(--gc-radius-sm);
       cursor: pointer;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-      background: var(--surface-2);
-      transition: background 0.15s, transform 0.05s, border-color 0.15s;
+      font: var(--gc-weight-strong) var(--gc-size-1)/1.2 var(--gc-font);
+      transition: background var(--gc-motion-fast) var(--gc-ease), border-color var(--gc-motion-fast) var(--gc-ease), transform 50ms ease;
     }
-    button:hover { background: #30303a; border-color: rgba(255, 255, 255, 0.16); }
+    button:hover { background: var(--gc-control-hover); border-color: var(--gc-border-strong); }
     button:active { transform: translateY(1px); }
-    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button:focus-visible { outline: 2px solid var(--gc-ring); outline-offset: 2px; }
+    button svg { width: 16px; height: 16px; flex: none; color: var(--gc-accent); }
+    .hint { margin: 0; color: var(--gc-text-muted); font-size: var(--gc-size-1); line-height: 1.5; }
+    code { padding: 1px 5px; color: var(--gc-text); background: var(--gc-accent-soft); border-radius: 4px; font-size: inherit; }
 
-    /* Footer */
-    .hint {
-      margin: 0;
-      font-size: 11px;
-      line-height: 1.5;
-      color: var(--muted);
-      text-align: center;
+    @media (max-width: 300px) {
+      .wrap { padding: var(--gc-space-3); }
+      .badge { display: none; }
     }
-    code {
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 10.5px;
-      background: rgba(255, 255, 255, 0.08);
+    @media (max-width: 240px) {
+      .wrap { padding: 10px; }
+      .actions { grid-template-columns: minmax(0, 1fr); }
+      .actions button { padding-left: 8px; padding-right: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <main class="wrap">
     <header>
-      <h1>Gemini Connector <span class="ver" id="ver"></span></h1>
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="gc-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3.75 4.5 6.5v11L8 20.25" />
+          <path d="M16 3.75 19.5 6.5v11L16 20.25" />
+          <path d="M12 7v10" />
+          <circle cx="12" cy="5.25" r="1.75" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="18.75" r="1.75" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+      <div class="brand">
+        <h1>Gemini Connector</h1>
+        <span class="ver" id="ver" aria-label="Extension and bridge versions"></span>
+      </div>
+      <span class="badge">VS Code</span>
     </header>
 
-    <section class="card">
+    <section class="card" aria-label="Connection status">
       <div class="status">
-        <span id="dot" class="dot"></span>
+        <span id="dot" class="dot" aria-hidden="true"></span>
         <div class="status-text">
-          <div id="state">Bridge: …</div>
+          <div id="state" role="status" aria-live="polite" aria-atomic="true">Checking bridge…</div>
           <div id="tools"></div>
         </div>
       </div>
-      <div id="servers"></div>
+      <div id="servers" aria-label="Connected MCP servers"></div>
     </section>
 
     <div class="actions">
-      <button class="ghost" id="reconnect">↻ Reconnect</button>
-      <button class="ghost" id="restart">⟳ Restart</button>
-      <button class="ghost full" id="resume" title="Jalankan command yang masih menggantung di sesi aktif">▶ Resume</button>
-      <button class="ghost full" id="settings">⚙ Settings</button>
+      <button class="ghost" id="reconnect" type="button" aria-label="Reconnect to the local bridge" title="Reconnect to the local bridge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.6 9a8 8 0 0 1 13.2-2L20 12M4 17v-5h5"/><path d="M19.4 15a8 8 0 0 1-13.2 2L4 12"/></svg>
+        <span>Reconnect</span>
+      </button>
+      <button class="ghost" id="restart" type="button" aria-label="Restart the MCP server" title="Restart the MCP server">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3L4 10"/><path d="M4 5v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3L20 14"/><path d="M20 19v-5h-5"/></svg>
+        <span>Restart</span>
+      </button>
+      <button class="ghost" id="resume" type="button" aria-label="Resume the pending command in Gemini" title="Resume a pending command in the active Gemini tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>
+        <span>Resume</span>
+      </button>
+      <button class="ghost" id="settings" type="button" aria-label="Open Gemini Connector settings" title="Open Gemini Connector settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1-1.7-1.7.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1L10 6l.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3L19 6l1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1h.2V13h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span>Settings</span>
+      </button>
     </div>
 
-    <p class="hint">
-      Start with <code>start.bat</code>, then open Gemini.
-    </p>
-  </div>
+    <p class="hint">Bridge offline? Run <code>start.bat</code> from your workspace folder, then reconnect.</p>
+  </main>
   <script src="popup.js"></script>
 </body>
 </html>

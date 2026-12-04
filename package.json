@@ -1,0 +1,10 @@
+{
+  "name": "gemini-connector-tests",
+  "private": true,
+  "scripts": {
+    "test": "node tests/test_static_guard.js && node tests/test_gemini_parse.js && node tests/test_browser_layout.js && python -m unittest discover -s tests -p \"test_*.py\""
+  },
+  "devDependencies": {
+    "playwright": "^1.55.0"
+  }
+}

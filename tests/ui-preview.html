@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gemini Connector UI preview</title>
+  <link rel="stylesheet" href="../gemini-extension/overlay.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px 16px;
+      color: var(--gc-text);
+      background: var(--gc-surface);
+      font: var(--gc-weight-regular) var(--gc-size-2)/1.5 var(--gc-font);
+    }
+    .preview {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      display: grid;
+      gap: var(--gc-space-4);
+    }
+    .preview h1,
+    .preview h2 { margin: 0; color: var(--gc-text); }
+    .preview h1 { font-size: 20px; }
+    .preview h2 { font-size: var(--gc-size-3); }
+    .preview-panel {
+      display: grid;
+      gap: var(--gc-space-3);
+      padding: var(--gc-space-4);
+      background: var(--gc-surface-raised);
+      border: 1px solid var(--gc-border);
+      border-radius: var(--gc-radius-md);
+    }
+    .preview-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--gc-space-2); }
+    .preview-state { display: flex; align-items: center; gap: var(--gc-space-2); padding: var(--gc-space-2); border: 1px solid var(--gc-border); border-radius: var(--gc-radius-sm); }
+    .preview-state::before { width: 8px; height: 8px; content: ""; flex: none; border-radius: 50%; background: var(--gc-text-subtle); }
+    .preview-state.active::before { background: var(--gc-ok); }
+    .preview-state.pending::before { background: var(--gc-warn); }
+    .preview-state.error::before { background: var(--gc-danger); }
+    .preview-state span { color: var(--gc-text); }
+    .preview-toolbar { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); }
+    .preview-chip-list { display: grid; gap: var(--gc-space-2); }
+    .preview-menu {
+      position: relative !important;
+      inset: auto !important;
+      display: block !important;
+      width: min(380px, 100%) !important;
+      max-height: none !important;
+      visibility: visible !important;
+    }
+    #zs-root {
+      position: relative;
+      inset: auto;
+      z-index: 1;
+      display: grid;
+      gap: var(--gc-space-3);
+      pointer-events: auto;
+    }
+    #zs-root > * { pointer-events: auto; }
+    #zs-bar {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    #zs-menu { overflow: visible; }
+    @media (max-width: 420px) {
+      body { padding: 16px 8px; }
+      .preview-panel { padding: var(--gc-space-3); }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview">
+    <header>
+      <h1>Gemini Connector</h1>
+      <span>Static component preview · no bridge or Gemini connection</span>
+    </header>
+
+    <section class="preview-panel" aria-labelledby="bar-title">
+      <h2 id="bar-title">Status bar</h2>
+      <div id="zs-root">
+        <div id="zs-bar" class="tone-active">
+          <span class="zs-brand-mark" aria-hidden="true">
+            <svg class="gc-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.75 4.5 6.5v11L8 20.25"/><path d="M16 3.75 19.5 6.5v11L16 20.25"/><path d="M12 7v10"/><circle cx="12" cy="5.25" r="1.75" fill="currentColor" stroke="none"/><circle cx="12" cy="18.75" r="1.75" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span id="zs-state" role="status" aria-live="polite" aria-atomic="true">Active · <b>28 tools</b> · VS Code</span>
+          <button id="zs-action" type="button" data-kind="start" aria-label="Start Gemini Connector" title="Start Gemini Connector">Start</button>
+          <button id="zs-stop" type="button" aria-label="Stop Gemini Connector agent" title="Stop current task">Stop</button>
+          <div class="zs-target-wrap"><button id="zs-target-btn" type="button" aria-label="VS Code MCP target" title="VS Code MCP target">VS Code</button></div>
+          <button id="zs-switch" type="button" aria-label="Gemini model and options" title="Gemini model and options"><span id="zs-switch-name">Gemini model</span></button>
+          <button id="zs-bar-hide" type="button" aria-label="Hide status card" title="Hide status card">⌃</button>
+        </div>
+
+        <div class="preview-states" aria-label="Status state examples">
+          <div class="preview-state error"><span>Bridge offline</span></div>
+          <div class="preview-state pending"><span>MCP server not ready</span></div>
+          <div class="preview-state"><span>Starting…</span></div>
+          <div class="preview-state active"><span>Active · 28 tools</span></div>
+          <div class="preview-state error"><span>Error · message not sent</span></div>
+          <div class="preview-state pending"><span>Stopping…</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-panel" aria-labelledby="menu-title">
+      <h2 id="menu-title">Menu</h2>
+      <div id="zs-menu" class="preview-menu">
+        <div class="zs-menu-head">
+          <span class="zs-brand-mark" aria-hidden="true">
+            <svg class="gc-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.75 4.5 6.5v11L8 20.25"/><path d="M16 3.75 19.5 6.5v11L16 20.25"/><path d="M12 7v10"/><circle cx="12" cy="5.25" r="1.75" fill="currentColor" stroke="none"/><circle cx="12" cy="18.75" r="1.75" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="zs-menu-brand"><span class="zs-menu-logo">Gemini Connector</span><span class="zs-menu-tag">VS Code workspace agent</span></span>
+        </div>
+        <section class="zs-menu-sec">
+          <div class="zs-sec-label"><span>Connection</span></div>
+          <div class="zs-connection-card">
+            <span class="zs-connection-dot ready" aria-hidden="true"></span>
+            <span class="zs-connection-info"><strong>VS Code</strong><span>Workspace ready</span></span>
+            <span class="zs-connection-tools">28 tools</span>
+          </div>
+        </section>
+        <section class="zs-menu-sec">
+          <div class="zs-sec-label"><span>Behavior</span></div>
+          <button id="zs-model-picker" type="button" class="zs-site-opt" aria-label="Choose from Gemini's available models" title="Open Gemini's model picker">
+            <span class="zs-site-name"><span>Gemini model</span><span class="zs-site-host">Open the model list available to your account</span></span><span class="zs-site-go">&rarr;</span>
+          </button>
+        </section>
+        <section class="zs-menu-sec">
+          <div class="zs-sec-label"><span>About</span></div>
+          <div class="zs-about-row"><span>Extension</span><strong>v0.1.0</strong></div>
+          <div class="zs-about-row"><span>Local bridge</span><strong>1.0.0</strong></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="preview-panel" aria-labelledby="chip-title">
+      <h2 id="chip-title">Tool-call chips</h2>
+      <div class="preview-chip-list">
+        <article class="zs-chip cat-read done">
+          <button type="button" class="zs-chip-head" aria-expanded="false" aria-label="read_file, Completed" title="read_file, Completed">
+            <span class="zs-chip-ic">✓</span><span class="zs-chip-tx">read_file</span><span class="zs-chip-dt">src/app.js</span>
+          </button>
+          <div class="zs-chip-body"><pre>Read 84 lines from src/app.js</pre></div>
+        </article>
+        <article class="zs-chip cat-edit run">
+          <button type="button" class="zs-chip-head" aria-expanded="false" aria-label="edit_file, Running" title="edit_file, Running">
+            <span class="zs-chip-ic">◌</span><span class="zs-chip-tx">edit_file</span><span class="zs-chip-dt">Updating component</span>
+          </button>
+        </article>
+        <article class="zs-chip cat-run err">
+          <button type="button" class="zs-chip-head" aria-expanded="false" aria-label="run_tests, Error" title="run_tests, Error">
+            <span class="zs-chip-ic">!</span><span class="zs-chip-tx">run_tests</span><span class="zs-chip-dt">2 failed</span>
+          </button>
+          <div class="zs-chip-body"><pre>Test failed: expected ready state.</pre></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

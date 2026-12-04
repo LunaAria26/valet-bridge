@@ -475,6 +475,7 @@ class EventHub:
         self._subs: set = set()
         self._seq = 0
         self._busy: Dict[str, Dict[str, Any]] = {}
+        self._active_clients = 0
 
     def snapshot(self) -> Dict[str, Any]:
         # elapsed_ms is computed HERE, not stored: a consumer polling /status gets
@@ -488,12 +489,37 @@ class EventHub:
             if isinstance(started, (int, float)):
                 row["elapsed_ms"] = int((now - started) * 1000)
             busy.append(row)
+        completed = [
+            frame for frame in reversed(self._recent)
+            if frame.get("event") == "tool_end"
+        ]
+        last = completed[0] if completed else None
+        recent_error = next(
+            (
+                frame for frame in completed
+                if not frame.get("ok") and frame.get("error")
+            ),
+            None,
+        )
         return {
             "seq": self._seq,
             "queue": len(self._busy),
             "busy": busy,
             "subscribers": len(self._subs),
+            "active_clients": self._active_clients,
+            "last_call": {
+                "tool": last.get("tool"),
+                "ok": bool(last.get("ok")),
+                "duration_ms": last.get("ms"),
+            } if last else None,
+            "recent_error": {
+                "tool": recent_error.get("tool"),
+                "summary": " ".join(str(recent_error["error"]).split())[:200],
+            } if recent_error else None,
         }
+
+    def set_active_clients(self, count: int) -> None:
+        self._active_clients = count
 
     def publish(self, event: str, **payload: Any) -> Dict[str, Any]:
         self._seq += 1
@@ -693,6 +719,7 @@ class Bridge:
             return
         async with self._client_lock:
             self.clients.add(websocket)
+            self.hub.set_active_clients(len(self.clients))
         try:
             _hdr = {}
             _req = getattr(websocket, "request", None)
@@ -748,6 +775,7 @@ class Bridge:
                 await asyncio.gather(*pending, return_exceptions=True)
             async with self._client_lock:
                 self.clients.discard(websocket)
+                self.hub.set_active_clients(len(self.clients))
             self._forget_client(websocket)
             log("extension disconnected")
 
@@ -996,6 +1024,8 @@ class Bridge:
                     }
             end_ok = not result.get("isError")
             end_extra = {"chars": len(text)}
+            if not end_ok:
+                end_extra["error"] = " ".join((text or "MCP tool failed.").split())[:200]
             log(f"<- {name} ({text[:120].replace(chr(10), ' ')})")
         except (asyncio.TimeoutError, RuntimeError, OSError, ValueError) as error:
             message = str(error)

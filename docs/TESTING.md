@@ -2,19 +2,45 @@
 
 Two layers: automated syntax checks (any agent) and manual browser tests (user).
 
-## 1. Automated (no browser)
+## 1. Automated tests
+
+Install the JavaScript test dependency once with `npm install`. The browser
+checks use headless Google Chrome (`channel: "chrome"`); Chrome must be installed.
+Run the complete suite with `npm test`.
+
+These tests exercise the Python source. They do not rebuild the bundled
+`bridge.exe` or `vscode_mcp.exe`; the current `start.bat` and `config.json` use
+those executables by default.
+For Windows package builds, install `requirements-build.txt` in an isolated
+virtual environment, build into a staging directory, and smoke-test both
+executables before replacing the workspace binaries.
 
 ```powershell
+node --check tests/test_gemini_parse.js
+node --check tests/test_browser_layout.js
 node --check gemini-extension/background.js
 node --check gemini-extension/core/main.js
 node --check gemini-extension/core/parser.js
 node --check gemini-extension/core/config.js
 node --check gemini-extension/providers/gemini.js
 node --check gemini-extension/popup.js
+node tests/test_gemini_parse.js
+node tests/test_static_guard.js
 python -m py_compile bridge.py vscode_mcp.py
+python -m unittest discover -s tests -p "test_*.py"
 ```
 
-Expected: no output, exit code 0.
+The Gemini parser/provider test runs against a sanitized, synthetic DOM contract
+fixture in `tests/fixtures/`; it verifies current selectors and parsing behavior,
+but is not a captured live Gemini page and cannot prove upstream DOM compatibility.
+The headless layout test checks `#zs-root`, `hitInsideBar`, and `domMovesIn1s`
+while the fixture composer is mutated. It does not execute the extension's
+content-script placement loop. Keep the live Gemini checklist below for that.
+
+The Python tests cover whole-word symbol references, bridge health response
+validation, and health-tool availability without an active workspace.
+
+## 2. DevTools diagnostic (before/after the bar fix)
 
 ## 2. DevTools diagnostic (before/after the bar fix)
 
@@ -58,30 +84,55 @@ After the anchored fix we expect:
 - `insideInert` = `false`
 - `domMovesIn1s` = 0 (the bar is no longer re-inserted every frame)
 
-## 3. Manual checklist
+## 3. Manual browser checklist
 
-### Bridge
-- [ ] `start.bat` stays open, prints `listening on ws://127.0.0.1:18613`.
-- [ ] Popup shows "Connected" with bridge version.
-- [ ] snapgent bridge on 17613 still runs (if using Claude at the same time).
+The changed UI is not live until the unpacked extension is reloaded. Use the
+Gemini tab/account intended for this connector; do not change models or submit
+a task that can read or edit files unless that task is explicitly intended.
 
-### Bar
-- [ ] Bar appears above the Gemini composer.
-- [ ] Target dropdown opens and lists `vscode`.
-- [ ] Start is clickable.
-- [ ] ⋯ menu opens.
-- [ ] Discord / hide buttons respond.
+### Reload and popup
+- [ ] Open `chrome://extensions` and press **Reload** on Gemini Connector.
+- [ ] Reload the Gemini tab; confirm exactly one connector bar appears.
+- [ ] Confirm the toolbar icon is the new blue connector mark.
+- [ ] Open the extension popup: product name/version, connection state, tool
+  count, server list, and Reconnect / Restart / Resume / Settings are visible.
+- [ ] With the bridge offline, the popup says to run `start.bat`; with it online,
+  it shows connected state and bridge version.
+- [ ] At a 340px-wide popup, no horizontal scrollbar or clipped controls appear.
 
-### Loop
-- [ ] Click Start on a **fresh** chat.
-- [ ] System prompt is typed and sent (visible in chat).
-- [ ] Gemini replies with one JSON command.
-- [ ] Bridge log shows the tool call.
-- [ ] Result appears back in the chat as `Output of '...'`.
-- [ ] Gemini continues with the next command.
-- [ ] Stop halts the loop; composer is usable again.
-- [ ] Reloading the page does not leave the composer locked.
-- [ ] A large result does not freeze the page (truncation).
+### In-page bar and menu
+- [ ] The bar sits above the Gemini composer and the composer remains usable.
+- [ ] The bar shows the fixed **VS Code** target; no other AI/provider choices
+  are listed.
+- [ ] The model control opens Gemini's native picker and shows the choices
+  available to the signed-in account; do not select a model for this check.
+- [ ] Open the menu and verify Connection, Behavior, About, VS Code tool count,
+  extension version, and bridge version.
+- [ ] Check focus-visible outlines with keyboard navigation and readable states
+  in both light and dark browser themes.
+- [ ] At narrow viewport widths, the bar and menu fit without horizontal
+  overflow; long labels are clipped with a useful title.
+- [ ] When they occur naturally, Ready, Starting, Active, Error, Stopping,
+  bridge-offline, and MCP-not-ready states include text as well as color.
+
+### Tool chips and send path
+- [ ] A harmless approved tool call shows its name, short arguments, state icon,
+  and expandable monospace output; verify a failed call is visibly distinct.
+- [ ] For a harmless multi-step read-only task, confirm a concise plan appears
+  before the first command, each result is briefly interpreted before the next
+  command, and the final report distinguishes completed, failed, and skipped
+  steps without dumping raw logs.
+- [ ] For a run/test command, confirm its purpose is stated before execution and
+  its observed result is reported afterward; no status claim should precede the
+  result.
+- [ ] Confirm the connector submits through Gemini's Send control and never
+  activates the microphone/Dictation control.
+- [ ] Confirm Stop halts the loop, and page reload leaves the composer usable.
+- [ ] Check the console for new errors and verify there is no duplicate bar.
+
+Do not deliberately disconnect a bridge or induce a tool error if the workspace
+is in active use. The full project-file task remains separate from the
+startup/catalogue smoke test recorded in `STATUS.md`.
 
 ## 4. Where to look when it fails
 

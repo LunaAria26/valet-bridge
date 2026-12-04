@@ -1,0 +1,126 @@
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from urllib.error import URLError
+from unittest.mock import patch
+
+import vscode_mcp
+
+
+class FindReferencesTests(unittest.TestCase):
+    def test_finds_whole_word_references_with_locations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "src").mkdir()
+            (root / "src" / "sample.js").write_text(
+                "User UserModel user\nconst value = User;\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "sample.txt").write_text("User", encoding="utf-8")
+
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                matches = vscode_mcp.find_references(
+                    "src",
+                    "User",
+                    file_pattern="*.js",
+                    whole_word=True,
+                )
+
+        self.assertEqual(
+            matches,
+            [
+                {
+                    "path": "src/sample.js",
+                    "line": 1,
+                    "column": 1,
+                    "match": "User",
+                    "text": "User UserModel user",
+                },
+                {
+                    "path": "src/sample.js",
+                    "line": 2,
+                    "column": 15,
+                    "match": "User",
+                    "text": "const value = User;",
+                },
+            ],
+        )
+
+    def test_supports_case_insensitive_substring_and_rejects_empty_symbol(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "sample.py").write_text("userName = user\n", encoding="utf-8")
+
+            with patch.object(vscode_mcp, "get_root", return_value=root):
+                matches = vscode_mcp.find_references(
+                    ".",
+                    "USER",
+                    case_sensitive=False,
+                    whole_word=False,
+                )
+                with self.assertRaisesRegex(ValueError, "cannot be empty"):
+                    vscode_mcp.find_references(".", " ")
+
+        self.assertEqual([item["column"] for item in matches], [1, 12])
+
+
+class BridgeHealthToolTests(unittest.TestCase):
+    def test_reads_summarized_health_from_local_status_endpoint(self):
+        payload = {
+            "version": "3.9.14",
+            "active_clients": 1,
+            "subscribers": 2,
+            "queue": 1,
+            "busy": [{"tool": "read_file"}],
+            "last_call": {"tool": "read_file", "ok": True, "duration_ms": 42},
+            "recent_error": {"tool": "git_status", "summary": "not a repository"},
+        }
+        response = io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+        with patch.dict("os.environ", {"ZS_BRIDGE_PORT": "18613"}, clear=False):
+            with patch.object(vscode_mcp, "urlopen", return_value=response) as open_url:
+                health = vscode_mcp.get_bridge_health()
+
+        open_url.assert_called_once_with("http://127.0.0.1:18614/status", timeout=2)
+        self.assertEqual(health, {
+            "reachable": True,
+            "version": "3.9.14",
+            "active_clients": 1,
+            "progress_subscribers": 2,
+            "queued_calls": 1,
+            "busy_calls": 1,
+            "last_call": payload["last_call"],
+            "recent_error": payload["recent_error"],
+        })
+
+    def test_health_tool_is_available_without_an_active_workspace(self):
+        messages = []
+        with patch.object(vscode_mcp, "_vscode_active_folder", return_value=None):
+            with patch.object(vscode_mcp, "send_message", side_effect=messages.append):
+                vscode_mcp.handle_request({"method": "tools/list", "id": 7})
+
+        self.assertEqual(
+            [tool["name"] for tool in messages[0]["result"]["tools"]],
+            ["get_bridge_health"],
+        )
+
+    def test_unavailable_or_stale_endpoint_is_reported_explicitly(self):
+        with patch.object(vscode_mcp, "urlopen", side_effect=URLError("connection refused")):
+            with self.assertRaisesRegex(RuntimeError, "endpoint unavailable"):
+                vscode_mcp.get_bridge_health()
+
+        stale_status = io.BytesIO(json.dumps({
+            "version": "3.9.14",
+            "queue": 0,
+            "busy": [],
+            "subscribers": 0,
+        }).encode("utf-8"))
+        with patch.object(vscode_mcp, "urlopen", return_value=stale_status):
+            with self.assertRaisesRegex(RuntimeError, "invalid active_clients"):
+                vscode_mcp.get_bridge_health()
+
+
+if __name__ == "__main__":
+    unittest.main()

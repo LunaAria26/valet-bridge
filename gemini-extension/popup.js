@@ -37,9 +37,13 @@ document.getElementById("reconnect").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "reconnect" }, () => setTimeout(refresh, 600));
 });
 document.getElementById("restart").addEventListener("click", (e) => {
-  e.target.textContent = "Restarting…";
+  const button = e.currentTarget;
+  const label = button.querySelector("span");
+  label.textContent = "Restarting…";
+  button.setAttribute("aria-label", "Restarting the MCP server");
   chrome.runtime.sendMessage({ type: "restart_mcp" }, () => {
-    e.target.textContent = "⟳ Restart";
+    label.textContent = "Restart";
+    button.setAttribute("aria-label", "Restart the MCP server");
     setTimeout(refresh, 600);
   });
 });
@@ -47,15 +51,26 @@ document.getElementById("resume").addEventListener("click", (e) => {
   // Resume the command the active AI tab is still sitting on. After a page
   // reload the reply is on screen but no loop is running, and the auto-resume
   // watchdog refuses it (stale "fresh turn" clock) - this asks explicitly.
-  const label = e.target.textContent;
-  e.target.textContent = "▶ Resuming…";
+  const button = e.currentTarget;
+  const label = button.querySelector("span");
+  const originalLabel = label.textContent;
+  label.textContent = "Resuming…";
+  button.setAttribute("aria-label", "Resuming the pending command in Gemini");
   chrome.tabs.query({}, (tabs) => {
     const active = tabs.find((t) => t.active && t.url && SUPPORTED_HOSTS.some((h) => t.url.includes(h)));
     const anySupported = active || tabs.find((t) => t.url && SUPPORTED_HOSTS.some((h) => t.url.includes(h)));
-    if (!anySupported) { e.target.textContent = label; return; }
+    if (!anySupported) {
+      label.textContent = originalLabel;
+      button.setAttribute("aria-label", "Resume the pending command in Gemini");
+      return;
+    }
     chrome.tabs.sendMessage(anySupported.id, { type: "zs-resume", force: true }, (r) => {
-      e.target.textContent = r && r.ok ? "✓ Resumed" : "▶ Resume";
-      setTimeout(() => { e.target.textContent = label; }, 1800);
+      label.textContent = r && r.ok ? "Resumed" : "Resume";
+      button.setAttribute("aria-label", r && r.ok ? "Command resumed" : "Resume the pending command in Gemini");
+      setTimeout(() => {
+        label.textContent = originalLabel;
+        button.setAttribute("aria-label", "Resume the pending command in Gemini");
+      }, 1800);
     });
   });
 });

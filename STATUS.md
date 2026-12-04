@@ -1,9 +1,125 @@
 # STATUS — append-only work log
 
 Newest entry on top. Format:
-`## YYYY-MM-DD HH:MM — Agent — Task (STATUS)`
+`## YYYY-MM-DD HH:MM â€” Agent â€” Task (STATUS)`
 
 ---
+
+## 2026-12-04 04:23 — Luna — GEMINI-TOOLS build and runtime verification (PASS; live Gemini DOM pending)
+
+- Runtime deployment completed after the user selected **rebuild and restart**:
+  - Installed build/runtime dependencies in a temporary virtual environment from `requirements-build.txt`; PyInstaller 6.22.3.
+  - Built both executables in staging and smoke-tested the staged MCP executable (30 tools, `find_references`, and explicit stale-health-schema error handling).
+  - Tested staged `bridge.exe` + `vscode_mcp.exe` together on isolated test ports. The health tool returned a valid status summary.
+  - Stopped only the verified prior bridge/MCP process tree, replaced both root executables with the hash-verified staged builds, and restarted through `start.bat` on the unchanged ports 18613/18614.
+- Live verification after restart:
+  - `/status` on 18614 reports version `3.9.14`, `active_clients: 1`, empty queue, and the added `last_call`/`recent_error` fields.
+  - The installed `vscode_mcp.exe` advertises 30 tools; direct `get_bridge_health` returned `reachable: true` and one active client; `find_references` returned the expected source location.
+  - `npm test` PASS: static guard, sanitized provider fixture, headless Chrome layout (`hitInsideBar: true`, `domMovesIn1s: 0` under 34 composer mutations), and 6 Python tests. Python compile and JavaScript syntax checks PASS. `npm audit --omit=optional`: 0 vulnerabilities.
+- Temporary build, test-port processes, and rollback copies were cleaned after successful verification. `requirements-build.txt` and `package-lock.json` preserve reproducible dependencies; `docs/TESTING.md` notes that source tests do not rebuild executables.
+- Remaining limitation: the Gemini fixture is synthetic/sanitized, not a captured live page. The browser relay currently has no shared tabs, so no live Gemini DOM or bar UI was inspected after restart. No prompt or project contents were sent through Gemini.
+- Optional `.snapgent/skills` case needs no code change: `loadWorkspaceSkills()` already returns on missing/failed/empty `find_files` results without logging an error.
+- Next: review the small source/runtime diff; if desired, provide a saved sanitized Gemini DOM or share the Gemini tab for live selector/UI verification.
+
+## 2026-12-04 04:15 — Luna — Gemini tooling suggestions (PARTIAL; source tests PASS)
+
+- Implemented in Python source:
+  - `bridge.py`: `/status` now includes active WebSocket-client count, latest tool duration/result, and a bounded summary of the latest tool error.
+  - `vscode_mcp.py`: added read-only `get_bridge_health` and bounded `find_references` with literal, case-sensitive/insensitive, whole-word or substring matching and file/line/column results. Health remains available when no VS Code workspace is detected. No port or Gemini selector changed.
+- Fixture/test work:
+  - Added a sanitized **synthetic contract fixture**, not a captured Gemini account DOM; parser/provider checks now exercise turn selection, screen-reader text exclusion, reply/thinking separation, composer selection, bar anchor, and tool-block masking.
+  - Added a headless Chrome layout check for fixed `#zs-root`, `hitInsideBar`, and `domMovesIn1s` while the fixture composer is mutated. It does not execute the extension content-script placement loop; a live Gemini check is still required.
+  - The optional `.snapgent/skills` loader already returns without logging when `find_files` is unavailable/failed/empty; no code change was needed.
+- Validation: `npm test` PASS (static guard, provider fixture, headless browser, 6 Python tests); Python compile PASS; Pylance reports no new diagnostics in changed code. `npm audit --omit=optional`: 0 vulnerabilities.
+- Runtime blocker: `start.bat` launches `bridge.exe` and `config.json` launches `vscode_mcp.exe`, both last modified 2026-11-26. The active `127.0.0.1:18614/status` endpoint returns only `version, seq, queue, busy, subscribers`; it does not include the new health fields. The selected Python environment has no PyInstaller, `websockets`, or `aiohttp`. Therefore the current running connector still uses the old 28-tool binaries; the new tools are not live yet.
+- User selected **rebuild and restart**. The build will be staged and tested before replacing either executable; restart is limited to the bridge PID listening on 18613.
+
+## 2026-12-04 03:57 — Luna — Gemini progress narration live test (PARTIAL)
+
+- With user approval, submitted a read-only two-step test in the requested Gemini tab: `get_workspace_info` then `git_status`. Both tool calls completed.
+- `get_workspace_info` confirmed workspace `OpenCode Brainstorming`, path `<workspace>`, and `is_git_repository: true`. `git_status` reported branch `master`, 11 modified files, 1 deleted file, and 3 untracked items.
+- Gemini produced a plan, an intermediate statement interpreting the workspace result and naming Git status as the next check, and a final summary. The accessible transcript did not establish that the intermediate statement appeared before the second tool call, so the strict timing requirement remains unverified.
+- No file contents were read, no shell command was run, and this live check made no project-file changes.
+
+## 2026-12-04 03:41 â€” Gemini â€” Remove legacy icon.png and finalize F-REDESIGN docs (PASS)
+
+- Deleted `gemini-extension/icon.png` after confirming `manifest.json` only references `icons/icon-{16,48,128}.png` and no runtime code references `icon.png`.
+- Updated `README.md` status banner to reflect verified `v0.1.0` redesigned UI and live VS Code MCP operations (`Active Â· 28 tools`).
+- Validation: `node tests/test_static_guard.js` PASS.
+
+
+## 2026-12-04 03:23 — Luna — Narrow popup fix and Gemini MCP capability audit (PASS; bounded skips)
+
+- Fixed the popup at very narrow widths: below 240px, actions switch to one column and use reduced horizontal padding. Added a static regression assertion in `tests/test_static_guard.js`.
+- Verified at 152px in Chrome: the four action buttons are stacked, each fits within the 132px content width, and the document has no horizontal overflow (`scrollWidth` equals the 152px viewport). Screenshot confirms the labels remain visible.
+- Latest live inspection of the requested Gemini tab shows the redesigned `Gemini Connector` bar/menu and two brand marks. Start completed successfully; Gemini returned the VS Code command catalogue with 28 tools and the connector reached `Active · 28 tools`.
+- Live command checks passed: `run_command` returned Node `v26.13.1` and Git `2.55.0.windows.5`; `get_workspace_info`, `get_project_info`, and read-only `git_status` returned workspace details and branch `master`.
+- In the user-approved isolated `__gemini_connector_probe__` folder, create/read/search/list/info/edit/patch/write/copy/move/delete-file operations succeeded. `get_file_outline` returned 0 items for the small Markdown probe. The first `apply_patch` request omitted required `edits`, returned an error, and succeeded after correction. `delete_file` correctly refused directories; Gemini then removed the now-empty approved probe folder with `rmdir`. Verified the folder is absent.
+- Runner limitation, not a connector failure: `run_project_script` reports no root `package.json`; `run_tests` reports no supported test setup. `get_project_info` likewise found no project manifests.
+- Scope limits: `git_diff`, `git_log`, `git_branches`, `git_add`, and `git_commit` were not verified; staging/commit were deliberately not attempted. Gemini's final prose claimed some uncalled Git tools had passed, so only observed tool-result chips are counted here. Its attempt to use unsupported `delete_dir` failed; cleanup remained confined to the approved probe path.
+- Final validation: `node --check tests/test_static_guard.js` and `node tests/test_static_guard.js` PASS. The older 02:58 live note is superseded: the current requested tab is on the redesigned build and its bootstrap completed. No real project file contents were read for the probe. Local preview server was stopped; its tab was already closed.
+
+## 2026-12-04 02:58 — Luna — Gemini live source check (BLOCKED; active session preserved)
+
+- User confirmed the entry's “Loaded from” folder is `<workspace>\gemini-extension` and that the visible Stop state is expected.
+- After one user-authorized page reload, the same tab still showed the old yellow bar and no `.zs-brand-mark`; a Stop control was visible. The extension source currently in this workspace is therefore not reflected in the observed page.
+- No Stop/control button was clicked, no model was selected, no prompt was sent, and no workspace content was read. I left the expected active session undisturbed.
+- LIVE TEST remains pending. Resume only after the active session is safely finished and the user confirms the current page can be reloaded again; then check whether the new logo, blue token styling, menu, and popup appear before exercising send behavior.
+
+## 2026-12-04 02:57 — Luna — Gemini live reload verification (BLOCKED)
+
+- User confirmed the extension and Gemini tab were reloaded. Read-only inspection of the requested tab still shows the old build: no `.zs-brand-mark`, the old `Gemini` bar control, and the previous yellow styling. This does not appear to be the redesigned files currently in this workspace.
+- No button was clicked, no model was selected, no prompt was sent, and no workspace content was read. The live UI/send-path validation is still pending.
+- Next: verify in `chrome://extensions` that the enabled unpacked Gemini Connector points to `<workspace>\gemini-extension`, click its Reload control, then refresh the Gemini tab. Do not select a model or submit a task during that reload check.
+
+## 2026-12-04 02:55 — Luna — F-REDESIGN F3–F7 implementation checkpoint (CODE PASS; LIVE TEST PENDING)
+
+- Changed:
+  - `gemini-extension/overlay.css` (tokens at lines 4–100; token-based Gemini component layer at 1543–1938; preserves `#zs-root` z-index and pointer-event contract).
+  - `gemini-extension/core/main.js` (connector mark at 2553; accessible chip controls at 2700–2747; redesigned bar/menu at 3434–3919; setup/banner/image close labels).
+  - `gemini-extension/core/config.js` (active parse-error and reminder branding; legacy Roblox prompt branch intentionally untouched).
+  - `gemini-extension/popup.html` (full popup layout and synchronized light/dark tokens); `popup.js` (preserves icons while updating action labels).
+  - `gemini-extension/icons/logo.svg`, `mark.svg`, and `icon-{16,32,48,128}.png`; `manifest.json` points to the new 16/48/128 icons. Old `icon.png` is retained as a user-decision cleanup candidate.
+  - `tests/test_static_guard.js` and `tests/ui-preview.html`; updated `README.md` and `docs/TESTING.md`.
+- Tested:
+  - `node --check` on all 7 extension JS files and both test scripts: PASS.
+  - `node tests/test_static_guard.js`: PASS (manifest/assets/ports/hooks, accessible button markup, token synchronization, selected text/status contrast pairs, active VS Code prompt and parser example).
+  - `node tests/test_gemini_parse.js`: expected SKIP; no `tests/fixtures/gemini-*.html` fixture exists.
+  - `python -m py_compile bridge.py vscode_mcp.py`: PASS; bytecode was written to and removed from a unique temp directory.
+  - Browser preview in attached Chrome: popup at 340px in light/dark mode and the static component page at 340px show no horizontal overflow; buttons have accessible labels/titles. The local preview server and tabs are closed.
+  - Read-only inspection of the requested Gemini tab still showed the previously loaded UI (`Active · 28 tools · VS Code`, old `snapgentV3` menu); no click, model change, prompt, or workspace content access was made. User-reported workspace reading remains unverified in this pass.
+- LIVE TEST PENDING: reload Gemini Connector in `chrome://extensions`, then reload the Gemini tab. Verify the new branding/menu/popup, Gemini-native model picker, send-vs-Dictation behavior, console, and one explicitly approved harmless end-to-end task.
+- Blockers / limitations: this workspace is not a Git repository, so phase commits and `git diff --check` are unavailable. Historical CSS declarations before the new token component layer still contain legacy hardcoded colors; the static guard verifies the new active component layer, not a full legacy stylesheet migration. Legacy provider/parser/prompt references remain in documented protected files; the active VS Code prompt and Gemini menu are checked separately. Do not retry the previously twice-failed coordination-row edit.
+- Next: user reload/live review; then record results and resolve the retained `icon.png` candidate.
+
+## 2026-12-04 02:40 — Luna — Gemini bootstrap smoke test (PASS; F3/F4 unblocked)
+
+- Live check in the requested Gemini tab showed `Ready.` and target `VS Code`. After approval, Start completed: the connector sent its bootstrap prompt, read Gemini's reply, ran the single authorized `list_commands` call, sent its result back, and read the follow-up. Final bar: `Active · 28 tools · VS Code`; the transcript had two model responses and the connector chip showed `list_commands · result`.
+- This verifies the startup send/read/catalog round trip, bridge/workspace readiness, Start, and active tool count. It does not verify a user task that reads project files. No source contents were read or sent to Gemini, no file was changed, and no model was changed.
+- F2.3 legacy prompt cleanup remains blocked as previously recorded. The handoff's live gate for proceeding to F3/F4 is now passed; continue with visual redesign and local/visual validation.
+
+## 2026-12-04 02:35 — Luna — Frontend redesign prep and live gate (IN PROGRESS)
+
+- Inspected `E:\Work\Koding\Makenai Web 2`: it is a static artist portfolio. Use only its visual direction—pale canvas, glacier-blue accents, dark ink, fine borders, generous spacing, responsive layout, visible focus, and reduced-motion support. Do not copy its artwork or branding.
+- Live inspection of the requested Gemini tab shows the extension bar as `Ready.` with target `VS Code`. The Gemini-native model picker was previously verified; no prompt was sent and no model was changed in this pass.
+- Branding is still unfinished: the in-page menu/onboarding say `snapgentV3`, and the extension icon is the previous white bracket mark.
+- F2 live send/read gate remains pending. Before F3/F4, request approval for one harmless smoke prompt that explicitly forbids workspace tool use; stop before any tool call or file access. No workspace contents will be sent as part of this test.
+- No source files changed in this preparation pass. Next: clear the approved live gate, then implement the blue visual system, refresh the popup/in-page components and logo, and run focused checks.
+
+## 2026-12-04 02:27 — Luna — Gemini model menu live check (PASS; branding deferred)
+
+- Live check in the requested Gemini account: the extension now shows the “Gemini model” section, and its “Choose model” button opens Gemini’s native picker with the account’s available choices. No model was changed and no prompt was sent.
+- Confirmed the visible menu brand is still `snapgentV3`. Defer the user-visible rename to “Gemini Connector” to the planned branding phase after the F2 live gate; do not rename internal command/protocol identifiers as part of that UI change.
+- Provider send-path behavior remains LIVE TEST PENDING; no prompt was submitted to exercise it.
+
+## 2026-12-04 02:23 — Luna — Gemini model/mic follow-up (PARTIAL)
+
+- Changed: `gemini-extension/core/main.js` removes the external AI-provider grid and adds a button to open Gemini's native model picker; the model choices stay account-specific. `gemini-extension/providers/gemini.js` no longer guesses the last active composer control, since the microphone is in the same control area. `gemini-extension/overlay.css` drops the obsolete provider grid styles. Added a supplemental claim in `COORDINATION.md`.
+- Live inspection: the requested Chrome profile opened Gemini successfully. Its current picker showed Otomatis, Bantuan sehari-hari (4 Hydrogen), and Analisis lebih dalam (4 Neon). The composer exposed the microphone as “Dikte” and the send control as “Kirim pesan”, which the existing send-label matcher recognizes. No model was selected and no prompt was sent; the temporary composer text was cleared.
+- Tested: `node --check` for `core/main.js` and `providers/gemini.js` PASS; `node tests/test_gemini_parse.js` exits 0 with expected SKIP because no `tests/fixtures/gemini-*.html` fixture exists; CSS brace balance PASS; search confirms no `AI_SITES`, “Switch AI”, `.zs-site-grid`, or `lastResortSend` references remain in the changed implementation files. The live model-picker label matcher also matched the observed Gemini button.
+- User report: workspace reading works; not independently retested in this follow-up.
+- LIVE TEST PENDING: page reload retained the old provider menu, so the extension itself still needs reloading before the new menu or send-path change can be verified live. After reloading it, confirm the model button opens Gemini’s native picker and that sending never targets “Dikte”. Do not submit a prompt or switch models without a separate test prompt/approval.
+- Blocker / Next: extension-management reload was not completed in this pass. Keep F3/F4 gated until the updated extension has been reloaded and checked. No commit was created because this session reports the workspace is not a Git repository.
 
 ## 2026-12-04 02:20 — Luna — F-REDESIGN F2 checkpoint (PARTIAL)
 

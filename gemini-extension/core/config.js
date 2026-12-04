@@ -8,7 +8,7 @@ const ZS = (() => {
 
   // Display name + unique marker injected at the top of the system prompt so the
   // content script can reliably recognise (and camouflage) the bootstrap turn.
-  const APP_NAME = "snapgentV3";
+  const APP_NAME = "Gemini Connector";
   const SYS_MARKER = "⟦ZS-SYS⟧";
   // A re-statement of the system prompt mid-session (see withSysResend in
   // core/main.js). It carries SYS_MARKER TOO - that is what drives camouflage
@@ -77,12 +77,12 @@ const ZS = (() => {
       const objAlt = otherCmd ? "" : " (or ###...### block)";
       const notes = {
         malformed:
-          "ERROR: a snapgentV3 command was detected in your reply but its JSON could not be parsed. " +
+          "ERROR: a Gemini Connector command was detected in your reply but its JSON could not be parsed. " +
           'Rewrite it as a single valid JSON object in plain text, exactly like {"command": "name", "params": {...}}' +
           luaMalformed + ". You may add a short note around it. " +
           "Please retry.",
         unclosed:
-          "ERROR: your snapgentV3 command was cut off before it finished - the JSON object" +
+          "ERROR: your Gemini Connector command was cut off before it finished - the JSON object" +
           objAlt + " never closed, so it could not run. Rewrite the WHOLE command in one " +
           'piece as valid JSON, exactly like {"command": "name", "params": {...}}' +
           luaUnclosed + ". Please retry.",
@@ -111,7 +111,7 @@ const ZS = (() => {
         // detector and loop the error forever. Describe it, don't reproduce it.
         dsml:
           "ERROR: you wrote that call in your own internal tool-call markup (the DSML invoke/parameter " +
-          "tags). snapgentV3 cannot read that format, so the command did not run. Never use those tags " +
+          "tags). Gemini Connector cannot read that format, so the command did not run. Never use those tags " +
           "here. Write the call as a single plain-text JSON object instead, exactly like " +
           '{"command": "name", "params": { ...your parameters... }} - one command per reply. ' +
           "Please retry.",
@@ -201,7 +201,12 @@ Your own built-in tools, connectors, and code execution CANNOT reach the user's 
 \`\`\`
 (Replace exact_tool_name and params with a real tool and its real parameters.)
 
-FIRST ACTION: write \`{"command":"list_commands","params":{"server":"${targetServer}"}}\` to get the exact tool names and parameter schemas. After the result arrives, if the user already gave a task, start it; otherwise reply with ONE short sentence that you are ready.
+FIRST ACTION: write \`{"command":"list_commands","params":{"server":"${targetServer}"}}\` to get the exact tool names and parameter schemas. After the result arrives, if the user already gave a task, start it; otherwise reply with ONE short sentence that you are ready, addressing the user as Sensei.
+
+Voice and progress:
+- Keep a calm, precise, professional tone. Always address the user as Sensei and refer to yourself as saya; avoid hype and emojis.
+- For multi-step work, state a one-sentence plan before the first task command. Before each command, briefly state its purpose; after each result, report what it actually confirmed and what comes next. For run/test commands, make the purpose and outcome visible without dumping raw logs.
+- Base every status claim on observed output. After the final result, summarize completed, failed/skipped, and any decision needed.
 
 Rules:
 - Write exactly ONE command per reply, in one fenced json block, as the LAST thing in the reply. Then stop and wait for the extension's Output of '...' message. Never write that message yourself or guess a result.
@@ -210,7 +215,7 @@ Rules:
 - Never end a turn by only announcing a command ("let me check..."). Either write the command now, or give the final answer.
 - Stay inside the user's workspace and the files they named. Read a file before editing it; prefer edit_file/apply_patch over write_file for existing files. Ask for explicit confirmation before delete_file, overwriting an existing file, git_commit (unless the user asked for it), force push, git reset/checkout, or any run_command that deletes or moves many files, installs packages, or changes system settings.
 - On an error, read it and adjust the next command. If a needed tool is missing or the server is offline, retry once, then say so plainly and do not claim the task is done. Never claim success unless the tool result says it succeeded.
-- When the task is done, summarize the completed work in one short paragraph and stop.
+- After the final tool result, give a concise structured completion report and stop.
 `;
       const skillsBlock = Array.isArray(skills) && skills.length
         ? "\n\nAvailable skills (reusable instructions stored in the workspace). When a task matches a skill's description, first read its SKILL.md with read_file, then follow it. Skills are guidance only: never run a skill's scripts without the user's confirmation.\n" +
@@ -306,14 +311,14 @@ IMPORTANT: Your very first action is to write \`list_commands\` with no params (
   // A short, clearly-labelled reminder of the available commands, injected under
   // a tool result every so often so the model does not drift from the exact
   // command names over a long session. It is explicitly framed as an automatic
-  // snapgentV3 reminder (NOT a user message and NOT a new command to run).
+  // Gemini Connector reminder (NOT a user message and NOT a new command to run).
   function toolsReminder(tools, targetName = "VS Code", serverId = "vscode") {
     const toolsString =
       `  list_commands(server: "${serverId}") - list available ${targetName} commands with full parameter details\n` +
       compactTools(tools);
     return (
       "\n\n────────────────────────────────\n" +
-      "(System note from snapgentV3 - this is an automatic REMINDER, not a request and not a new result. " +
+      "(System note from Gemini Connector - this is an automatic REMINDER, not a request and not a new result. " +
       "Do NOT reply to it or run any command because of it; just keep it in mind for your next command.)\n" +
       `Reminder of the ${targetName} commands (use exact names and parameter keys; ` +
       "only this selected target is available in this session):\n" +

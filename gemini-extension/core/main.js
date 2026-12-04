@@ -80,23 +80,6 @@
 
   // GitHub releases page - where users download the Bridge + start.bat.
   const GITHUB_URL = "https://github.com/herdodp/snapgent-connector";
-  // AI chat sites snapgentV3 works on. Keep in sync with manifest.json
-  // content_scripts and background.js PROVIDER_URLS when adding a provider.
-  const AI_SITES = [
-    { name: "DeepSeek", url: "https://chat.deepseek.com/" },
-    { name: "ChatGPT", url: "https://chatgpt.com/" },
-    { name: "Claude", url: "https://claude.ai/new" },
-    { name: "Gemini", url: "https://gemini.google.com/app" },
-    { name: "Kimi", url: "https://www.kimi.ai/" },
-    { name: "GLM", url: "https://chat.z.ai/" },
-    { name: "Qwen", url: "https://chat.qwen.ai/" },
-    { name: "Qwen Coder", url: "https://coder.qwen.ai/" },
-    { name: "Arena", url: "https://arena.ai/text/direct" },
-    { name: "Meta AI", url: "https://www.meta.ai/" },
-    { name: "Ptero", url: "https://ptero.pro/" },
-    { name: "Grok", url: "https://grok.com/" },
-    { name: "Mistral", url: "https://chat.mistral.ai/code" },
-  ];
   const TARGET_STORAGE_KEY = "zsSelectedMcpTarget";
   // Collapsed-status preference: the floating status card can be hidden, leaving
   // a small round blue button that brings it back. Persisted so a reload keeps
@@ -1089,7 +1072,7 @@
     const turnKeyForCache = typeof turn === "string" && turn ? turn : undefined;
     if (!name) return ZS.FEEDBACK.parseError("malformed");
     if (selectedTargetId === "none") {
-      return `ERROR: no MCP target is selected, so '${name}' was not run. Do NOT retry. Ask the user to select an MCP target in the snapgentV3 bar first.`;
+      return `ERROR: no MCP target is selected, so '${name}' was not run. Do NOT retry. Ask the user to select an MCP target in the Gemini Connector bar first.`;
     }
     // SCROLL-AWAY RULE (final choke point): while the user is scrolling up
     // through history nothing is executed - but the command is HELD, not
@@ -1142,7 +1125,7 @@
         diag("bridge.preflightFail", { name, kind: (probe && probe.kind) || "none" });
         A._bridgeProbeOkAt = 0;
         ui.banner("warn", "Bridge offline",
-          "snapgentV3 bridge is unreachable - start it and keep the selected target app open.");
+          "Gemini Connector bridge is unreachable - start it and keep the selected target app open.");
         return ZS.FEEDBACK.bridgeOffline;
       }
       A._bridgeProbeOkAt = Date.now();
@@ -1199,7 +1182,7 @@
       // for any other server gets a generic refusal that does not reveal whether that
       // server exists, is connected, or is toggled on.
       if (asked && asked !== target) {
-        return `Output of '${name}':\nERROR: server "${asked}" is not available. Only the selected target "${target}" can be used in this session. Do NOT try other servers; ask the user to switch the target in the snapgentV3 selector if needed.`;
+        return `Output of '${name}':\nERROR: server "${asked}" is not available. Only the selected target "${target}" can be used in this session. Do NOT try other servers; ask the user to switch the target in the Gemini Connector selector if needed.`;
       }
       const requested = target;
       if (!isMcpEnabled(requested)) {
@@ -1212,7 +1195,7 @@
       const scoped = A.toolList.filter((t) => (t.server || "vscode") === requested);
       if (!A.toolList.length) return `Output of '${name}':\nNo commands available - the bridge or selected MCP server may be offline.`;
       if (!scoped.length) {
-        return `Output of '${name}':\nERROR: the selected server "${requested}" has no commands available (it may be offline). Do NOT try other servers; tell the user to check the target in the snapgentV3 selector.`;
+        return `Output of '${name}':\nERROR: the selected server "${requested}" has no commands available (it may be offline). Do NOT try other servers; tell the user to check the target in the Gemini Connector selector.`;
       }
       const lines = scoped.map((t) => {
         const props = (t.inputSchema && t.inputSchema.properties) || {};
@@ -2382,10 +2365,10 @@
     const rider =
       "\n\n────────────────────────────────\n" +
       ZS.RESEND_MARKER + "\n" +
-      "(System note from snapgentV3 - an automatic re-statement of your operating " +
+      "(System note from Gemini Connector - an automatic re-statement of your operating " +
       "instructions, NOT a new request and NOT something to reply to. This conversation " +
       "may have been summarised, which drops the part explaining how you actually run " +
-      "commands. To be explicit: the snapgentV3 extension IS running in this page right " +
+      "commands. To be explicit: the Gemini Connector extension IS running in this page right " +
       "now, it DOES read your replies, and the commands below DO execute for real - the " +
       "results you have been receiving are proof of it. Keep using them exactly as " +
       "described. Just carry on with the task; do not acknowledge this note.)\n" +
@@ -2567,10 +2550,14 @@
   //  SVG ICON SET  (stroke = currentColor, inherits the chip's theme colour)
   // ════════════════════════════════════════════════════════════════════════
   const SVG = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const CONNECTOR_MARK_SVG = '<svg class="gc-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.75 4.5 6.5v11L8 20.25"/><path d="M16 3.75 19.5 6.5v11L16 20.25"/><path d="M12 7v10"/><circle cx="12" cy="5.25" r="1.75" fill="currentColor" stroke="none"/><circle cx="12" cy="18.75" r="1.75" fill="currentColor" stroke="none"/></svg>';
   const ICONS = {
     screen:  SVG('<rect x="3" y="4" width="18" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
-    read:    SVG('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'),
+    read:    SVG('<path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/><path d="M14 3.5V8h4M9 12h6M9 16h6"/>'),
+    search:  SVG('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'),
     edit:    SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    run:     SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 9 3 3-3 3M13 15h4"/>'),
+    git:     SVG('<circle cx="6" cy="5" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v5a4 4 0 0 0 4 4h2M18 9v2a5 5 0 0 1-5 5"/>'),
     generate: SVG('<path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>'),
     tool:    SVG('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2z"/>'),
     result:  SVG('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
@@ -2710,11 +2697,11 @@
       let head = chip.querySelector(".zs-chip-head");
       if (!head) {
         chip.innerHTML =
-          `<div class="zs-chip-head">` +
+          `<button type="button" class="zs-chip-head" aria-expanded="false">` +
             `<span class="zs-chip-ic"></span>` +
             `<span class="zs-chip-tx"></span>` +
             `<span class="zs-chip-dt"></span>` +
-          `</div>`;
+          `</button>`;
         head = chip.querySelector(".zs-chip-head");
         head.style.cursor = "pointer";
         // Delegated once: the handler used to be re-bound on every innerHTML
@@ -2723,6 +2710,7 @@
           ev.preventDefault();
           ev.stopPropagation();
           const openNow = chip.classList.toggle("open");
+          head.setAttribute("aria-expanded", openNow ? "true" : "false");
           if (openNow) item.dataset.zopen = "1";
           else delete item.dataset.zopen;
         });
@@ -2751,6 +2739,14 @@
       }
       const txEl = chip.querySelector(".zs-chip-tx");
       if (txEl && txEl.textContent !== label) txEl.textContent = label;
+      if (head) {
+        const phaseLabel = { run: "Running", done: "Completed", err: "Error", idle: "Not run", result: "Result", sys: "System note" }[phase] || "Tool";
+        const accessibleLabel = [label, detail, phaseLabel].filter(Boolean).join(", ");
+        head.setAttribute("aria-expanded", hasBody && chip.classList.contains("open") ? "true" : "false");
+        head.setAttribute("aria-label", accessibleLabel);
+        head.title = accessibleLabel;
+        head.title = [label, detail].filter(Boolean).join(" — ");
+      }
 
       // Entrance animation: once per turn+label, silent on repaint.
       const zanim = `${category}|${label}`;
@@ -3435,23 +3431,24 @@
       // no overlay on the input - the composer stays fully usable for plain chat.
       root.innerHTML = `
         <div id="zs-bar">
-          <span id="zs-state"></span>
-          <button id="zs-action"></button>
-          <button id="zs-stop" hidden>■ Stop</button>
+          <span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span>
+          <span id="zs-state" role="status" aria-live="polite" aria-atomic="true"></span>
+          <button id="zs-action" type="button" aria-label="Gemini Connector action" title="Start Gemini Connector"></button>
+          <button id="zs-stop" type="button" aria-label="Stop Gemini Connector agent" title="Stop current task" hidden>■ Stop</button>
           <div class="zs-target-wrap" title="VS Code MCP server">
             <select id="zs-target" aria-label="MCP target" hidden tabindex="-1">
               <option value="vscode">VS Code</option>
             </select>
-            <button id="zs-target-btn" type="button" aria-haspopup="listbox" aria-label="VS Code MCP target"><span id="zs-target-name"></span></button>
+            <button id="zs-target-btn" type="button" aria-haspopup="listbox" aria-label="VS Code MCP target" title="VS Code MCP target"><span id="zs-target-name"></span></button>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
-          <button id="zs-switch" aria-label="Switch AI and options" title="Switch AI and options"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <button id="zs-switch" aria-label="Gemini model and options" title="Gemini model and options"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
           <button id="zs-bar-hide" type="button" aria-label="Hide status card" title="Hide status card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
         </div>
         <button id="zs-dot" type="button" hidden aria-label="Show Gemini Connector status" title="Show Gemini Connector status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></button>
         <div id="zs-menu" hidden></div>
         <div id="zs-target-menu" hidden></div>
-        ${P.unstableWarning ? `<button id="zs-unstable" aria-label="Provider may be unstable" hidden>⚠ unstable</button>` : ""}
+        ${P.unstableWarning ? `<button id="zs-unstable" aria-label="Gemini provider may be unstable" title="Gemini provider may be unstable" hidden>⚠ unstable</button>` : ""}
       `;
       document.documentElement.appendChild(root);
       bar = root.querySelector("#zs-bar");
@@ -3515,7 +3512,7 @@
         }
       });
       menuEl = root.querySelector("#zs-menu");
-      // Custom MCP target dropdown (same look as the Switch AI menu). The hidden
+      // Custom MCP target dropdown (same look as the Gemini model menu). The hidden
       // <select> stays the data source so the existing change handler is reused.
       const targetTick = () => {
         if (targetMenuEl.hidden) return;
@@ -3554,7 +3551,7 @@
       }
       buildMenu();
       // Both bar controls open the same panel; the heart lands on the Support
-      // section (last), the model button opens at the top with Switch AI.
+      // section (last), the model button opens at the Gemini model picker.
       const toggleMenu = (toSupport) => {
         menuEl.hidden = !menuEl.hidden;
         if (!menuEl.hidden) {
@@ -3654,7 +3651,7 @@
       targetMenuEl.dataset.menuKey = menuKey;
       const rows = [...targetSelect.options].map((o) => {
         const cur = o.value === selectedTargetId;
-        return `<button type="button" class="zs-site-opt zs-target-opt${cur ? " zs-target-cur" : ""}" data-id="${esc(o.value)}"><span class="zs-site-name"><span>${esc(o.textContent)}</span></span>${cur ? `<span class="zs-site-badge">active</span>` : ""}</button>`;
+        return `<button type="button" class="zs-site-opt zs-target-opt${cur ? " zs-target-cur" : ""}" data-id="${esc(o.value)}" aria-label="Select ${esc(o.textContent)} MCP target" title="Select ${esc(o.textContent)} MCP target"><span class="zs-site-name"><span>${esc(o.textContent)}</span></span>${cur ? `<span class="zs-site-badge">active</span>` : ""}</button>`;
       }).join("");
       targetMenuEl.innerHTML =
         `<section class="zs-menu-sec"><div class="zs-sec-label"><span>MCP target</span></div>${rows}</section>`;
@@ -3710,7 +3707,7 @@
       pop.id = "zs-mcp-pop";
       pop.innerHTML =
         `<div class="zs-mcp-pop-card" role="dialog" aria-label="MCP settings">` +
-          `<div class="zs-mcp-pop-head"><span>MCP servers</span><button class="zs-mcp-pop-close" aria-label="Close">&#10005;</button></div>` +
+          `<div class="zs-mcp-pop-head"><span>MCP servers</span><button class="zs-mcp-pop-close" aria-label="Close MCP settings" title="Close MCP settings">&#10005;</button></div>` +
           `<div class="zs-mcp-pop-note">Only enabled servers appear in the dropdown and are read by the AI. Disabled servers cost no tokens.</div>` +
           `<div class="zs-mcp-pop-list">${rows}</div>` +
           `<div class="zs-mcp-pop-head" style="border-top:1px solid rgba(128,128,128,.25);margin-top:4px"><span>Sessions</span></div>` +
@@ -3776,15 +3773,15 @@
           ? `<input type="file" id="zs-skill-file" accept=".md,.txt,text/markdown,text/plain" style="margin-bottom:6px;font-size:11px;max-width:100%">` +
             `<textarea id="zs-skill-text" rows="10" style="width:100%;box-sizing:border-box;font:11px ui-monospace,Consolas,monospace;background:transparent;color:inherit;border:1px solid rgba(128,128,128,.4);border-radius:6px;padding:6px" placeholder="Paste the full SKILL.md here (with --- name / description --- frontmatter)">${esc(draft)}</textarea>` +
             `<div class="zs-mcp-pop-note" style="color:#ff6b6b">${esc(importMsg)}</div>` +
-            `<div style="display:flex;gap:8px;margin-top:8px"><button id="zs-skill-cancel" class="zs-gear" style="flex:1">Cancel</button><button id="zs-skill-review" class="zs-gear" style="flex:1">Review</button></div>`
+            `<div style="display:flex;gap:8px;margin-top:8px"><button id="zs-skill-cancel" class="zs-gear" aria-label="Cancel skill import" title="Cancel skill import" style="flex:1">Cancel</button><button id="zs-skill-review" class="zs-gear" aria-label="Review imported skill" title="Review imported skill" style="flex:1">Review</button></div>`
           : `<div class="zs-mcp-pop-note" style="color:#ffb454">Review carefully. Third-party skills can contain instructions that make the AI run commands or change files. It will be saved DISABLED until you turn it on.</div>` +
             `<div class="zs-mcp-pop-note"><b>${esc(v.name || "")}</b> - ${esc(v.description || "")}</div>` +
             `<pre style="max-height:220px;overflow:auto;white-space:pre-wrap;font:11px ui-monospace,Consolas,monospace;border:1px solid rgba(128,128,128,.4);border-radius:6px;padding:6px;margin:6px 0">${esc(draft)}</pre>` +
             `<div class="zs-mcp-pop-note" style="color:#ff6b6b">${esc(importMsg)}</div>` +
-            `<div style="display:flex;gap:8px;margin-top:8px"><button id="zs-skill-back" class="zs-gear" style="flex:1">Back</button><button id="zs-skill-global" class="zs-gear" style="flex:1">Save to global</button><button id="zs-skill-confirm" class="zs-gear" style="flex:1">Confirm import</button></div>`;
+            `<div style="display:flex;gap:8px;margin-top:8px"><button id="zs-skill-back" class="zs-gear" aria-label="Back to skill editor" title="Back to skill editor" style="flex:1">Back</button><button id="zs-skill-global" class="zs-gear" aria-label="Save skill to global library" title="Save skill to global library" style="flex:1">Save to global</button><button id="zs-skill-confirm" class="zs-gear" aria-label="Confirm skill import" title="Confirm skill import" style="flex:1">Confirm import</button></div>`;
         pop.innerHTML =
           `<div class="zs-mcp-pop-card" role="dialog" aria-label="Import skill">` +
-            `<div class="zs-mcp-pop-head"><span>Import skill</span><button class="zs-mcp-pop-close" aria-label="Close">&#10005;</button></div>` +
+            `<div class="zs-mcp-pop-head"><span>Import skill</span><button class="zs-mcp-pop-close" aria-label="Close skill import" title="Close skill import">&#10005;</button></div>` +
             body + `</div>`;
         pop.querySelector(".zs-mcp-pop-close").addEventListener("click", () => pop.remove());
         const fileInput = pop.querySelector("#zs-skill-file");
@@ -3832,14 +3829,14 @@
           : `<div class="zs-mcp-pop-note">No skills found in .snapgent/skills/ (VS Code workspace only).</div>`;
         pop.innerHTML =
           `<div class="zs-mcp-pop-card" role="dialog" aria-label="Skills settings">` +
-            `<div class="zs-mcp-pop-head"><span>Skills</span><button class="zs-mcp-pop-close" aria-label="Close">&#10005;</button></div>` +
+            `<div class="zs-mcp-pop-head"><span>Skills</span><button class="zs-mcp-pop-close" aria-label="Close skills settings" title="Close skills settings">&#10005;</button></div>` +
             `<div class="zs-mcp-pop-note">Only enabled skills are listed in the prompt. Changes apply to the next chat session.</div>` +
             `<div class="zs-mcp-pop-list">${rows}</div>` +
             `<div class="zs-mcp-pop-note" style="margin-top:10px"><b>Global library</b> (stored in this browser; install into a workspace to use)</div>` +
             (Object.keys(globalSkills).length
-              ? Object.keys(globalSkills).map((n) => `<div class="zs-mcp-row"><span class="zs-mcp-row-info"><span class="zs-mcp-row-name">${esc(n)}</span><span class="zs-mcp-row-meta">${esc(globalSkills[n].description)}</span></span><button class="zs-gear zs-gskill-install" data-name="${esc(n)}">Install</button><button class="zs-gear zs-gskill-del" data-name="${esc(n)}">Delete</button></div>`).join("")
+              ? Object.keys(globalSkills).map((n) => `<div class="zs-mcp-row"><span class="zs-mcp-row-info"><span class="zs-mcp-row-name">${esc(n)}</span><span class="zs-mcp-row-meta">${esc(globalSkills[n].description)}</span></span><button class="zs-gear zs-gskill-install" data-name="${esc(n)}" aria-label="Install skill ${esc(n)}" title="Install skill ${esc(n)}">Install</button><button class="zs-gear zs-gskill-del" data-name="${esc(n)}" aria-label="Delete skill ${esc(n)}" title="Delete skill ${esc(n)}">Delete</button></div>`).join("")
               : `<div class="zs-mcp-pop-note">Empty. Use "Save to global" while reviewing an import.</div>`) +
-            `<div style="margin-top:8px"><button id="zs-skill-import" class="zs-gear" style="width:100%">+ Import skill</button></div>` +
+            `<div style="margin-top:8px"><button id="zs-skill-import" class="zs-gear" aria-label="Import a skill" title="Import a skill" style="width:100%">+ Import skill</button></div>` +
           `</div>`;
         pop.querySelector(".zs-mcp-pop-close").addEventListener("click", () => pop.remove());
         pop.querySelectorAll(".zs-gskill-install").forEach((b) => b.addEventListener("click", () => {
@@ -3863,7 +3860,7 @@
       if (selectedTargetId === "vscode") loadWorkspaceSkills().then(() => { if (pop.isConnected) render(); });
     }
 
-    // Skills section of the Switch AI menu: the bundled Antislop row first, then
+    // Skills section of the Gemini model menu: the bundled Antislop row first, then
     // the workspace skills (VS Code only). Rows that do not apply to the selected
     // MCP target are dimmed and disabled. Switching target reloads the page, so
     // this only needs to be right when the menu is built.
@@ -3878,30 +3875,72 @@
         if (bundled.includes(s.name)) continue;
         rows += row("zs-skill-check", `data-name="${esc(s.name)}"`, s.name, s.description, isSkillEnabled(s.name), !wsOk);
       }
-      return `<section class="zs-menu-sec"><div class="zs-sec-label"><span>Skills</span></div>${rows}<div class="zs-mcp-pop-note" id="zs-skills-msg">Changes apply to the next chat session.</div></section>`;
+      return `<div class="zs-menu-subsection"><div class="zs-sec-label"><span>Skills</span></div>${rows}<div class="zs-mcp-pop-note" id="zs-skills-msg">Changes apply to the next chat session.</div></div>`;
+    }
+
+    function findGeminiModelPicker() {
+      const label = /^(?:open\s+(?:the\s+)?(?:model|mode)\s+picker|buka\s+pemilih\s+(?:model|mode))\b/i;
+      return [...document.querySelectorAll("button[aria-label]")]
+        .find((button) => label.test(button.getAttribute("aria-label") || "")) || null;
     }
 
     function buildMenu() {
-      const here = (P.displayName || "").toLowerCase();
-      const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
-      let sites = "";
-      for (const s of AI_SITES) {
-        const current = s.name.toLowerCase() === here;
-        const label = `<span class="zs-site-name"><span>${s.name}</span><span class="zs-site-host">${hostOf(s.url)}</span></span>`;
-        sites += current
-          ? `<div class="zs-site-opt zs-site-here">${label}<span class="zs-site-badge">active</span></div>`
-          : `<button class="zs-site-opt" data-u="${s.url}">${label}<span class="zs-site-go">&rarr;</span></button>`;
-      }
+      const escapeHtml = (value) => String(value || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const bridge = A.bridge || {};
+      const servers = Array.isArray(bridge.servers) ? bridge.servers : [];
+      const vscode = servers.find((server) => server.id === "vscode");
+      const toolCount = activeTools().length || (vscode && Number(vscode.tools)) || 0;
+      const serverReady = !!bridge.connected && !!vscode && !!vscode.alive && toolCount > 0;
+      const connectionLabel = !bridge.connected
+        ? "Bridge offline"
+        : !serverReady
+          ? "MCP server not ready"
+          : workspaceReady
+            ? "Workspace ready"
+            : workspaceProbePending ? "Checking workspace" : "Workspace unavailable";
+      const connectionState = workspaceReady ? "ready" : serverReady ? "pending" : "offline";
+      const extensionVersion = escapeHtml(chrome.runtime.getManifest().version);
+      const bridgeVersion = escapeHtml(bridge.bridgeVersion || "Unavailable");
       menuEl.innerHTML =
-        `<div class="zs-menu-head"><span class="zs-menu-logo">snapgentV3</span></div>
+        `<div class="zs-menu-head"><span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span><span class="zs-menu-brand"><span class="zs-menu-logo">Gemini Connector</span><span class="zs-menu-tag">VS Code workspace agent</span></span></div>
          <section class="zs-menu-sec">
-           <div class="zs-sec-label zs-sec-label-row"><span>Switch AI</span><span><button id="zs-skills-settings" class="zs-gear" title="Skills" aria-label="Skills">&#9733;</button><button id="zs-mcp-settings" class="zs-gear" title="MCP settings" aria-label="MCP settings">&#9881;</button></span></div>
-           <div class="zs-site-grid">${sites}</div>
+           <div class="zs-sec-label"><span>Connection</span></div>
+           <div class="zs-connection-card">
+             <span class="zs-connection-dot ${connectionState}" aria-hidden="true"></span>
+             <span class="zs-connection-info"><strong>VS Code</strong><span>${connectionLabel}</span></span>
+             <span class="zs-connection-tools">${toolCount} tools</span>
+           </div>
          </section>
-         ${skillsSectionHtml()}`;
+         <section class="zs-menu-sec">
+           <div class="zs-sec-label zs-sec-label-row"><span>Behavior</span><span>
+             <button id="zs-skills-settings" class="zs-gear" title="Skills settings" aria-label="Skills settings">${SVG('<path d="M5 4h10l4 4v12H5z"/><path d="M8 4v5h8V4M8 14h8M8 17h5"/>')}</button>
+             <button id="zs-mcp-settings" class="zs-gear" title="MCP settings" aria-label="MCP settings">${SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1-1.7-1.7.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1L10 6l.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3L19 6l1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1h.2V13h-.2a1.7 1.7 0 0 0-1.5 1z"/>')}</button>
+           </span></div>
+           <button id="zs-model-picker" type="button" class="zs-site-opt" aria-label="Choose from Gemini's available models" title="Open Gemini's model picker">
+             <span class="zs-site-name"><span>Gemini model</span><span class="zs-site-host">Open the model list available to your account</span></span><span class="zs-site-go">&rarr;</span>
+           </button>
+           ${skillsSectionHtml()}
+         </section>
+         <section class="zs-menu-sec">
+           <div class="zs-sec-label"><span>About</span></div>
+           <div class="zs-about-row"><span>Extension</span><strong>v${extensionVersion}</strong></div>
+           <div class="zs-about-row"><span>Local bridge</span><strong>${bridgeVersion}</strong></div>
+         </section>
+        `;
       const open = (url) => { try { window.open(url, "_blank", "noopener"); } catch {} menuEl.hidden = true; };
-      menuEl.querySelectorAll("button.zs-site-opt, .zs-tip-opt").forEach((b) =>
+      menuEl.querySelectorAll("button.zs-site-opt[data-u], .zs-tip-opt").forEach((b) =>
         b.addEventListener("click", () => open(b.dataset.u)));
+      const modelPicker = menuEl.querySelector("#zs-model-picker");
+      if (modelPicker) modelPicker.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nativePicker = findGeminiModelPicker();
+        if (!nativePicker) {
+          toast("Gemini's model picker is unavailable on this page.");
+          return;
+        }
+        menuEl.hidden = true;
+        nativePicker.click();
+      });
       const gear = menuEl.querySelector("#zs-mcp-settings");
       if (gear) gear.addEventListener("click", (e) => { e.stopPropagation(); menuEl.hidden = true; openMcpSettings(); });
       const skillsMsg = menuEl.querySelector("#zs-skills-msg");
@@ -3937,7 +3976,7 @@
       setupCard.id = "zs-setup";
       setupCard.hidden = true;
       setupCard.innerHTML =
-        `<div id="zs-setup-head"><span id="zs-setup-logo">snapgentV3</span><span id="zs-setup-tag">Setup</span></div>` +
+        `<div id="zs-setup-head"><span class="zs-brand-mark" aria-hidden="true">${CONNECTOR_MARK_SVG}</span><span id="zs-setup-logo">Gemini Connector</span><span id="zs-setup-tag">Setup</span></div>` +
         `<div id="zs-setup-sub">3 quick steps.</div>` +
         `<ol id="zs-setup-steps">` +
           `<li>Open <b>Settings</b></li>` +
@@ -3946,9 +3985,9 @@
         `</ol>` +
         `<div class="zs-setup-copy-row">` +
           `<input type="text" id="zs-setup-link" readonly value="${GITHUB_URL}">` +
-          `<button id="zs-setup-copy">Copy</button>` +
+          `<button id="zs-setup-copy" aria-label="Copy setup link" title="Copy setup link">Copy</button>` +
         `</div>` +
-        `<button id="zs-setup-dismiss">OK</button>`;
+        `<button id="zs-setup-dismiss" aria-label="Dismiss setup guide" title="Dismiss setup guide">OK</button>`;
       document.documentElement.appendChild(setupCard);
 
       setupCard.querySelector("#zs-setup-copy").addEventListener("click", () => {
@@ -4110,8 +4149,11 @@
       bar.classList.remove("tone-standby", "tone-active", "tone-warn", "tone-noagent", "tone-starting");
       bar.classList.add(`tone-${toneClass}`);
       stateEl.innerHTML = indicator + `<span class="zs-state-txt">${msg}</span>`;
+      stateEl.title = stateEl.textContent || "";
       stateEl.classList.toggle("zs-state-warn", warn);
       actionBtn.textContent = label;
+      actionBtn.setAttribute("aria-label", label || "Gemini Connector action");
+      actionBtn.title = label === "▶︎ Start" ? "Start Gemini Connector" : label;
       actionBtn.dataset.kind = kind;
       actionBtn.disabled = disabled;
       // The Stop button replaces the action button while the agent is busy.
@@ -4215,8 +4257,8 @@
       const b = document.createElement("div");
       b.className = "zs-banner limit zs-stale";
       b.innerHTML = `<div class="zs-banner-t">⚠ Reload page</div>
-        <div class="zs-banner-m">snapgentV3 was updated. Reload this page to continue.</div>
-        <div class="zs-banner-acts"><button class="zs-banner-reload">Reload page</button></div>`;
+        <div class="zs-banner-m">Gemini Connector was updated. Reload this page to continue.</div>
+        <div class="zs-banner-acts"><button class="zs-banner-reload" aria-label="Reload Gemini page" title="Reload Gemini page">Reload page</button></div>`;
       b.querySelector(".zs-banner-reload").addEventListener("click", () => location.reload());
       root.appendChild(b);
       bridgeBannerEl = b;
@@ -4231,9 +4273,9 @@
       if (bridgeBannerEl) return; // already shown
       const b = document.createElement("div");
       b.className = "zs-banner limit";
-      b.innerHTML = `<div class="zs-banner-t">⚠ snapgentV3 disconnected</div>
+      b.innerHTML = `<div class="zs-banner-t">⚠ Gemini Connector disconnected</div>
         <div class="zs-banner-m">Bridge stopped. Run start.bat and keep the selected target app open.</div>
-        <div class="zs-banner-acts"><button class="zs-banner-x">Close</button></div>`;
+        <div class="zs-banner-acts"><button class="zs-banner-x" aria-label="Dismiss bridge warning" title="Dismiss bridge warning">Close</button></div>`;
       b.querySelector(".zs-banner-x").addEventListener("click", () => { b.remove(); if (bridgeBannerEl === b) bridgeBannerEl = null; });
       root.appendChild(b);
       bridgeBannerEl = b;
@@ -4778,7 +4820,7 @@
       b.className = `zs-banner ${kind}`;
       b.innerHTML = `<div class="zs-banner-t"></div><div class="zs-banner-m"></div>
         <div class="zs-banner-acts">
-          <button class="zs-banner-x">Close</button>
+          <button class="zs-banner-x" aria-label="Dismiss notice" title="Dismiss notice">Close</button>
         </div>`;
       b.querySelector(".zs-banner-t").textContent = title;
       b.querySelector(".zs-banner-m").textContent = msg;
@@ -4801,6 +4843,8 @@
       ttl.textContent = `${toolName} · ${images.length} image${images.length > 1 ? "s" : ""}`;
       const close = document.createElement("button");
       close.className = "zs-shot-x";
+      close.setAttribute("aria-label", "Close image preview");
+      close.title = "Close image preview";
       close.textContent = "✕";
       close.addEventListener("click", () => wrap.remove());
       hdr.appendChild(ttl);
@@ -5109,7 +5153,7 @@
       return true; // keep the channel open for the async response
     }
     if (msg && msg.type === "zs-open-menu") {
-      ui.openMenu(false); // from the popup's Settings button — opens at the top (Switch AI)
+      ui.openMenu(false); // from the popup's Settings button — opens at the Gemini model picker
     }
   });
 
@@ -5180,7 +5224,7 @@
     // The restated-instructions rider is sent WITHOUT a colon after "note"
     // (core/config.js: "(System note from snapgentV3 - this is an automatic…"),
     // so the colon test alone never recognised that turn either.
-    if (txt.includes("(System note from snapgentV3")) return true;
+    if (txt.includes("(System note from Gemini Connector") || txt.includes("(System note from snapgentV3")) return true;
     return false;
   }
   // A conversation IS a snapgentV3 session if any rendered turn carries a

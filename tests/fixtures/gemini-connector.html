@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sanitized Gemini provider contract fixture</title>
+</head>
+<body>
+  <main class="conversation-container">
+    <user-query>
+      <span class="cdk-visually-hidden">You said</span>
+      <p>Summarize this small example.</p>
+    </user-query>
+    <model-response>
+      <span class="cdk-visually-hidden">Gemini said</span>
+      <message-content>
+        <p>Here is the requested result.</p>
+        <code-block>{"tool":"read_file","params":{"path":"README.md"}}</code-block>
+      </message-content>
+      <model-thoughts>
+        <code-block>{"tool":"write_file","params":{"path":"private.txt"}}</code-block>
+      </model-thoughts>
+    </model-response>
+  </main>
+  <fieldset>
+    <input-area-v2>
+      <rich-textarea>
+        <div id="gemini-composer" class="ql-editor" contenteditable="true">Draft</div>
+      </rich-textarea>
+      <button aria-label="Send message" title="Send message">
+        <mat-icon fonticon="arrow_upward"></mat-icon>
+      </button>
+    </input-area-v2>
+  </fieldset>
+  <div id="zs-root" style="left: 16px; top: 16px;">
+    <div id="zs-bar" class="zs-bar-anchored zs-prov-gemini" style="left: 16px; top: 16px; width: 420px;">
+      <span id="zs-state">Ready</span>
+      <button id="zs-action" type="button" aria-label="Start Gemini Connector" title="Start Gemini Connector">Start</button>
+    </div>
+    <div class="ql-editor" contenteditable="true" aria-hidden="true"></div>
+  </div>
+</body>
+</html>
