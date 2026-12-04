@@ -999,3 +999,16 @@ Newest entry on top. Format:
   `git diff --check` passed. Tests cover annotated read-only caching,
   side-effect re-execution, server scoping, and rejected-call cache retention.
 - Next: F5 (`NEEDS-OWNER-REVIEW` required by plan).
+
+## 2026-12-05 01:26 +07 — Luna — LUNA audit F5 (PASS; NEEDS-OWNER-REVIEW)
+
+- Verified duplicate tool names were reduced to `None` by `_resolve_tool()` and
+  reported as unknown/unavailable.
+- Duplicate names now report ambiguity and explain how to select a server;
+  explicit selection works. Kept `server` optional for unique tool names.
+- Validation: focused `test_bridge_foundation.py` (26 tests),
+  `py_compile bridge.py`, and `git diff --check` passed.
+- Owner decision remains open: whether every call must include `server`.
+  Recommendation: retain the optional field for unique names and require it
+  only when a name collides, as implemented.
+- Next: F6.

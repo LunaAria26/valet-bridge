@@ -1115,6 +1115,15 @@ class Bridge:
         else:
             turn = None
         server, tool_name = self._resolve_tool(name)
+        matching_servers = []
+        if server is None and "/" not in name:
+            matching_servers = [
+                candidate
+                for candidate in self.servers.values()
+                if candidate.alive and any(
+                    tool.get("name") == name for tool in candidate.tools
+                )
+            ]
         # Isolation: the extension states which server is selected. The bridge refuses to
         # run a tool that belongs to any other server (requests without the field keep
         # the old behaviour).
@@ -1136,7 +1145,34 @@ class Bridge:
                     },
                 )
                 return
+            if server is None:
+                await self._send_client(
+                    websocket,
+                    {
+                        "type": "tool_result",
+                        "id": request_id,
+                        "ok": False,
+                        "kind": "unknown_tool",
+                        "error": f"MCP tool not available for the selected server: {name}",
+                    },
+                )
+                return
         if not server:
+            if len(matching_servers) > 1:
+                await self._send_client(
+                    websocket,
+                    {
+                        "type": "tool_result",
+                        "id": request_id,
+                        "ok": False,
+                        "kind": "ambiguous_tool",
+                        "error": (
+                            f"MCP tool name is ambiguous: {name}. Specify the "
+                            "'server' field or use 'server/tool' syntax."
+                        ),
+                    },
+                )
+                return
             await self._send_client(
                 websocket,
                 {

@@ -429,6 +429,33 @@ class ToolReplayGuardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(send.await_args_list[1].args[1]["ok"], False)
         self.assertTrue(send.await_args_list[2].args[1]["duplicate"])
 
+    async def test_duplicate_tool_names_report_ambiguity_but_allow_server_selection(self):
+        alpha = self._server("alpha")
+        beta = self._server("beta")
+        runtime = bridge.Bridge()
+        runtime.servers.update({"alpha": alpha, "beta": beta})
+        websocket = object()
+        with patch.object(runtime, "_send_client", AsyncMock()) as send:
+            await runtime._call_tool(
+                websocket,
+                {"id": 1, "name": "inspect", "arguments": {}},
+            )
+            await runtime._call_tool(
+                websocket,
+                {
+                    "id": 2,
+                    "name": "inspect",
+                    "server": "beta",
+                    "arguments": {},
+                },
+            )
+
+        alpha.call_tool.assert_not_awaited()
+        beta.call_tool.assert_awaited_once()
+        self.assertEqual(send.await_args_list[0].args[1]["kind"], "ambiguous_tool")
+        self.assertIn("server", send.await_args_list[0].args[1]["error"])
+        self.assertEqual(send.await_args_list[1].args[1]["text"], "beta")
+
 
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):

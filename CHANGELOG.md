@@ -64,6 +64,8 @@ All notable changes to Gemini Connector. This project follows
   before calling workspace operations.
 - Replay caching now applies only to tools explicitly marked read-only and is
   scoped by the resolved MCP server; rejected calls no longer clear valid cache.
+- Duplicate MCP tool names now report an ambiguity error with server-selection
+  guidance instead of appearing unavailable.
 
 ## [0.1.0] — 2026-12-04
 
