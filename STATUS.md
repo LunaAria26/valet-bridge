@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 - DeepSeek - VALET-001 F3 minimal tray (PASS; LIVE TEST PENDING)
+
+- `tray_app.py` (entry point `valet.exe`): bridge dijalankan di thread latar dengan event loop sendiri (Proactor di Windows), tray di thread utama. `pystray` diimpor lazy di `run_tray()`/`build_menu()` sehingga import modul (tes, atau mode `--mcp`) tak menyentuh GUI. Ikon digambar Pillow (`draw_icon`) sebagai lingkaran dengan tiga warna: hijau idle, kuning sibuk (`queue>0`), merah error/tak terjangkau. Menu minimal: Buka live view (default), Keluar. Tooltip mengikuti state. Single-instance mutex (`valet_lifecycle`), Job Object kill-on-close, hook anak (`bridge.add_child_spawn_hook`) yang men-assign PID MCP ke job. Polling `/status` tiap 2 detik untuk warna ikon. Shutdown: stop event lintas-thread + join berbatas; fallback menutup job.
+- `requirements.txt`: tambah `pystray` dan `Pillow`.
+- Tes baru `tests/test_tray_app.py` (13 kasus, pystray nyata): gambar ikon RGBA + warna state, mapping status->state (idle/busy/error), URL live view, deteksi instance kedua/pertama, hook anak meng-assign job dan menelan error, menu terbentuk.
+- Validasi: `python -m unittest discover` 92 tes OK; empat suite JS (static guard, parser, Gemini fixtures, layout) RC 0; `py_compile tray_app.py tests/test_tray_app.py` lulus. Port produksi tidak disentuh.
+- LIVE TEST PENDING (Luna/user): ikon muncul di area tray, warna berubah idle/busy/error, menu Buka live view/Keluar bekerja, instance kedua membuka live view alih-alih menjalankan bridge kedua.
+
 ## 2026-12-04 - DeepSeek - VALET-001 F2 lifecycle (PASS; LIVE TEST PENDING)
 
 - Modul baru `valet_lifecycle.py` (lintas-platform, import pywin32 lokal): `SingleInstanceMutex` (named mutex via `win32event.CreateMutex`, deteksi `ERROR_ALREADY_EXISTS`), `JobObject` (KILL_ON_JOB_CLOSE 0x2000 + `AssignProcessToJobObject` per PID anak), `ChildRegistry` (hanya PID yang kita mulai) dan `terminate_tree(pid)` (`taskkill /PID <pid> /T /F`; SIGKILL di non-Windows). Non-Windows/missing pywin32 = no-op aman.
