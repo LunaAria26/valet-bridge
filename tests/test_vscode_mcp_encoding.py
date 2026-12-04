@@ -1,9 +1,21 @@
+import io
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import vscode_mcp
+
+
+class StdioEncodingTests(unittest.TestCase):
+    def test_configures_stdin_as_utf8_before_decoding_non_ascii_content(self):
+        stream = io.TextIOWrapper(io.BytesIO("café".encode("utf-8")), encoding="cp1252")
+        with patch.object(vscode_mcp.sys, "stdin", stream):
+            with patch.object(vscode_mcp.sys, "stdout", io.StringIO()):
+                with patch.object(vscode_mcp.sys, "stderr", io.StringIO()):
+                    vscode_mcp._configure_stdio()
+                    self.assertEqual(stream.encoding.lower(), "utf-8")
+                    self.assertEqual(stream.read(), "café")
 
 
 class VscodeFileEncodingTests(unittest.TestCase):

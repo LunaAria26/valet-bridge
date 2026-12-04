@@ -27,6 +27,8 @@ All notable changes to Gemini Connector. This project follows
   inheriting the MCP protocol stream.
 - The VS Code MCP stdio loop now logs per-request exceptions, sends a JSON-RPC
   error where possible, and continues to the next request.
+- The VS Code MCP server now configures stdin, stdout, and stderr as UTF-8;
+  file and subprocess text paths already specify UTF-8 explicitly.
 
 ## [0.1.0] — 2026-12-04
 

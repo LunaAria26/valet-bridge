@@ -786,3 +786,14 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (10 tests) and
   `git diff --check` passed.
 - Next: R3.
+
+## 2026-12-05 00:48 +07 — Luna — LUNA audit R3 (PASS; original charmap [VERIFY])
+
+- Verified stdin was not reconfigured, while storage/package/file reads and
+  subprocess text output already specify UTF-8 explicitly.
+- Added `_configure_stdio()` for UTF-8 stdin/stdout/stderr and a decoding test
+  proving UTF-8 `café` bytes remain correct from a cp1252-configured wrapper.
+- Validation: focused `test_vscode_mcp_encoding.py` (8 tests) and
+  `git diff --check` passed. The original logged `charmap` failure was not
+  reproduced, so its root cause remains unconfirmed.
+- Next: R4.
