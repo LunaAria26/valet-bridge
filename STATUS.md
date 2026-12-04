@@ -5,6 +5,23 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-04 â€” DeepSeek â€” VALET-001 F0b stream origin gate (PASS)
+
+- Menutup GAP audit F0: `_build_stream_app` (`bridge.py`) kini memakai `_stream_origin_gate` pada route `/`, `/events`(+`/stream`), dan `/status`, memakai `_origin_allowed` yang sama dengan handshake WebSocket. Origin asing â†’ 403 sebelum ada data. `Access-Control-Allow-Origin: *` diganti echo hanya origin yang diizinkan (tanpa Origin â†’ tanpa header CORS).
+- Tes baru `tests/test_bridge_stream_origin.py` (7 kasus: no-origin, origin ekstensi diizinkan + echo, origin asing 403, ekstensi tak terdaftar 403, index/events 403).
+- Validasi: `npm test` penuh hijau; `py_compile bridge.py tests/test_bridge_stream_origin.py` lulus; verifikasi runtime nyata pada port uji 18623/18624 â€” `no-origin: 200 (tanpa CORS)`, `allowed: 200 (echo)`, `evil: 403`. Proses uji PID 15636 dihentikan oleh PID + anak-anaknya; port uji bebas (hanya TIME_WAIT).
+- Catatan insiden: percobaan runtime pertama memakai `start /b` menahan pipe sehingga `run_command` timeout; sudah dibereskan, bridge produksi 18613/18614 tidak disentuh.
+- Tidak menyentuh port produksi/allowlist handshake. Ini perubahan di luar scope asli F1 tetapi diminta user ("tangani sekarang").
+
+## 2026-12-04 â€” DeepSeek â€” VALET-001 F0 (PASS; GATE F0 â€” laporan audit)
+
+- Branch `feature/valet` dibuat dari `master` (HEAD `47659c5`). `backup-pre-rewrite` tidak disentuh. Worktree bersih saat F0 mulai.
+- Baseline PASS: `npm test` (static guard, 16 parser assertions, 2 Gemini fixtures, browser-layout) hijau; `python -m py_compile bridge.py vscode_mcp.py word_mcp.py word_presets.py` tanpa output (lulus).
+- Audit `_build_stream_app` (`bridge.py:1081`): route `/` (index), `/events` (+`/stream`), `/status` TIDAK memeriksa Origin. `/status` mengirim `Access-Control-Allow-Origin: *`. Kanal read-only (tidak menerima frame tulis). GAP: halaman web mana pun di browser yang sama dapat membaca `/status` dan `/events` lintas-origin. Tidak diubah tanpa persetujuan user.
+- Resep build lama: ditemukan di `docs/STATUS_ARCHIVE.md` (LUNA-005 Phase 6): venv terisolasi + PyInstaller 6.22.3 `--onefile`. `.gitignore` sudah mengabaikan `dist/`, `build/`, `*.spec`, `tmp/`. Brief F8 minta `onedir --noconsole`, jadi resep F8 = venv baru + `requirements-build.txt` + PyInstaller onedir (bukan onefile).
+- Tidak ada source/build/produksi yang diubah. Klaim VALET-001 tercatat di COORDINATION.md.
+- Berhenti di GATE F0 menunggu keputusan user: (1) apakah gap Origin pada stream server perlu ditangani (di luar scope brief / butuh persetujuan), (2) izin lanjut ke F1.
+
 ## 2026-12-04 (jam tidak diketahui, setelah 19:21) â€” Claude â€” VALET-PLAN brief VALET-001/002 (PASS; dokumen saja)
 
 - Membaca `handoff/valet-001-deepseek-build.md` (brief untuk DeepSeek, ditulis agen perencana sebelumnya). Isinya konsisten dengan keputusan user: pystray + Pillow, satu exe dengan flag `--mcp`, PyInstaller onedir `--noconsole`, autostart default mati, persona default ON, port dan allowlist origin tidak diubah.

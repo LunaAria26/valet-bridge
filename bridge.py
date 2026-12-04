@@ -1088,7 +1088,30 @@ def _build_stream_app(hub: "EventHub") -> Any:
     """
     from aiohttp import web
 
+    def _stream_origin_gate(request: Any) -> Optional[Any]:
+        # The live view is read-only, but /status leaks version, tool catalogue,
+        # workspace activity and /events streams it. A bare ACAO "*" let any web
+        # page in the same browser read them. Apply the same origin policy as the
+        # WebSocket handshake: navigations (no Origin) and listed extension origins
+        # pass; foreign sites get a 403 before any data is produced.
+        origin = request.headers.get("Origin")
+        if _origin_allowed(origin):
+            return None
+        log(f"rejected stream origin={origin!r} path={request.path!r}")
+        return web.Response(status=403, text="Origin not allowed.\n")
+
+    def _stream_cors_headers(request: Any) -> Dict[str, str]:
+        # Echo only an allowed Origin. No Origin header (navigations, curl, the
+        # same-origin live view) needs no CORS grant.
+        origin = request.headers.get("Origin")
+        if origin:
+            return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
+        return {}
+
     async def events(request: Any) -> Any:
+        denied = _stream_origin_gate(request)
+        if denied is not None:
+            return denied
         try:
             since = int(request.query.get("since", "0"))
         except (TypeError, ValueError):
@@ -1119,13 +1142,20 @@ def _build_stream_app(hub: "EventHub") -> Any:
         return response
 
     async def status(request: Any) -> Any:
-        # CORS so the extension popup (chrome-extension:// origin) can poll it.
+        denied = _stream_origin_gate(request)
+        if denied is not None:
+            return denied
+        # CORS so an allowed extension origin (chrome-extension://) can poll it; the
+        # header echoes the request Origin instead of a blanket "*".
         return web.json_response(
             {"version": BRIDGE_VERSION, **hub.snapshot()},
-            headers={"Access-Control-Allow-Origin": "*"},
+            headers=_stream_cors_headers(request),
         )
 
     async def index(request: Any) -> Any:
+        denied = _stream_origin_gate(request)
+        if denied is not None:
+            return denied
         # One-page live view: no build step, no dependency, just what /status and
         # /events already expose, so "agent working" can be watched in a browser
         # tab instead of tailing JSON in a terminal.
