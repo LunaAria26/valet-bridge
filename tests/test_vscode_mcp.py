@@ -1,5 +1,6 @@
 import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -171,6 +172,25 @@ class ProcessExecutionTests(unittest.TestCase):
 
         self.assertEqual(output, "ok")
         self.assertIs(run.call_args.kwargs["stdin"], vscode_mcp.subprocess.DEVNULL)
+
+
+class StdioRequestIsolationTests(unittest.TestCase):
+    def test_request_error_is_reported_and_next_request_is_handled(self):
+        requests = "\n".join((
+            json.dumps({"method": "tools/list", "id": 1}),
+            json.dumps({"method": "ping", "id": 2}),
+        ))
+        messages = []
+        stderr = io.StringIO()
+        with patch.object(sys, "stdin", io.StringIO(requests)):
+            with patch.object(sys, "stderr", stderr):
+                with patch.object(vscode_mcp, "send_message", side_effect=messages.append):
+                    with patch.object(vscode_mcp, "_vscode_active_folder", side_effect=RuntimeError("transient")):
+                        vscode_mcp.serve_stdio()
+
+        self.assertEqual([message["id"] for message in messages], [1, 2])
+        self.assertEqual(messages[0]["error"]["message"], "transient")
+        self.assertIn("request failed", stderr.getvalue())
 
 
 if __name__ == "__main__":

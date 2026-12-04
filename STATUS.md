@@ -773,3 +773,16 @@ Newest entry on top. Format:
 - Validation: focused `test_vscode_mcp.py` (9 tests) and `git diff --check`
   passed.
 - Next: R2.
+
+## 2026-12-05 00:46 +07 — Luna — LUNA audit R2 (PASS)
+
+- Verified the stdio loop called `handle_request` without a per-request guard;
+  `tools/list` could raise from workspace detection and terminate the process.
+- Extracted `serve_stdio()` and added per-request exception reporting. It sends
+  JSON-RPC `-32603` when possible and proceeds to later requests; failed output
+  writes are logged and stop the loop.
+- Added a regression test where a `tools/list` exception is followed by a
+  successful `ping`.
+- Validation: focused `test_vscode_mcp.py` (10 tests) and
+  `git diff --check` passed.
+- Next: R3.

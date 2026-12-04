@@ -25,6 +25,8 @@ All notable changes to Gemini Connector. This project follows
   subsequent filesystem operation.
 - Workspace-launched subprocesses now receive `DEVNULL` for stdin instead of
   inheriting the MCP protocol stream.
+- The VS Code MCP stdio loop now logs per-request exceptions, sends a JSON-RPC
+  error where possible, and continues to the next request.
 
 ## [0.1.0] — 2026-12-04
 

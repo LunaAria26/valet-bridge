@@ -843,7 +843,7 @@ def handle_request(request: Dict[str, Any]) -> None:
     })
 
 
-if __name__ == "__main__":
+def serve_stdio() -> None:
     for line in sys.stdin:
         stripped = line.strip()
         if not stripped:
@@ -852,5 +852,33 @@ if __name__ == "__main__":
             request = json.loads(stripped)
         except json.JSONDecodeError:
             continue
-        if isinstance(request, dict):
+        if not isinstance(request, dict):
+            continue
+        try:
             handle_request(request)
+        except Exception as error:
+            try:
+                sys.stderr.write(f"MCP request failed: {type(error).__name__}: {error}\n")
+                sys.stderr.flush()
+            except (OSError, ValueError):
+                pass
+            if request.get("id") is not None:
+                try:
+                    send_message({
+                        "jsonrpc": "2.0",
+                        "id": request["id"],
+                        "error": {"code": -32603, "message": str(error)},
+                    })
+                except (BrokenPipeError, OSError, ValueError) as send_error:
+                    try:
+                        sys.stderr.write(
+                            f"MCP error response failed: {type(send_error).__name__}: {send_error}\n"
+                        )
+                        sys.stderr.flush()
+                    except (OSError, ValueError):
+                        pass
+                    break
+
+
+if __name__ == "__main__":
+    serve_stdio()
