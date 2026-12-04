@@ -41,6 +41,8 @@ All notable changes to Gemini Connector. This project follows
   status broadcasts have a finite timeout.
 - Bridge shutdown now bounds stream/WebSocket cleanup and attempts MCP child
   shutdown even if an earlier teardown step fails.
+- MCP stdin writes now bound `drain()` waits so a full/stalled pipe cannot hold
+  the per-server write lock forever.
 
 ## [0.1.0] — 2026-12-04
 

@@ -35,6 +35,7 @@ MAX_STREAM_FRAME_BYTES = 256 * 1024
 MONITOR_BROADCAST_TIMEOUT = 5
 STREAM_CLEANUP_TIMEOUT = 2
 WEBSOCKET_CLOSE_TIMEOUT = 2
+MCP_WRITE_TIMEOUT = 30
 ALLOWED_STREAM_EVENTS = frozenset({
     "tool_start", "tool_end", "tool_loading", "stream", "progress", "stall",
 })
@@ -463,7 +464,7 @@ class MCPServer:
         data = (_json_line(payload) + "\n").encode("utf-8")
         async with self._write_lock:
             process.stdin.write(data)
-            await process.stdin.drain()
+            await asyncio.wait_for(process.stdin.drain(), timeout=MCP_WRITE_TIMEOUT)
 
     async def _request(
         self, method: str, params: Dict[str, Any], timeout: float = 30

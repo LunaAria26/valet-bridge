@@ -862,3 +862,13 @@ Newest entry on top. Format:
   cleanup timing out and websocket cleanup raising while MCP stop is asserted;
   passed.
 - Next: R10.
+
+## 2026-12-05 01:02 +07 — Luna — LUNA audit R10 (PASS)
+
+- Verified `_send` awaited `stdin.drain()` while holding the per-server write
+  lock with no timeout.
+- Wrapped drain in `asyncio.wait_for` with a 30-second limit; timeout unwinds
+  the lock and propagates through the existing timeout handling.
+- Validation: focused `test_bridge_foundation.py` (18 tests), including a
+  stalled drain timeout and lock-release assertion; passed.
+- Next: R11.

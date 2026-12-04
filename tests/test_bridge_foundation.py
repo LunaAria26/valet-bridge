@@ -221,6 +221,24 @@ class MCPStdoutReaderTests(unittest.IsolatedAsyncioTestCase):
             future.result()
 
 
+class MCPWriteTimeoutTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stalled_pipe_drain_times_out_and_releases_write_lock(self):
+        class FakeStdin:
+            def write(self, _data):
+                pass
+
+            async def drain(self):
+                await asyncio.Event().wait()
+
+        server = bridge.MCPServer("test", {})
+        server.process = SimpleNamespace(returncode=None, stdin=FakeStdin())
+        with patch.object(bridge, "MCP_WRITE_TIMEOUT", 0.01):
+            with self.assertRaises(asyncio.TimeoutError):
+                await server._send({"jsonrpc": "2.0", "method": "ping"})
+
+        self.assertFalse(server._write_lock.locked())
+
+
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):
         class FakeStdin:
