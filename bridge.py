@@ -544,7 +544,7 @@ class MCPServer:
         self, tool_name: str, arguments: Dict[str, Any], timeout: float
     ) -> Dict[str, Any]:
         if not self.alive:
-            raise RuntimeError(self.error or f"{self.server_id} MCP server is offline.")
+            raise RuntimeError(f"{self.server_id} MCP server is offline.")
         result = await self._request(
             "tools/call",
             {"name": tool_name, "arguments": arguments},
@@ -1297,6 +1297,7 @@ class Bridge:
         # no matter which way the work below ends.
         end_ok = False
         end_extra: Dict[str, Any] = {}
+        response: Optional[Dict[str, Any]] = None
         try:
             result = await server.call_tool(tool_name, arguments, timeout_seconds)
             text_parts = []
@@ -1318,13 +1319,14 @@ class Bridge:
                 text_parts.append(json.dumps(structured, ensure_ascii=False))
             text = "\n".join(text_parts)
             if result.get("isError"):
-                await self._send_client(
-                    websocket,
-                    {"type": "tool_result", "id": request_id, "ok": False, "error": text or "MCP tool failed."},
-                )
+                response = {
+                    "type": "tool_result",
+                    "id": request_id,
+                    "ok": False,
+                    "error": text or "MCP tool failed.",
+                }
             else:
                 response = {"type": "tool_result", "id": request_id, "ok": True, "text": text, "images": images}
-                await self._send_client(websocket, response)
                 if sig:
                     self._last_calls[client_key] = {
                         "sig": sig,
@@ -1339,16 +1341,13 @@ class Bridge:
         except (asyncio.TimeoutError, RuntimeError, OSError, ValueError) as error:
             message = str(error)
             end_extra = {"error": message[:200]}
-            await self._send_client(
-                websocket,
-                {
-                    "type": "tool_result",
-                    "id": request_id,
-                    "ok": False,
-                    "kind": "timeout" if isinstance(error, asyncio.TimeoutError) else "tool_error",
-                    "error": message,
-                },
-            )
+            response = {
+                "type": "tool_result",
+                "id": request_id,
+                "ok": False,
+                "kind": "timeout" if isinstance(error, asyncio.TimeoutError) else "tool_error",
+                "error": message,
+            }
             log(f"<- {name} ERROR: {message[:MAX_LOG_CHARS]}")
         except asyncio.CancelledError:
             # The client went away mid-call, so there is nobody to answer, but the
@@ -1360,19 +1359,23 @@ class Bridge:
             # An unexpected bug in a provider must not leave the queue stuck either.
             message = f"{type(error).__name__}: {error}"
             end_extra = {"error": message[:200]}
-            await self._send_client(
-                websocket,
-                {
-                    "type": "tool_result",
-                    "id": request_id,
-                    "ok": False,
-                    "kind": "tool_error",
-                    "error": f"Bridge error: {message}",
-                },
-            )
+            response = {
+                "type": "tool_result",
+                "id": request_id,
+                "ok": False,
+                "kind": "tool_error",
+                "error": f"Bridge error: {message}",
+            }
             log(f"<- {name} UNEXPECTED: {message[:MAX_LOG_CHARS]}")
         finally:
             self.hub.end(call_id, ok=end_ok, busy_key=busy_key, **end_extra)
+        if response is not None:
+            try:
+                await self._send_client(websocket, response)
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                log(f"tool result delivery failed: {type(error).__name__}: {str(error)[:200]}")
 
     def _resolve_tool(self, name: str) -> Tuple[Optional[MCPServer], str]:
         if "/" in name:

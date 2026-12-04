@@ -1044,3 +1044,14 @@ Newest entry on top. Format:
 - Validation: focused `test_bridge_foundation.py` (31 tests),
   `py_compile bridge.py`, and `git diff --check` passed.
 - Next: F9.
+
+## 2026-12-05 01:34 +07 — Luna — LUNA audit F9 (PASS)
+
+- Verified result delivery shared the execution exception handler, and offline
+  `MCPServer.call_tool()` returned a prior error string when one was present.
+- Tool outcome and busy-state finalization now precede the separate response
+  delivery attempt; delivery failures are logged and never trigger a second
+  result. Offline calls now report a current offline message.
+- Validation: focused `test_bridge_foundation.py` (33 tests),
+  `py_compile bridge.py`, and `git diff --check` passed.
+- Next: F10.

@@ -72,6 +72,8 @@ All notable changes to Gemini Connector. This project follows
   concurrent calls with matching request IDs from overwriting each other.
 - MCP tool results now normalize non-object values into text content blocks and
   report malformed content arrays explicitly.
+- Tool execution status is now finalized independently of websocket result
+  delivery, and offline MCP calls no longer surface stale startup errors.
 
 ## [0.1.0] — 2026-12-04
 

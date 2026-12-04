@@ -578,6 +578,45 @@ class ToolBusyIdentityTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(runtime.hub.snapshot()["queue"], 0)
 
 
+class ToolDeliveryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_result_delivery_failure_does_not_change_successful_tool_outcome(self):
+        runtime = bridge.Bridge()
+        server = SimpleNamespace(
+            server_id="test",
+            alive=True,
+            tools=[{"name": "read"}],
+            call_tool=AsyncMock(
+                return_value={"content": [{"type": "text", "text": "read ok"}]}
+            ),
+        )
+        runtime.servers["test"] = server
+        websocket = object()
+        with patch.object(
+            runtime,
+            "_send_client",
+            AsyncMock(side_effect=RuntimeError("socket closed")),
+        ) as send:
+            with patch.object(bridge, "log") as log:
+                await runtime._call_tool(
+                    websocket,
+                    {"id": 1, "name": "test/read", "arguments": {}},
+                )
+
+        server.call_tool.assert_awaited_once()
+        send.assert_awaited_once()
+        status = runtime.hub.snapshot()
+        self.assertEqual(status["queue"], 0)
+        self.assertTrue(status["last_call"]["ok"])
+        log.assert_called()
+
+    async def test_offline_server_does_not_report_stale_startup_error(self):
+        server = bridge.MCPServer("test", {})
+        server.error = "old startup error"
+
+        with self.assertRaisesRegex(RuntimeError, "test MCP server is offline"):
+            await server.call_tool("read", {}, timeout=1)
+
+
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):
     def _fake_process(self):
         class FakeStdin:
