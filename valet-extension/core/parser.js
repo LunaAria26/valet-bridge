@@ -73,6 +73,39 @@ const ZSParse = (() => {
   // `<|DSML|>tool_calls>` with no invoke and no name at all, and the marker
   // itself never occurs in ordinary prose.
   const DSML_RE = /<[\s\/]*[|｜][\s|｜]*DSML[\s|｜]*[|｜]/i;
+  const FILE_WRITE_COMMANDS = new Set(["create_file", "write_file", "edit_file", "apply_patch"]);
+
+  function hasValidFileWriteCommand(text) {
+    return parseToolCalls(text).some(({ tool, arguments: args }) => {
+      if (!FILE_WRITE_COMMANDS.has(tool)) return false;
+      if (!args || typeof args !== "object" || typeof args.path !== "string") return false;
+      if (tool === "create_file" || tool === "write_file") return typeof args.content === "string";
+      if (tool === "edit_file") {
+        return typeof args.old_text === "string" && typeof args.new_text === "string";
+      }
+      if (tool === "apply_patch") {
+        return Array.isArray(args.edits) && args.edits.length > 0 &&
+          args.edits.every((edit) => edit && typeof edit.old_text === "string" && typeof edit.new_text === "string");
+      }
+      return false;
+    });
+  }
+
+  function fileDumpWithoutCommand({ reply, userText } = {}) {
+    const text = String(reply || "");
+    const request = String(userText || "");
+    if (!text || !request || hasValidFileWriteCommand(text)) return false;
+
+    const askedForFileChange =
+      /\b(?:create|write|edit|modify|change|update|add|generate|implement|fix|buat(?:kan)?|tulis(?:kan)?|simpan|ubah|sunting|perbarui)\b[\s\S]{0,120}\b(?:file|berkas|folder|module|script|component|project|proyek)\b/i.test(request) ||
+      /\b(?:create|write|edit|modify|change|update|add|generate|implement|fix|buat(?:kan)?|tulis(?:kan)?|simpan|ubah|sunting|perbarui)\b[\s\S]{0,120}\b[\w./\\-]+\.(?:py|js|ts|tsx|jsx|json|md|html|css|yml|yaml|ps1|bat|sh|cs|java|go|rs|rb|php|sql|txt|toml|ini)\b/i.test(request);
+    if (!askedForFileChange) return false;
+
+    const fences = text.match(/```[^\n]*\n[\s\S]*?```/g) || [];
+    return fences.some((block) =>
+      block.split(/\r?\n/).filter((line) => line.trim()).length >= 8
+    );
+  }
 
   function hasToolSignature(r) {
     return (
@@ -372,6 +405,7 @@ const ZSParse = (() => {
 
   return {
     START_M, END_M, LUA_START_RE, LUA_END_RE, CMD_KEY_RE, DSML_RE,
+    fileDumpWithoutCommand,
     findLuaStart, findLuaEnd, matchBrace, extractJson, normalizeCall,
     hasToolSignature, hasOpenToolBlock, parseToolCalls, salvageCutOff, toolNameFromText,
     isInjectedFeedback, hasCommandShape,

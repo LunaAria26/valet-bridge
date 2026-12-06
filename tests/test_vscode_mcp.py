@@ -238,7 +238,7 @@ class BridgeHealthToolTests(unittest.TestCase):
             "recent_error": payload["recent_error"],
         })
 
-    def test_health_tool_is_available_without_an_active_workspace(self):
+    def test_workspace_tools_remain_listed_without_an_active_workspace(self):
         messages = []
         stderr = io.StringIO()
         with patch.object(vscode_mcp, "_vscode_active_folder", return_value=None):
@@ -248,9 +248,18 @@ class BridgeHealthToolTests(unittest.TestCase):
 
         self.assertEqual(
             [tool["name"] for tool in messages[0]["result"]["tools"]],
-            ["get_bridge_health"],
+            [tool["name"] for tool in vscode_mcp.TOOLS],
         )
-        self.assertIn("No active workspace detected", stderr.getvalue())
+        self.assertIn("get_workspace_info can report the reason", stderr.getvalue())
+
+    def test_workspace_info_returns_explicit_no_folder_status(self):
+        with patch.object(vscode_mcp, "_vscode_active_folder", return_value=None):
+            with patch.object(vscode_mcp, "_ROOT_DISCOVERY_ERROR", "no_folder"):
+                info = vscode_mcp.get_workspace_info()
+
+        self.assertEqual(info["workspace_error"], "no_folder")
+        self.assertIsNone(info["path"])
+
 
     def test_unavailable_or_stale_endpoint_is_reported_explicitly(self):
         with patch.object(vscode_mcp, "urlopen", side_effect=URLError("connection refused")):
@@ -327,6 +336,70 @@ class WorkspaceDiscoveryTests(unittest.TestCase):
                 ):
                     self.assertIsNone(vscode_mcp._discover_vscode_active_folder())
                 paths.assert_called_once_with()
+
+                paths.reset_mock()
+                with patch.object(
+                    vscode_mcp.subprocess,
+                    "run",
+                    return_value=SimpleNamespace(
+                        returncode=0,
+                        stdout='"Code - OSS.exe","1234","Console","1","1,234 K"\n',
+                    ),
+                ):
+                    self.assertIsNone(vscode_mcp._discover_vscode_active_folder())
+                paths.assert_called_once_with()
+
+    def test_remote_storage_uri_reports_unsupported_workspace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            storage = Path(directory) / "storage.json"
+            storage.write_text(json.dumps({
+                "windowsState": {
+                    "lastActiveWindow": {
+                        "folder": "vscode-remote://wsl+Ubuntu/home/user/project",
+                    },
+                },
+            }), encoding="utf-8")
+            with patch.object(vscode_mcp.sys, "platform", "linux"):
+                with patch.object(vscode_mcp, "_vscode_storage_paths", return_value=[storage]):
+                    self.assertIsNone(vscode_mcp._discover_vscode_active_folder())
+                    self.assertEqual(vscode_mcp._ROOT_DISCOVERY_ERROR, "remote_unsupported")
+
+    def test_local_file_uri_is_discovered_from_storage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory) / "workspace"
+            workspace.mkdir()
+            storage = Path(directory) / "storage.json"
+            storage.write_text(json.dumps({
+                "windowsState": {
+                    "lastActiveWindow": {"folder": workspace.as_uri()},
+                },
+            }), encoding="utf-8")
+            with patch.object(vscode_mcp.sys, "platform", "linux"):
+                with patch.object(vscode_mcp, "_vscode_storage_paths", return_value=[storage]):
+                    self.assertEqual(
+                        vscode_mcp._discover_vscode_active_folder(),
+                        workspace.resolve(),
+                    )
+
+    def test_local_open_window_takes_precedence_over_remote_last_window(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory) / "workspace"
+            workspace.mkdir()
+            storage = Path(directory) / "storage.json"
+            storage.write_text(json.dumps({
+                "windowsState": {
+                    "lastActiveWindow": {
+                        "folder": "vscode-remote://wsl+Ubuntu/home/user/project",
+                    },
+                    "openedWindows": [{"folder": workspace.as_uri()}],
+                },
+            }), encoding="utf-8")
+            with patch.object(vscode_mcp.sys, "platform", "linux"):
+                with patch.object(vscode_mcp, "_vscode_storage_paths", return_value=[storage]):
+                    self.assertEqual(
+                        vscode_mcp._discover_vscode_active_folder(),
+                        workspace.resolve(),
+                    )
 
 
 class ToolDescriptionTests(unittest.TestCase):

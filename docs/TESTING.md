@@ -24,6 +24,8 @@ node --check valet-extension/core/config.js
 node --check valet-extension/providers/gemini.js
 node --check valet-extension/popup.js
 node tests/test_parser.js
+node tests/test_workspace_gate.js
+node tests/test_persona_anchor.js
 node tests/test_gemini_parse.js
 node tests/test_static_guard.js
 python -m py_compile bridge.py vscode_mcp.py word_mcp.py
@@ -60,7 +62,8 @@ content-script placement loop. Keep the live Gemini checklist below for that.
 
 The Python tests cover whole-word symbol references, bridge health response
 validation, extension-origin allowlist behavior, UTF-8/newline-safe file edits,
-and health-tool availability without an active workspace. Word file-policy
+workspace discovery from VS Code storage (including local/remote workspaces),
+and workspace tool availability without an active workspace. Word file-policy
 tests cover supported extensions and explicit overwrite behavior using COM
 mocks.
 
@@ -196,6 +199,25 @@ does not re-run historical commands.
 - [ ] When they occur naturally, Ready, Starting, Active, Error, Stopping,
   bridge-offline, and MCP-not-ready states include text as well as color.
 
+### Prompt language, file commands, and VS Code workspace
+- [ ] In a fresh chat, ask a harmless question in Indonesian; confirm the whole
+  reply stays in Indonesian. Repeat in English in another fresh chat and
+  confirm the whole reply stays in English.
+- [ ] With a local folder open in VS Code, confirm the extension can obtain its
+  active workspace through `get_workspace_info` and **Start** remains available.
+- [ ] In a safe test workspace, request creation and then a small edit of a
+  disposable file. Confirm each operation uses a Valet Bridge command and the
+  tool result confirms the write; do not use Gemini Canvas or its built-in
+  editor as a substitute.
+- [ ] If the model replies to a file-change request with code but no command,
+  confirm Valet Bridge sends a correction nudge and the file remains unchanged
+  until a valid file command succeeds.
+- [ ] Only in a disposable test profile/workspace, verify a confirmed
+  no-folder or unsupported remote status is explained and disables **Start**;
+  after opening a local folder, confirm the workspace probe recovers and
+  **Start** becomes available. Do not close an active work folder just to run
+  this negative test.
+
 The Word picker requires the running bridge to have the `choose_document` tool.
 Restart the bridge manually when safe before testing it; the connector must not
 restart the production bridge automatically.
@@ -246,6 +268,17 @@ restart the production bridge automatically.
   task, and confirm the loop still completes and no reasoning text is executed;
   switch back afterwards.
 - [ ] Check the console for new errors and verify there is no duplicate bar.
+
+### Persona anchor and SSE reconnect (live test pending)
+- [ ] In a new Gemini chat, start Valet Bridge and run a harmless `read_file_lines`
+  request large enough to return at least 24,000 characters. Ask a follow-up in
+  Indonesian; verify the reply keeps the Sensei/saya persona and Indonesian
+  language, and the tool result chip still shows only its normal summary/stats.
+- [ ] Toggle Persona off and run another harmless tool call; verify the next
+  reply is neutral and contains no Sensei/saya persona.
+- [ ] Use only a staging bridge on ports 18623/18624 for the live-view check.
+  Open `/events`, reconnect the browser client, and verify already-seen event
+  IDs are not replayed as duplicate table rows.
 
 Do not deliberately disconnect a bridge or induce a tool error if the workspace
 is in active use. The full project-file task remains separate from the

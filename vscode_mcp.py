@@ -37,11 +37,13 @@ SAFE_PROJECT_SCRIPTS = {"build", "check", "format", "lint", "test", "typecheck"}
 _ROOT_CACHE_TTL_SECONDS = 5
 _ROOT_CACHE: Optional[Path] = None
 _ROOT_CACHE_EXPIRES_AT = 0.0
+_ROOT_DISCOVERY_ERROR: Optional[str] = None
 
 
 def _vscode_active_folder() -> Optional[Path]:
-    global _ROOT_CACHE, _ROOT_CACHE_EXPIRES_AT
+    global _ROOT_CACHE, _ROOT_CACHE_EXPIRES_AT, _ROOT_DISCOVERY_ERROR
 
+    env_error = None
     for env_name in ("ZS_WORKSPACE", "VSCODE_WORKSPACE"):
         env_dir = os.environ.get(env_name)
         if not env_dir:
@@ -50,16 +52,20 @@ def _vscode_active_folder() -> Optional[Path]:
             candidate = Path(env_dir).expanduser().resolve()
         except (OSError, RuntimeError, ValueError) as error:
             _warn_workspace_discovery(f"Ignoring invalid {env_name}: {error}")
+            env_error = "env_invalid"
             continue
         if candidate.is_dir():
             _ROOT_CACHE = candidate
             _ROOT_CACHE_EXPIRES_AT = time.monotonic() + _ROOT_CACHE_TTL_SECONDS
+            _ROOT_DISCOVERY_ERROR = None
             return candidate
         _warn_workspace_discovery(f"Ignoring {env_name}; not a directory: {candidate}")
+        env_error = "env_invalid"
 
     now = time.monotonic()
     if _ROOT_CACHE is not None and now < _ROOT_CACHE_EXPIRES_AT:
         if _ROOT_CACHE.is_dir():
+            _ROOT_DISCOVERY_ERROR = None
             return _ROOT_CACHE
         _ROOT_CACHE = None
         _ROOT_CACHE_EXPIRES_AT = 0.0
@@ -69,7 +75,10 @@ def _vscode_active_folder() -> Optional[Path]:
         if candidate is not None:
             _ROOT_CACHE = candidate
             _ROOT_CACHE_EXPIRES_AT = time.monotonic() + _ROOT_CACHE_TTL_SECONDS
+            _ROOT_DISCOVERY_ERROR = None
             return candidate
+    if env_error and _ROOT_DISCOVERY_ERROR == "no_folder":
+        _ROOT_DISCOVERY_ERROR = env_error
     return None
 
 
@@ -82,6 +91,8 @@ def _warn_workspace_discovery(message: str) -> None:
 
 
 def _discover_vscode_active_folder() -> Optional[Path]:
+    global _ROOT_DISCOVERY_ERROR
+    _ROOT_DISCOVERY_ERROR = "no_folder"
     if sys.platform == "win32":
         try:
             result = subprocess.run(
@@ -94,6 +105,7 @@ def _discover_vscode_active_folder() -> Optional[Path]:
                 check=False,
             )
             if result.returncode != 0:
+                _ROOT_DISCOVERY_ERROR = "discovery_failed"
                 _warn_workspace_discovery(
                     f"tasklist exited with status {result.returncode}"
                 )
@@ -103,10 +115,11 @@ def _discover_vscode_active_folder() -> Optional[Path]:
                 for row in csv.reader(result.stdout.splitlines())
                 if row
             }
-            valid_procs = {"code.exe", "code - insiders.exe", "vscodium.exe"}
+            valid_procs = {"code.exe", "code - insiders.exe", "code - oss.exe", "vscodium.exe"}
             if not process_names.intersection(valid_procs):
                 return None
         except (subprocess.SubprocessError, OSError, csv.Error) as error:
+            _ROOT_DISCOVERY_ERROR = "discovery_failed"
             _warn_workspace_discovery(
                 f"could not inspect running VS Code processes: {error}"
             )
@@ -121,12 +134,15 @@ def _discover_vscode_active_folder() -> Optional[Path]:
         all_paths.append(home / ".var/app/com.vscodium.codium/config/VSCodium/User/globalStorage/storage.json")
         all_paths.append(home / "snap/codium/current/.config/VSCodium/User/globalStorage/storage.json")
 
+    unreadable_storage = False
+    found_remote = False
     for storage_path in all_paths:
         if not storage_path.is_file():
             continue
         try:
             data = json.loads(storage_path.read_text(encoding="utf-8", errors="replace"))
         except (OSError, json.JSONDecodeError):
+            unreadable_storage = True
             continue
 
         windows_state = data.get("windowsState") or {}
@@ -143,38 +159,58 @@ def _discover_vscode_active_folder() -> Optional[Path]:
         for uri in uris:
             try:
                 parsed = urlparse(uri)
-                path = unquote(parsed.path)
-                if sys.platform == "win32" and re.match(r"^/[A-Za-z]:/", path):
-                    path = path[1:]
-                candidate = Path(path).resolve()
+                if parsed.scheme and parsed.scheme.lower() not in ("file",):
+                    if parsed.scheme.lower() in ("vscode-remote", "wsl", "ssh"):
+                        found_remote = True
+                    continue
+                if parsed.scheme.lower() == "file":
+                    path = unquote(parsed.path)
+                    if parsed.netloc:
+                        path = f"//{parsed.netloc}{path}"
+                    if re.match(r"^/[A-Za-z]:/", path):
+                        path = path[1:]
+                else:
+                    path = uri
+                candidate = Path(path).expanduser().resolve()
             except (OSError, ValueError):
                 continue
             if candidate.is_dir():
+                _ROOT_DISCOVERY_ERROR = None
                 return candidate
+    if found_remote:
+        _ROOT_DISCOVERY_ERROR = "remote_unsupported"
+    elif unreadable_storage and _ROOT_DISCOVERY_ERROR == "no_folder":
+        _ROOT_DISCOVERY_ERROR = "storage_unreadable"
     return None
 
 
 def _vscode_storage_paths() -> List[Path]:
     if sys.platform == "win32":
         appdata = os.environ.get("APPDATA")
-        if not appdata:
-            return []
-        return [
-            Path(appdata) / product / "User" / "globalStorage" / "storage.json"
-            for product in ("Code", "Code - Insiders", "VSCodium")
-        ]
+        paths = []
+        if appdata:
+            paths.extend(
+                Path(appdata) / product / "User" / "globalStorage" / "storage.json"
+                for product in ("Code", "Code - Insiders", "Code - OSS", "VSCodium")
+            )
+        portable = os.environ.get("VSCODE_PORTABLE")
+        if portable:
+            paths.append(
+                Path(portable) / "user-data" / "User" / "globalStorage" / "storage.json"
+            )
+        return paths
 
     if sys.platform == "linux":
         config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
         return [
             config / product / "User" / "globalStorage" / "storage.json"
-            for product in ("Code", "Code - Insiders", "VSCodium")
+            for product in ("Code", "Code - Insiders", "Code - OSS", "VSCodium")
         ]
 
     support = Path.home() / "Library" / "Application Support"
     return [
         support / product / "User" / "globalStorage" / "storage.json"
-        for product in ("Code", "Code - Insiders", "VSCodium")
+        for product in ("Code", "Code - Insiders", "Code - OSS", "VSCodium")
     ]
 
 
@@ -327,11 +363,19 @@ def _run_process(command: List[str], root: Path, timeout: int = 30) -> str:
 
 
 def get_workspace_info() -> Dict[str, Any]:
-    root = get_root()
+    root = _vscode_active_folder()
+    if root is None:
+        return {
+            "name": None,
+            "path": None,
+            "is_git_repository": False,
+            "workspace_error": _ROOT_DISCOVERY_ERROR or "no_folder",
+        }
     return {
         "name": root.name,
         "path": str(root),
         "is_git_repository": (root / ".git").exists(),
+        "workspace_error": None,
     }
 
 
@@ -1157,14 +1201,11 @@ def handle_request(request: Dict[str, Any]) -> None:
         return
 
     if method == "tools/list":
-        if _vscode_active_folder() is not None:
-            tools = TOOLS
-        else:
-            tools = [tool for tool in TOOLS if tool["name"] == "get_bridge_health"]
+        if _vscode_active_folder() is None:
             _warn_workspace_discovery(
-                "No active workspace detected; exposing only get_bridge_health."
+                "No active workspace detected; listing tools so get_workspace_info can report the reason."
             )
-        send_message({"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools}})
+        send_message({"jsonrpc": "2.0", "id": request_id, "result": {"tools": TOOLS}})
         return
 
     if method == "tools/call":

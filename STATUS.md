@@ -5,6 +5,59 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-06 13:42 — Luna — Konsolidasi peran dan pemeriksaan perubahan (DONE)
+
+- Menghapus label model dari identitas Luna dan menyatukan peran operasional Luna/User di `AGENTS.md`, `PLAN.md`, dan antrean aktif `COORDINATION.md`. Catatan `STATUS.md` historis mempertahankan atribusi faktual.
+- Perubahan sumber yang sudah ada tetap terkait dengan perbaikan prompt/bahasa/file-command, deteksi workspace, serta SSE/resource/lifecycle bridge; tidak ada perubahan kode baru pada tahap konsolidasi ini.
+- Validasi yang tersedia: pengguna melaporkan 63 tes terfokus lulus dan suite lengkap 196 lulus dengan 1 dilewati; paket Windows saat ini dibangun dan valid; `git diff --check` lulus. Perubahan ditinjau sebelum commit sebagai Lunaria.
+
+## 2026-12-06 13:35 — Luna — Diagnosa deteksi workspace (TRANSIENT TIMEOUT)
+
+- Log `dist/Valet Bridge/logs/bridge_debug.log` menunjukkan `get_workspace_info` beberapa kali berhasil mengembalikan folder dan status Git. Pada waktu error `get_project_info`/`git_status`, discovery gagal karena perintah Windows `tasklist /FO CSV /NH` melewati timeout 5 detik.
+- Pemindaian workspace kembali berhasil pada permintaan berikutnya, jadi pesan model bahwa VS Code tidak lagi memiliki folder aktif adalah kesimpulan yang terlalu kuat; log tidak membuktikan folder ditutup.
+- Tidak ada perubahan kode. Jika berulang, coba `get_workspace_info` lagi; hanya simpulkan tidak ada folder jika hasilnya memang `workspace_error: "no_folder"`. Jika kegagalan `tasklist` tetap terjadi, perbaiki timeout/recovery discovery secara terfokus.
+
+## 2026-12-06 13:33 — Luna — Valet tray reconnection (LIVE PASS)
+
+- User confirmed the freshly built tray app in `dist/Valet Bridge/` now connects successfully; the Gemini bridge-offline warning is resolved.
+- The package was built from current source and extracted without overwriting `dist/valet/`. ZIP SHA-256: `8800CA5116959CB37C0826EF5EFF7A9552F0708C2D627C40D6C9F31DE520EF06`.
+- No further source or runtime changes were needed.
+
+## 2026-12-06 13:28 — Luna — Rebuild Valet tray package (PACKAGE PASS; INTERACTIVE LAUNCH PENDING)
+
+- Log diagnosis: the old `dist/valet` bridge was listening on 18613 and both MCP servers started, but repeatedly rejected the loaded extension origin with HTTP 403. Current source allowlists that extension ID; the existing `dist/valet/valet.exe` is the stale app bundle.
+- Ran `python build.py`: Windows package build and validation passed, legacy-brand scan had 0 hits. ZIP SHA-256: `8800CA5116959CB37C0826EF5EFF7A9552F0708C2D627C40D6C9F31DE520EF06`.
+- Extracted the current package into `dist/Valet Bridge/`, leaving `dist/valet/` and its logs/config untouched. The generated `config.json` has no stale `VSCODE_WORKSPACE` placeholder.
+- Attempted to start the new GUI app from the shell (PID 17212), but it exited before opening port 18614; its log only records initial config creation. No bridge process remains. This environment could not complete the interactive tray launch; user should start `dist/Valet Bridge/Valet Bridge.exe` from the desktop and confirm the icon/status.
+- User-reported verification for the source task: targeted tests 63/63 passed; full Python suite 196 passed, 1 skipped. Next: interactively launch the new app, then reload Gemini and confirm the offline message clears. No source code or production binary in `dist/valet/` was overwritten.
+
+## 2026-12-06 02:31 — Luna — Persona anchor dan bridge SSE (SOURCE PASS; ASYNC/LIVE PENDING)
+
+- Menambahkan anchor persona/bahasa ringkas setelah hasil tool, tetap mengikuti toggle persona, mempertahankan resend penuh sesuai konfigurasi Gemini, dan memicu resend penuh lebih awal setelah hasil tool besar. Teks utama `buildSystemPrompt()`, marker, serta port tidak diubah oleh tugas ini.
+- Memperketat SSE: CORS hanya untuk origin yang diizinkan, resume memakai `Last-Event-ID`, disconnect ditangani, dan Host divalidasi terhadap port socket yang benar-benar terikat. Backlog dan antrean subscriber dibatasi berdasarkan byte; progress dibatasi dengan token bucket.
+- Shutdown kini membatalkan handler klien, menutup koneksi WebSocket, menunggu penutupan, lalu menghentikan MCP. Menambahkan tes regresi dan memperbarui checklist `docs/TESTING.md`.
+- Lulus: seluruh tes JavaScript (`test_static_guard`, `test_parser`, `test_workspace_gate`, `test_persona_anchor`, `test_gemini_parse`, `test_browser_layout`); `py_compile` untuk bridge dan tiga modul tes; 24 tes Python sinkron unik termasuk batas resource dan lifecycle; `git diff --check`.
+- Tes SSE dan lifecycle berbasis `IsolatedAsyncioTestCase` belum dapat dijalankan di sandbox ini: Python 3.12 Windows Proactor macet pada `socket._fallback_socketpair()` sebelum badan tes berjalan. Tes tersebut perlu dijalankan melalui `python -m unittest tests.test_bridge_stream_origin tests.test_bridge_foundation tests.test_bridge_health -v` pada PowerShell tanpa batasan loopback.
+- Build paket dan smoke test staging tidak dijalankan; tidak menyentuh `tmp/`, binary, atau port produksi. Pemeriksaan langsung Gemini/UI tetap **LIVE TEST PENDING**.
+- Replay cache B5 sengaja tidak diubah: tools MCP aktif tidak mengiklankan `annotations.readOnlyHint`, sehingga belum ada bukti aman untuk memutar ulang pemanggilan tool secara otomatis.
+
+## 2026-12-06 01:11 — Luna — Retry stalled Python bridge tests (ENVIRONMENT BLOCKED)
+
+- Re-ran the isolated `test_pending_requests_are_bounded_and_progress_errors_are_silent`; it still does not start completing.
+- Captured the Python stack with `faulthandler`: Python 3.12 is blocked in `socket._fallback_socketpair()` at `socket.accept()` while `asyncio` creates its Windows Proactor event loop. A direct `socket.socketpair()` check reproduces the same hang before any test code runs; this is a sandbox loopback-socket limitation, not a failure assertion in the bridge test.
+- Re-ran all 30 `test_vscode_mcp.py` tests; all passed. `py_compile bridge.py vscode_mcp.py` also passed. No source code was changed.
+- Full async unittest discovery cannot be meaningfully retried in this sandbox until local socketpair/loopback access is available.
+
+## 2026-12-06 01:07 — Luna — Prompt and workspace fixes (SOURCE + PACKAGE PASS; LIVE TEST PENDING)
+
+- Added language-following and command-only file-work rules to the active system prompt, the Gemini-specific reminder, and the automatic correction feedback. Added a conservative file-dump detector with no more than two correction nudges per session.
+- Updated VS Code workspace discovery to report explicit no-folder/remote/invalid-path states, keep MCP tools visible for diagnosis, recognize `Code - OSS`, and recover the Start gate after a successful probe. The gate blocks only confirmed workspace errors, not probe timeouts.
+- Removed the workspace path placeholder from `config.example.json`; updated README troubleshooting and the manual checklist in `docs/TESTING.md`.
+- Validation: JavaScript syntax checks, static guard, parser (21 assertions), workspace gate, Gemini fixtures (2), and browser layout passed. Focused `test_vscode_mcp.py` passed all 30 tests. `git diff --check` passed.
+- The full Python discovery did not complete: it hung in the unrelated existing `test_bridge_foundation.BridgeClientQueueTests.test_pending_requests_are_bounded_and_progress_errors_are_silent`; isolating that test also stalled. It is not in the changed files. No bridge source or production process was changed.
+- `python build.py` succeeded. Staged Windows package: `tmp/valet-package-build/Valet-Bridge-Windows-x64.zip`; SHA-256 `76018D6F3509D6C3AD5BF48C5EC572091D18F5E9CAB4518E02F8E84DAC1C6673`. Legacy-brand scan passed with zero hits, and packaged extension/config hashes match the workspace.
+- Remaining manual check: the user must reload the unpacked extension and run the new prompt/workspace cases in Gemini/VS Code, following `docs/TESTING.md`.
+
 ## 2026-12-05 04:25 — Luna — Correct release version (BLOCKED; OWNER ACTION REQUIRED)
 
 - Confirmed `valet-extension/manifest.json` declares version `0.1.0`; public GitHub Release `v0.1.1` currently points to app commit `b39f03c`, and remote tag `v0.1.0` does not exist. The existing local `v0.1.0` tag points to older commit `03cf17c`.

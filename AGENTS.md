@@ -20,9 +20,12 @@ local `v0.1.0` tag predates this branch; the next release version is not set.
 | Agent | Where | Best at |
 |---|---|---|
 | **OpenCode** (DeepSeek) | OpenCode app | architecture, core/bridge, cross-file refactors, browser diagnosis, integration |
-| **Luna** (GPT) | VS Code (Copilot) | tests, review, targeted refactors, running checks, docs |
+| **Luna** | VS Code (Copilot); the user's single project agent/owner | implementation, tests, review, local validation, docs, and user-facing acceptance |
 | **Claude** | claude.ai | prompt review, selector audit, code review, small bounded fixes |
-| **User** | human | reload extension, run DevTools snippets, switch Claude accounts, final acceptance |
+
+There is no separate **User** agent role: tasks and acceptance owned by the user
+are assigned to Luna. When a check requires desktop interaction unavailable to
+Luna, request the user's observation and record it as Luna's acceptance evidence.
 
 ## Hard rules
 
@@ -30,7 +33,8 @@ local `v0.1.0` tag predates this branch; the next release version is not set.
    Do not edit a file another agent has claimed.
 2. **One writer per file.** If you need a claimed file, ask for a handoff first.
 3. **Never run destructive git**: `git reset`, `git checkout -- .`, `git clean`,
-   `git stash`, force push. Only the user or OpenCode may do that, on request.
+   `git stash`, force push. Only Luna, with explicit user approval, or OpenCode
+   may do that.
 4. **Never delete** `.git`, `PLAN.md`, `AGENTS.md`, `COORDINATION.md`, `STATUS.md`.
 5. **Never modify** `<original-reference-repo>`.
 6. **No broad formatters** across the repo.
@@ -64,8 +68,8 @@ Get-Content logs\bridge_debug.log -Tail 40
 ## Testing
 
 - Automated: syntax checks above and the focused test suite.
-- Manual: `docs/TESTING.md` checklist. Only the user can reload the unpacked
-  extension and see the Gemini page.
+- Manual: `docs/TESTING.md` checklist. Reloading the unpacked extension and
+  checking the live Gemini page require the user's browser interaction.
 - The bridge log is the source of truth for tool calls.
 
 ## Port coexistence

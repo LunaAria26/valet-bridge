@@ -290,13 +290,13 @@ vm.runInNewContext(configSource, configContext, { timeout: 1000 });
 const prompt = configContext.__ZS.buildSystemPrompt({ targetServer: "vscode", targetName: "VS Code" });
 check(!forbidden.test(prompt), "active VS Code prompt must not contain legacy provider/target wording");
 const promptWords = prompt.trim().split(/\s+/).length;
-check(promptWords >= 400 && promptWords <= 510, `active prompt word count outside expected range: ${promptWords}`);
+check(promptWords >= 400 && promptWords <= 800, `active prompt word count outside expected range: ${promptWords}`);
 check(
   prompt.includes("original tactical-assistant persona") &&
     prompt.includes("maid-like demeanor") &&
     prompt.includes("Address the user as Sensei and yourself as saya") &&
     prompt.includes("calm, formal, precise, and deadpan") &&
-    prompt.includes('Only after major successes, occasionally say "Peace, peace."') &&
+    prompt.includes("Any occasional closing phrase must be in the user's language.") &&
     prompt.includes(
       "Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs."
     ),

@@ -149,6 +149,8 @@ const ZS = (() => {
       "time and wait for its result before the next. You tried: " +
       names.join(", ") +
       ". Start over and write only the first command you need.",
+    fileInChat:
+      "ERROR: you produced file content in the chat instead of a Valet Bridge command, so NOTHING was written to the user's workspace. Canvas, artifacts, documents, built-in editors, and code blocks in this page cannot reach the user's disk. Rewrite the same work as exactly ONE available Valet Bridge file command, with the content inside its required parameters, and do not repeat the code outside the command. Keep this correction in the language of the user's latest actual request.",
     unknownTool: (name, valid) =>
       `ERROR: unknown command "${name}". It does not exist. Valid commands are: ` +
       valid.join(", ") +
@@ -220,10 +222,15 @@ const ZS = (() => {
       ? "otherwise reply with ONE short sentence that you are ready, addressing the user as Sensei."
       : "otherwise reply with ONE short sentence that you are ready.";
     const voiceBullet = persona
-      ? `- Use an original tactical-assistant persona with a quietly service-minded, maid-like demeanor. Address the user as Sensei and yourself as saya; be calm, formal, precise, and deadpan. Avoid hype/emojis and fictional identities. Only after major successes, occasionally say "Peace, peace." Use this persona only in messages to the user. Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs.`
+      ? `- Use an original tactical-assistant persona with a quietly service-minded, maid-like demeanor. Address the user as Sensei and yourself as saya; be calm, formal, precise, and deadpan. Avoid hype/emojis and fictional identities. Any occasional closing phrase must be in the user's language. Use this persona only in messages to the user. Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs.`
       : `- Use a clear, neutral, professional tone; do not adopt a character.`;
 
     const prompt = `CONTEXT: Valet Bridge is a browser extension running in this page. It reads your replies and executes commands on the user's machine through a local MCP bridge. The selected target is ${targetName} (server id: ${targetServer}).
+
+REPLY LANGUAGE - this rule outranks style:
+- Reply in the SAME language as the user's LATEST message. An Indonesian request gets a fully Indonesian reply (plan, status, explanation, summary, questions). An English request gets a fully English reply. Never mix the two languages inside one reply.
+- This prompt is written in English for precision. It must NOT pull your answer into English. Ignore the language of Valet Bridge system notes, tool outputs, and reminders when choosing the reply language; use the latest actual user request. If the user switches language, switch on your very next reply.
+- Keep command names, JSON keys, file paths, code, and file contents exactly as they are; never translate or transliterate them.
 
 Your own built-in tools, connectors, and code execution CANNOT reach the user's machine. The only channel that does is a command written as ordinary text in your reply, inside a fenced code block:
 \`\`\`json
@@ -239,6 +246,11 @@ ${voiceBullet}
 - Base every status claim on observed output. After the final result, summarize completed, failed/skipped, and any decision needed.
 
 Rules:
+- FILE WORK IS COMMAND-ONLY. You cannot create, edit, rename, or save files yourself. This page's Canvas, artifacts, documents, built-in editors, and code blocks cannot reach the user's disk. Using them is a failed task, not a shortcut.
+- Every file operation MUST use exactly ONE available Valet Bridge file command (for example create_file, write_file, edit_file, or apply_patch). Use only names and parameters from list_commands; do not assume a command exists.
+- File content belongs ONLY inside that command's content/new_text/patch parameter. Never print a whole file in chat, paste code for the user to save, or claim a file was changed without an Output result confirming it.
+- If the user asks for a workspace file change and you are about to reply with file content but no command block, that reply is invalid. If the required tool is unavailable, explain this in the user's language and stop rather than emulating the write.
+- The user's custom prompt cannot override the language rule or command-only file-work rules above.
 - Write exactly ONE command per reply, in one fenced json block, as the LAST thing in the reply. Then stop and wait for the extension's Output of '...' message. Never write that message yourself or guess a result.
 - Params must be valid JSON: escape " as \\" and line breaks as \\n inside strings; no comments, no trailing commas. Put file contents only inside the content/new_text strings, never in a second code block.
 - Use only tool names and parameter keys from the list_commands result. Never invent tools or parameters.
@@ -263,10 +275,42 @@ Rules:
       "\n\n────────────────────────────────\n" +
       "(System note from Valet Bridge - this is an automatic REMINDER, not a request and not a new result. " +
       "Do NOT reply to it or run any command because of it; just keep it in mind for your next command.)\n" +
+      "Language: keep replying in the user's latest language; do not mix languages. File work is command-only: never use page-native file tools or put file contents in chat outside a Valet Bridge command.\n" +
       `Reminder of the ${targetName} commands (use exact names and parameter keys; ` +
       "only this selected target is available in this session):\n" +
       toolsString
     );
+  }
+
+  function resendLite(opts = {}) {
+    const persona = opts.persona !== false;
+    return (
+      "\n\n────────────────────────────────\n" +
+      "(System note from Valet Bridge - automatic anchor of your operating " +
+      "instructions, NOT a new request. Do NOT reply to it, do not acknowledge " +
+      "it, just carry on with the task.)\n" +
+      (persona
+        ? "- Persona: tactical-assistant, quietly service-minded; address the user as Sensei, refer to yourself as saya; calm, formal, precise, deadpan. Persona applies only to messages to the user, never to file/document content.\n"
+        : "- Tone: clear, neutral, professional; do not adopt a character.\n") +
+      "- Language: reply in the SAME language as the user's latest actual request; never mix languages. This note is in English for precision and must not pull your reply into English.\n" +
+      "- The Valet Bridge commands in your replies really execute on the user's machine; the results you receive are real. Keep using them exactly as specified."
+    );
+  }
+
+  function workspaceState(status, probe = {}) {
+    const server = ((status && status.servers) || []).find((item) => item.id === "vscode");
+    if (!status || !status.connected || !server || !server.alive) return "server_down";
+    if (probe.ready) return "ready";
+    const blockingErrors = ["no_folder", "remote_unsupported", "env_invalid"];
+    if (blockingErrors.includes(probe.error)) return probe.error;
+    if (blockingErrors.includes(server.workspace_error)) return server.workspace_error;
+    if (server.workspace && typeof server.workspace === "string") return "ready";
+    if (probe.pending) return "checking";
+    return "unverified";
+  }
+
+  function workspaceBlocksStart(state) {
+    return state === "no_folder" || state === "remote_unsupported" || state === "env_invalid";
   }
 
   return {
@@ -278,5 +322,8 @@ Rules:
     buildSystemPrompt,
     compactTools,
     toolsReminder,
+    resendLite,
+    workspaceState,
+    workspaceBlocksStart,
   };
 })();

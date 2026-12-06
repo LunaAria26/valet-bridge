@@ -113,6 +113,57 @@ test("injected feedback shapes are detected", () => {
   assert.strictEqual(P.isInjectedFeedback("Here is how to write {\"command\":\"x\"}"), false);
 });
 
+test("long code dump after a file-change request is flagged", () => {
+  const reply = "File contents:\n```python\n" +
+    Array.from({ length: 10 }, (_, index) => `print(${index})`).join("\n") +
+    "\n```";
+  assert.strictEqual(P.fileDumpWithoutCommand({
+    reply,
+    userText: "Tolong buat file hello.py berisi contoh.",
+  }), true);
+});
+
+test("long code dump after an English file request is flagged", () => {
+  const reply = "```js\n" +
+    Array.from({ length: 10 }, (_, index) => `const value${index} = ${index};`).join("\n") +
+    "\n```";
+  assert.strictEqual(P.fileDumpWithoutCommand({
+    reply,
+    userText: "Create a file called app.js with this implementation.",
+  }), true);
+});
+
+test("short code examples and unrelated prose are not flagged", () => {
+  const shortCode = "```js\nconst value = 1;\n```";
+  assert.strictEqual(P.fileDumpWithoutCommand({
+    reply: shortCode,
+    userText: "Tolong buat file app.js.",
+  }), false);
+  assert.strictEqual(P.fileDumpWithoutCommand({
+    reply: "```js\n" + Array.from({ length: 10 }, () => "const x = 1;").join("\n") + "\n```",
+    userText: "Jelaskan bagaimana file JavaScript bekerja.",
+  }), false);
+});
+
+test("a valid Valet Bridge command is never classified as a chat file dump", () => {
+  const reply = '```json\n{"command":"create_file","params":{"path":"hello.py","content":"print(1)"}}\n```';
+  assert.strictEqual(P.fileDumpWithoutCommand({
+    reply,
+    userText: "Tolong buat file hello.py.",
+  }), false);
+});
+
+test("a command-shaped string inside a code dump is not accepted as a file command", () => {
+  const reply = "```js\n" +
+    "const example = '{\"command\":\"write_file\"}';\n" +
+    Array.from({ length: 10 }, (_, index) => `const value${index} = ${index};`).join("\n") +
+    "\n```";
+  assert.strictEqual(P.fileDumpWithoutCommand({
+    reply,
+    userText: "Create a file called app.js with this implementation.",
+  }), true);
+});
+
 test("parse-error note quoting a command is not treated as feedback", () => {
   const note = "Your reply could not be parsed. Send exactly {\"command\":\"read_file\"} and nothing else.";
   assert.strictEqual(P.isInjectedFeedback(note), false);

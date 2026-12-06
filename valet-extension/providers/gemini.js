@@ -745,6 +745,8 @@ const ZSProvider = (() => {
   return {
     id: "gemini",
     displayName: "Gemini",
+    resendSystemEvery: 12,
+    sendCharBudget: SEND_MAX_CHARS - 2000,
     // Gemini's web model is natively multimodal (image understanding), so
     // screen_capture is safe to expose here. Other providers default this
     // to false until confirmed live (see main.js BLOCKED_TOOLS gate).
@@ -779,6 +781,8 @@ const ZSProvider = (() => {
     // sessions - observed live, model behavior, not something the prompt fixes.
     unstableWarning:
       "Gemini may stop using tools in long sessions. Remind it to use the commands, or start a new chat",
+    promptExtra:
+      "Gemini-specific rules: never use Canvas, document creation, code-file creation, Docs, or the built-in code editor for the user's workspace changes; those page-native surfaces do not write to the user's machine. Every file operation must be one available Valet Bridge command. Never present a full file in a code block as a substitute for that command.",
     init({ diag: d } = {}) { if (d) diag = d; },
     // turns
     allItems, isUserItem, isAssistantItem, itemText, classifyText,

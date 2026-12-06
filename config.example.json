@@ -3,9 +3,7 @@
     "vscode": {
       "command": "vscode_mcp.exe",
       "args": [],
-      "env": {
-        "VSCODE_WORKSPACE": "<workspace>"
-      }
+      "env": {}
     },
     "word": {
       "command": "word_mcp.exe",

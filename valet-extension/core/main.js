@@ -226,6 +226,8 @@
     lastGenAt: 0,
     started: false,
     starting: false,
+    fileNudges: 0,
+    lastTaskUserText: "",
     // The conversation a bootstrap belongs to + a generation counter. If the user
     // navigates to another chat mid/post-bootstrap, syncSessionState bumps the
     // counter (invalidating the in-flight startSession) and clears `starting`, so
@@ -1479,6 +1481,14 @@
   // ════════════════════════════════════════════════════════════════════════
   //  AGENTIC LOOP
   // ════════════════════════════════════════════════════════════════════════
+  function latestUserText() {
+    const items = P.allItems();
+    for (let index = items.length - 1; index >= 0; index--) {
+      if (P.isUserItem(items[index])) return P.itemText(items[index]) || "";
+    }
+    return "";
+  }
+
   async function agentLoop(base) {
     if (A.running) return;
     A.running = true;
@@ -1495,7 +1505,7 @@
     ui.showStop(true);
     P.setInputLock(true); // prevent user from typing while the agent is active
     ui.inputCover(true);  // keep the "Agent is working" cover up for the WHOLE loop
-    diag("loop.start", { base });
+    diag("loop.start", { base, sys: RESEND_SYS_EVERY });
     // Watchdog: if the tab is visible, no tool is running and NOTHING has changed
     // (turn counts, stream length, generating flag) for WD_STALL_MS, the loop is
     // stuck waiting. Stop it so the cover and Stop button are released by the
@@ -1627,7 +1637,22 @@
           base = await submitAndGetBase(ZS.FEEDBACK.parseError(res.reason, failName));
           continue;
         }
-        if (res.kind === "text") break; // final answer
+        if (res.kind === "text") {
+          if (A.started && !A.starting && ZSParse.fileDumpWithoutCommand({
+            reply: res.text,
+            userText: A.lastTaskUserText || latestUserText(),
+          })) {
+            if (A.fileNudges < 2) {
+              A.fileNudges += 1;
+              diag("cmd.fileInChat", { n: A.fileNudges, len: res.text.length });
+              base = await submitAndGetBase(ZS.FEEDBACK.fileInChat);
+              continue;
+            }
+            ui.banner("warn", "File command not executed",
+              "The reply contained file content but no Valet Bridge command. No workspace file was changed.");
+          }
+          break;
+        }
 
         if (res.kind === "tool") {
           const calls = res.calls;
@@ -1771,9 +1796,16 @@
           // budget - context volume is what makes the site summarise, and the
           // volume is overwhelmingly tool results, not how often the user types.
           bumpSys("results");
+          toSend += ZS.resendLite({ persona: ui.getPersonaEnabled() });
+          if (!isErr && feedback.length >= RESEND_SYS_LARGE_RESULT_CHARS) {
+            // A large tool result can trigger the site's context compaction immediately.
+            sysCount.results = Math.max(sysCount.results, RESEND_SYS_EVERY_RESULTS);
+            saveSysCount();
+            diag("sys.largeResult", { chars: feedback.length });
+          }
           // Ride the system-prompt re-statement out on this result if one is due
           // and it fits (see withSysResend - the result itself is never trimmed).
-          toSend = withSysResend(toSend);
+          if (!isErr) toSend = withSysResend(toSend);
           const images = A.pendingImages;
           A.pendingImages = null;
           diag("images.consumed", { count: images ? images.length : 0 });
@@ -2144,6 +2176,7 @@
   const RESEND_SYS_EVERY = P.resendSystemEvery || 0;
   // Injected tool results get their own, larger budget (see sysResendDue).
   const RESEND_SYS_EVERY_RESULTS = 12;
+  const RESEND_SYS_LARGE_RESULT_CHARS = 24000;
 
   // How much conversation has accumulated since the operating instructions were
   // last stated. PERSISTED per conversation, because both simpler designs failed
@@ -2289,6 +2322,35 @@
   // ════════════════════════════════════════════════════════════════════════
   //  SESSION BOOTSTRAP  ("Starting Up" animated chip, shown in the conversation)
   // ════════════════════════════════════════════════════════════════════════
+  function workspaceProbeOutcome(result) {
+    if (result && result.ok) {
+      try {
+        const data = JSON.parse(result.text || "null");
+        if (Array.isArray(data)) return { ready: true, error: null };
+        if (data && typeof data === "object") {
+          if (data.workspace_error) return { ready: false, error: data.workspace_error };
+          if (typeof data.path === "string" && data.path) return { ready: true, error: null };
+        }
+      } catch (error) {
+        console.warn("[Valet Bridge] Workspace probe returned invalid JSON:", error);
+      }
+      return { ready: false, error: "unverified" };
+    }
+    const detail = String((result && result.error) || "").toLowerCase();
+    if (/remote|wsl|ssh/.test(detail)) return { ready: false, error: "remote_unsupported" };
+    if (/open a project folder|no active workspace|no workspace detected/.test(detail)) {
+      return { ready: false, error: "no_folder" };
+    }
+    return { ready: false, error: "unverified" };
+  }
+
+  function workspaceErrorMessage(error) {
+    if (error === "no_folder") return "Open a folder in VS Code.";
+    if (error === "remote_unsupported") return "Remote/WSL folders are not supported; open a local folder.";
+    if (error === "env_invalid") return "The configured workspace path is invalid.";
+    return "Workspace status is not verified yet.";
+  }
+
   async function startSession() {
     if (A.running || A.starting) return;
     if (selectedTargetId === "none") {
@@ -2313,6 +2375,8 @@
     // restored execute_luau can't leak into the freshly started conversation.
     A.bootBaselineId = P.lastAssistantId ? P.lastAssistantId() : null;
     A.starting = true;
+    A.fileNudges = 0;
+    A.lastTaskUserText = latestUserText();
     const myGen = ++A.startGen;   // identity of THIS bootstrap
     A.startingKey = null;          // unknown until the conversation gets an id
     const alive = () => A.startGen === myGen; // false once superseded/aborted
@@ -2326,38 +2390,31 @@
                                // covers the list_commands / list_mcp_servers calls
                                // the model makes seconds later)
       if (!alive()) return;
-      const selectedTools = activeTools();
-      const vscodeServer = (A.bridge && A.bridge.servers || []).find((server) => server.id === "vscode");
-      if (selectedTargetId === "vscode" && A.bridge && A.bridge.connected &&
-          vscodeServer && vscodeServer.alive &&
-          !selectedTools.some((tool) => bareToolName(tool.name) === "list_dir")) {
-        ui.banner("warn", "VS Code workspace required",
-          "Open a project folder in VS Code, then try again.");
-        return;
-      }
       if (!activeTools().length) {
         ui.banner("warn", `${ui.getTargetName()} tools unavailable`,
           `Is the server online?`);
         return;
       }
       if (selectedTargetId === "vscode") {
-        const workspaceTool = activeTools().find((tool) => bareToolName(tool.name) === "list_dir");
-        if (!workspaceTool) {
-          ui.banner("warn", "VS Code workspace required",
-            "Open a project folder in VS Code, then try again.");
-          return;
-        }
-        const probe = await bg({
-          type: "call_tool",
-          name: workspaceTool.name,
-          arguments: { path: "." },
-          timeout: 5000,
-        });
-        if (!alive()) return;
-        if (!probe || !probe.ok) {
-          ui.banner("warn", "VS Code workspace required",
-            "Open a project folder in VS Code, then try again.");
-          return;
+        const tools = activeTools();
+        const workspaceTool = tools.find((tool) => bareToolName(tool.name) === "get_workspace_info") ||
+          tools.find((tool) => bareToolName(tool.name) === "list_dir");
+        if (workspaceTool) {
+          const isInfoTool = bareToolName(workspaceTool.name) === "get_workspace_info";
+          const probe = await bg({
+            type: "call_tool",
+            name: workspaceTool.name,
+            arguments: isInfoTool ? {} : { path: "." },
+            timeout: 8000,
+          });
+          if (!alive()) return;
+          const outcome = workspaceProbeOutcome(probe);
+          ui.setWorkspaceProbeOutcome(outcome);
+          if (outcome.error === "no_folder" || outcome.error === "remote_unsupported" ||
+              outcome.error === "env_invalid") {
+            ui.banner("warn", "VS Code workspace unavailable", workspaceErrorMessage(outcome.error));
+            return;
+          }
         }
       }
       const modeState = await P.ensureComposerReady("startup");
@@ -3299,6 +3356,7 @@
     let openMenuFn = null; // set by build(); lets the popup force the panel open via runtime message
     let applyPersonaUiRef = null; // set by build(); lets storage.onChanged refresh the persona chip
     let bridgeOk = false, workspaceReady = false, workspaceProbePending = false, workspaceProbeAt = 0;
+    let workspaceStatusError = null;
     let workspaceProbeFails = 0;
     let wasConnected = false, bridgeBannerEl = null;
 
@@ -3948,28 +4006,42 @@
         // that is actually empty and startable. "No agent here" is only correct for
         // an EXISTING conversation (one that has turns) we did not start.
         const selectedServer = (A.bridge.servers || []).find((item) => item.id === selectedTargetId);
-        const workspaceMissing = selectedTargetId === "vscode" && !!A.bridge.connected &&
-          !!selectedServer && !!selectedServer.alive && !(selectedServer.tools > 0);
         const wordDocumentMissing = selectedTargetId === "word" && !selectedWordDocumentName;
-        const targetReady = bridgeOk && (selectedTargetId !== "vscode" || workspaceReady) &&
-          !wordDocumentMissing;
+        const workspaceState = selectedTargetId === "vscode"
+          ? ZS.workspaceState(A.bridge, {
+            pending: workspaceProbePending,
+            ready: workspaceReady,
+            error: workspaceStatusError,
+          })
+          : null;
+        const workspaceUnavailable = ZS.workspaceBlocksStart(workspaceState);
+        const targetReady = bridgeOk && !workspaceUnavailable && !wordDocumentMissing;
         if (!targetReady) {
           toneClass = "warn"; warn = true;
           msg = !A.bridge.connected
             ? `Open the <b>Valet</b> tray app`
+            : !bridgeOk
+              ? `<b>${targetNameHtml()} unavailable</b>`
             : selectedTargetId === "word" && wordDocumentMissing && bridgeOk
               ? `Choose a <b>Word document</b> before starting`
-              : (bridgeOk || workspaceMissing)
-                ? workspaceProbePending
-                  ? `Checking <b>VS Code workspace</b>…`
-                  : selectedTargetId === "vscode"
-                    ? `Open a <b>folder in VS Code</b>`
-                    : `<b>${targetNameHtml()} unavailable</b>`
-                : `<b>${targetNameHtml()} unavailable</b>`;
-          label = `▶︎ Start`; kind = "start"; disabled = true;
+              : workspaceState === "no_folder"
+                ? `<b>No folder open in VS Code</b>`
+                : workspaceState === "remote_unsupported"
+                  ? `<b>Remote/WSL workspace unsupported</b>`
+                  : workspaceState === "env_invalid"
+                    ? `<b>Configured workspace path is invalid</b>`
+                    : workspaceState === "checking"
+                      ? `Checking <b>VS Code workspace</b>…`
+                      : workspaceState === "unverified"
+                        ? `Workspace not verified; Start can still be tried`
+                        : `<b>${targetNameHtml()} unavailable</b>`;
+          label = `▶︎ Start`; kind = "start";
+          disabled = !bridgeOk || workspaceUnavailable || wordDocumentMissing;
         } else {
           toneClass = "standby";
-          msg = `Ready.`;
+          msg = workspaceState === "checking" || workspaceState === "unverified"
+            ? `Workspace not verified; Start is available.`
+            : `Ready.`;
           label = `▶︎ Start`; kind = "start";
         }
       } else {
@@ -4044,55 +4116,57 @@
       const ready = serverConnected &&
         ((selected.tools || 0) > 0 || activeTools().length > 0);
       bridgeOk = ready;
-      // Workspace probe throttle. A 5 s floor was too tight: renderBar() is
-      // re-entrant (status timer + DOM mutations + this block's own finally()),
-      // so the probe could fire twice in a row and reach ~24 list_dir/min -
-      // measured 29,280 probe calls in one day, which starved real tool calls
-      // and made the bridge look unreachable. The success floor is 120 s: a live
-      // probe log showed 788 list_dir results (592 of them this exact probe) in
-      // six hours, i.e. one probe every 30 s, all of them saying the same thing.
-      // Backoff grows after a failure and success resets it to the floor.
-      const probeFloor = workspaceReady === false && workspaceProbeFails > 0
-        ? Math.min(5000 * Math.pow(2, Math.min(workspaceProbeFails, 5)), 300000)
-        : 120000;
       if (selectedTargetId !== "vscode") {
         workspaceReady = ready;
+        workspaceStatusError = null;
         workspaceProbePending = false;
         workspaceProbeFails = 0;
-      } else if (serverConnected && !workspaceProbePending &&
-          Date.now() - workspaceProbeAt >= probeFloor) {
-        workspaceProbeAt = Date.now();
-        workspaceProbePending = true;
-        ensureTools(false).then(() => {
-          const workspaceTool = activeTools().find((tool) => bareToolName(tool.name) === "list_dir");
-          bridgeOk = serverConnected &&
-            ((selected.tools || 0) > 0 || activeTools().length > 0);
-          if (!workspaceTool) {
-            workspaceReady = false;
-            workspaceProbeFails += 1;
-            return;
-          }
-          return bg({
-            type: "call_tool",
-            name: workspaceTool.name,
-            arguments: { path: "." },
-            timeout: 5000,
-          }).then((result) => {
-            workspaceReady = !!(result && result.ok);
-            workspaceProbeFails = workspaceReady ? 0 : workspaceProbeFails + 1;
-          });
-        }).catch((error) => {
-          workspaceReady = false;
-          workspaceProbeFails += 1;
-          console.warn("[Valet Bridge] Could not verify VS Code workspace:", error);
-        }).finally(() => {
-          workspaceProbePending = false;
-          // Do NOT call renderBar() here: this block runs *inside* renderBar(),
-          // so it would recurse and re-arm the probe immediately - one of the
-          // causes of the list_dir probe storm.
-        });
       } else if (!serverConnected) {
         workspaceReady = false;
+        workspaceStatusError = null;
+        workspaceProbePending = false;
+        workspaceProbeFails = 0;
+      } else {
+        const probeFloor = workspaceProbeFails > 0
+          ? Math.min(10000 * Math.pow(2, Math.min(workspaceProbeFails - 1, 4)), 120000)
+          : 45000;
+        if (!workspaceProbePending && Date.now() - workspaceProbeAt >= probeFloor) {
+          workspaceProbeAt = Date.now();
+          workspaceProbePending = true;
+          ensureTools(false).then(() => {
+            const tools = activeTools();
+            const workspaceTool = tools.find((tool) => bareToolName(tool.name) === "get_workspace_info") ||
+              tools.find((tool) => bareToolName(tool.name) === "list_dir");
+            bridgeOk = serverConnected &&
+              ((selected.tools || 0) > 0 || activeTools().length > 0);
+            if (!workspaceTool) {
+              workspaceReady = false;
+              workspaceStatusError = "unverified";
+              workspaceProbeFails += 1;
+              return;
+            }
+            const isInfoTool = bareToolName(workspaceTool.name) === "get_workspace_info";
+            return bg({
+              type: "call_tool",
+              name: workspaceTool.name,
+              arguments: isInfoTool ? {} : { path: "." },
+              timeout: 8000,
+            }).then((result) => {
+              const outcome = workspaceProbeOutcome(result);
+              workspaceReady = outcome.ready;
+              workspaceStatusError = outcome.error;
+              workspaceProbeFails = workspaceReady ? 0 : workspaceProbeFails + 1;
+            });
+          }).catch((error) => {
+            workspaceReady = false;
+            workspaceStatusError = "unverified";
+            workspaceProbeFails += 1;
+            console.warn("[Valet Bridge] Could not verify VS Code workspace:", error);
+          }).finally(() => {
+            workspaceProbePending = false;
+            renderBar();
+          });
+        }
       }
       // Bridge-drop alert: a clear, persistent red banner the moment a
       // previously-connected bridge goes offline. Clears on reconnect.
@@ -4428,6 +4502,14 @@
     // Called by the core's sweep + after state changes: refresh the bar content.
     // (Positioning runs continuously in placeBar; this only updates what's shown.)
     function updateStartGate() { renderBar(); }
+    function setWorkspaceProbeOutcome(outcome) {
+      workspaceReady = !!outcome.ready;
+      workspaceStatusError = outcome.error || null;
+      workspaceProbePending = false;
+      workspaceProbeFails = workspaceReady ? 0 : workspaceProbeFails + 1;
+      workspaceProbeAt = Date.now();
+      renderBar();
+    }
 
     // Masks the input box while the extension types/sends, so the copied text
     // and the submit aren't visible to the user.
@@ -4731,7 +4813,7 @@
     }
 
     build();
-    return { setStatus, setTarget, getTargetName, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, setCoverDetail, toast, banner, showImages, nudgeStart, updateStartGate, refreshSetup, getCustomPrompt, getPersonaEnabled, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
+    return { setStatus, setTarget, getTargetName, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, setCoverDetail, toast, banner, showImages, nudgeStart, updateStartGate, setWorkspaceProbeOutcome, refreshSetup, getCustomPrompt, getPersonaEnabled, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
   })();
 
   // ── Live token + timer, shown ONLY on a tool call's chip detail. The
@@ -5163,6 +5245,8 @@
     }
     if (A.starting || A.injecting || A.running) return;
     const path = P.conversationKey();
+    if (path !== lastSyncPath && lastSyncPath) A.fileNudges = 0;
+    if (path !== lastSyncPath && P.chatIsEmpty()) A.lastTaskUserText = "";
     const markerInDom = domHasZsSignal();
     if (markerInDom) rememberSession(path);
     let has;
@@ -5290,6 +5374,7 @@
       // A fresh user message = fresh intent: clear any previous manual stop so
       // the loop is allowed to run again.
       A.userStopped = false;
+      A.lastTaskUserText = latestUserText();
       bumpSys("users");
       captureSendToken(); // identity of the assistant turn before this reply
       // A Stop clicked during this 300ms window sets A.userStopped → honor it and

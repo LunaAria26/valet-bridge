@@ -68,6 +68,36 @@ class StreamFrameValidationTests(unittest.IsolatedAsyncioTestCase):
             EventHub().publish("invalid\nevent")
 
 
+class EventHubResourceBoundTests(unittest.TestCase):
+    def test_backlog_and_subscriber_queue_are_bounded_by_bytes(self):
+        sample = EventHub().publish("progress", message="x" * 40)
+        frame_size = bridge._stream_frame_size(sample)
+        backlog_cap = frame_size + 1
+        queue_cap = frame_size + 1
+        with patch.object(bridge, "MAX_STREAM_BACKLOG_BYTES", backlog_cap), patch.object(
+            bridge, "MAX_STREAM_SUBSCRIBER_BYTES", queue_cap
+        ):
+            hub = EventHub(backlog=100)
+            with self.subTest(subscriber_queue=True):
+                queue = bridge._ByteBoundedEventQueue(maxsize=1024, max_bytes=queue_cap)
+                hub._subs.add(queue)
+                hub.publish("progress", message="x" * 40)
+                hub.publish("progress", message="y" * 40)
+                self.assertLessEqual(hub._recent_bytes, backlog_cap)
+                self.assertLessEqual(queue.queued_bytes, queue_cap)
+                self.assertEqual(len(hub._recent), 1)
+                self.assertEqual(queue.qsize(), 1)
+                hub._subs.discard(queue)
+
+    def test_progress_token_bucket_enforces_rate_and_refills(self):
+        bucket = bridge._ProgressTokenBucket(capacity=2, refill_per_second=1)
+        bucket.updated_at = 10
+        self.assertTrue(bucket.consume(now=10))
+        self.assertTrue(bucket.consume(now=10))
+        self.assertFalse(bucket.consume(now=10))
+        self.assertTrue(bucket.consume(now=11))
+
+
 class BridgeOriginPolicyTests(unittest.TestCase):
     def test_allowed_chrome_extension_origin_is_accepted(self):
         with patch.object(bridge, "ALLOWED_EXTENSION_IDS", frozenset({"a" * 32})):

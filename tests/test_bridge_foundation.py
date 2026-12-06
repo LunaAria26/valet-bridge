@@ -142,7 +142,7 @@ class ShutdownCleanupTests(unittest.IsolatedAsyncioTestCase):
         stream_started = asyncio.Event()
 
         class FakeWebsocketServer:
-            def close(self):
+            def close(self, *, close_connections=False):
                 pass
 
             async def wait_closed(self):
@@ -173,16 +173,78 @@ class ShutdownCleanupTests(unittest.IsolatedAsyncioTestCase):
                 with patch.object(bridge, "_serve_bridge", AsyncMock(return_value=websocket_server)):
                     with patch.object(bridge, "_start_stream_server", start_stream):
                         with patch.object(bridge, "STREAM_CLEANUP_TIMEOUT", 0.01):
-                            with patch.object(bridge, "WEBSOCKET_CLOSE_TIMEOUT", 0.01):
-                                with patch.object(bridge.Bridge, "start_servers", AsyncMock()):
-                                    with patch.object(bridge.Bridge, "stop_servers", stop_servers):
-                                        with patch.object(bridge, "_monitor_servers", idle_monitor):
-                                            task = asyncio.create_task(bridge.run(stop_event))
-                                            await stream_started.wait()
-                                            stop_event.set()
-                                            await task
+                            with patch.object(bridge.Bridge, "start_servers", AsyncMock()):
+                                with patch.object(bridge.Bridge, "stop_servers", stop_servers):
+                                    with patch.object(bridge, "_monitor_servers", idle_monitor):
+                                        task = asyncio.create_task(bridge.run(stop_event))
+                                        await stream_started.wait()
+                                        stop_event.set()
+                                        await task
 
         stop_servers.assert_awaited_once()
+
+    async def test_shutdown_cancels_clients_and_waits_for_websocket_before_mcp(self):
+        order = []
+        stop_event = asyncio.Event()
+        stream_started = asyncio.Event()
+
+        class FakeWebsocketServer:
+            def close(self, *, close_connections=False):
+                order.append(("close", close_connections))
+
+            async def wait_closed(self):
+                order.append(("wait_closed",))
+
+        class FakeStreamRunner:
+            async def cleanup(self):
+                order.append(("stream_cleanup",))
+
+        class FakeBridge:
+            def __init__(self):
+                self.hub = bridge.EventHub()
+
+            async def start_servers(self):
+                return None
+
+            async def cancel_client_tasks(self):
+                order.append(("cancel_clients",))
+
+            async def stop_servers(self):
+                order.append(("stop_mcp",))
+
+        websocket_server = FakeWebsocketServer()
+        stream_runner = FakeStreamRunner()
+
+        async def start_stream(_hub):
+            stream_started.set()
+            return stream_runner
+
+        async def idle_monitor(_bridge):
+            await asyncio.Event().wait()
+
+        with patch.object(bridge, "load_settings", return_value=bridge.Settings(
+            port=0,
+            stream_port=0,
+            allowed_extension_ids=frozenset(),
+            extra_origins=(),
+        )):
+            with patch.object(bridge, "apply_settings"):
+                with patch.object(bridge, "Bridge", FakeBridge):
+                    with patch.object(bridge, "_serve_bridge", AsyncMock(return_value=websocket_server)):
+                        with patch.object(bridge, "_start_stream_server", start_stream):
+                            with patch.object(bridge, "_monitor_servers", idle_monitor):
+                                task = asyncio.create_task(bridge.run(stop_event))
+                                await stream_started.wait()
+                                stop_event.set()
+                                await task
+
+        self.assertEqual(order, [
+            ("stream_cleanup",),
+            ("cancel_clients",),
+            ("close", True),
+            ("wait_closed",),
+            ("stop_mcp",),
+        ])
 
 
 class MCPEnvironmentTests(unittest.IsolatedAsyncioTestCase):
@@ -691,6 +753,62 @@ class BridgeClientQueueTests(unittest.IsolatedAsyncioTestCase):
                 release_call.set()
                 disconnect.set()
                 await asyncio.wait_for(client_task, timeout=1)
+
+    async def test_client_progress_frames_are_rate_limited(self):
+        runtime = bridge.Bridge()
+        consumed = asyncio.Event()
+        disconnect = asyncio.Event()
+
+        class FakeWebSocket:
+            remote_address = None
+
+            async def send(self, _payload):
+                return None
+
+            async def __aiter__(self):
+                for index in range(bridge.PROGRESS_RATE_CAPACITY + 1):
+                    yield json.dumps({"type": "progress", "id": index, "message": "tick"})
+                consumed.set()
+                await disconnect.wait()
+
+        client_task = asyncio.create_task(runtime.handle_client(FakeWebSocket()))
+        try:
+            await asyncio.wait_for(consumed.wait(), timeout=1)
+            self.assertEqual(runtime.hub._seq, bridge.PROGRESS_RATE_CAPACITY)
+        finally:
+            disconnect.set()
+            await asyncio.wait_for(client_task, timeout=1)
+
+    async def test_shutdown_cancels_registered_client_handlers(self):
+        runtime = bridge.Bridge()
+
+        class FakeWebSocket:
+            remote_address = None
+
+            async def send(self, _payload):
+                return None
+
+            async def __aiter__(self):
+                await asyncio.Event().wait()
+                if False:
+                    yield ""
+
+        websocket = FakeWebSocket()
+        client_task = asyncio.create_task(runtime.handle_client(websocket))
+        try:
+            for _ in range(20):
+                if client_task in runtime._client_tasks:
+                    break
+                await asyncio.sleep(0)
+            self.assertIn(client_task, runtime._client_tasks)
+            await runtime.cancel_client_tasks()
+            await asyncio.gather(client_task, return_exceptions=True)
+            self.assertTrue(client_task.done())
+            self.assertNotIn(client_task, runtime._client_tasks)
+        finally:
+            if not client_task.done():
+                client_task.cancel()
+                await asyncio.gather(client_task, return_exceptions=True)
 
 
 class MCPServerLifecycleLockTests(unittest.IsolatedAsyncioTestCase):

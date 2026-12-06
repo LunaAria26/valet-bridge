@@ -35,10 +35,13 @@ LOG_BACKUP_COUNT = 3
 HOSTS = ["127.0.0.1", "::1"]
 STREAM_HOST = "127.0.0.1"
 STREAM_BACKLOG = 200
+MAX_STREAM_BACKLOG_BYTES = 8 * 1024 * 1024
+MAX_STREAM_SUBSCRIBER_BYTES = 2 * 1024 * 1024
 MAX_STREAM_FRAME_BYTES = 256 * 1024
+PROGRESS_RATE_CAPACITY = 60
+PROGRESS_RATE_PER_SECOND = 1.0
 MONITOR_BROADCAST_TIMEOUT = 5
 STREAM_CLEANUP_TIMEOUT = 2
-WEBSOCKET_CLOSE_TIMEOUT = 2
 MCP_WRITE_TIMEOUT = 30
 ALLOWED_STREAM_EVENTS = frozenset({
     "tool_start", "tool_end", "tool_loading", "stream", "progress", "stall",
@@ -274,6 +277,7 @@ MAX_PENDING_REQUESTS_PER_CLIENT = 128
 BIG_PAYLOAD_THREAD_BYTES = 256 * 1024
 MCP_MAX_MESSAGE_BYTES = 128 * 1024 * 1024
 MAX_MCP_TOOL_TIMEOUT_SECONDS = 300.0
+# Gives a capped MCP child time to return its timeout error before the bridge deadline.
 MCP_TOOL_TIMEOUT_MARGIN_SECONDS = 10.0
 # Transport-level replay guard. Two live extension instances can share this bridge
 # (the daily Chrome and the CDP test Chrome both load the same unpacked folder), and
@@ -691,6 +695,51 @@ class MCPServer:
             log(f"[{self.server_id}] MCP stderr read failed: {type(error).__name__}: {error}")
 
 
+def _stream_frame_size(frame: Dict[str, Any]) -> int:
+    return len(json.dumps(frame, ensure_ascii=False).encode("utf-8"))
+
+
+class _ByteBoundedEventQueue(asyncio.Queue):
+    def __init__(self, maxsize: int, max_bytes: int) -> None:
+        super().__init__(maxsize=maxsize)
+        self.max_bytes = max_bytes
+        self.queued_bytes = 0
+
+    def put_nowait(self, item: Dict[str, Any]) -> None:
+        size = _stream_frame_size(item)
+        if size > self.max_bytes or self.queued_bytes + size > self.max_bytes:
+            raise asyncio.QueueFull
+        super().put_nowait(item)
+        self.queued_bytes += size
+
+    def get_nowait(self) -> Dict[str, Any]:
+        item = super().get_nowait()
+        self.queued_bytes -= _stream_frame_size(item)
+        return item
+
+
+class _ProgressTokenBucket:
+    def __init__(
+        self,
+        capacity: int = PROGRESS_RATE_CAPACITY,
+        refill_per_second: float = PROGRESS_RATE_PER_SECOND,
+    ) -> None:
+        self.capacity = capacity
+        self.refill_per_second = refill_per_second
+        self.tokens = float(capacity)
+        self.updated_at = time.monotonic()
+
+    def consume(self, now: Optional[float] = None) -> bool:
+        now = time.monotonic() if now is None else now
+        elapsed = max(0.0, now - self.updated_at)
+        self.tokens = min(self.capacity, self.tokens + elapsed * self.refill_per_second)
+        self.updated_at = now
+        if self.tokens < 1:
+            return False
+        self.tokens -= 1
+        return True
+
+
 class EventHub:
     """Fan-out of bridge progress frames to HTTP (SSE) and websocket consumers.
 
@@ -701,6 +750,7 @@ class EventHub:
     def __init__(self, backlog: int = STREAM_BACKLOG) -> None:
         self._backlog = backlog
         self._recent: List[Dict[str, Any]] = []
+        self._recent_bytes = 0
         self._subs: set = set()
         self._seq = 0
         self._busy: Dict[str, Dict[str, Any]] = {}
@@ -756,12 +806,19 @@ class EventHub:
         payload = {key: value for key, value in payload.items() if key not in {"seq", "at"}}
         self._seq += 1
         frame = {**payload, "seq": self._seq, "at": time.time(), "event": event}
-        if len(json.dumps(frame, ensure_ascii=False).encode("utf-8")) > MAX_STREAM_FRAME_BYTES:
+        frame_size = _stream_frame_size(frame)
+        if frame_size > MAX_STREAM_FRAME_BYTES:
             log(f"progress frame too large for event={event!r}; publishing truncated metadata")
             frame = {"seq": self._seq, "at": time.time(), "event": event, "truncated": True}
+            frame_size = _stream_frame_size(frame)
         self._recent.append(frame)
-        if len(self._recent) > self._backlog:
-            del self._recent[: len(self._recent) - self._backlog]
+        self._recent_bytes += frame_size
+        while self._recent and (
+            len(self._recent) > self._backlog
+            or self._recent_bytes > MAX_STREAM_BACKLOG_BYTES
+        ):
+            removed = self._recent.pop(0)
+            self._recent_bytes -= _stream_frame_size(removed)
         for queue in list(self._subs):
             try:
                 queue.put_nowait(frame)
@@ -818,13 +875,21 @@ class EventHub:
 
     @contextlib.asynccontextmanager
     async def subscribe(self, since: int = 0):
-        queue: asyncio.Queue = asyncio.Queue(maxsize=1024)
-        for frame in self._recent:
-            if frame["seq"] > since:
-                try:
-                    queue.put_nowait(frame)
-                except asyncio.QueueFull:
-                    break
+        queue = _ByteBoundedEventQueue(
+            maxsize=1024,
+            max_bytes=MAX_STREAM_SUBSCRIBER_BYTES,
+        )
+        frames = [frame for frame in self._recent if frame["seq"] > since]
+        selected = []
+        selected_bytes = 0
+        for frame in reversed(frames):
+            size = _stream_frame_size(frame)
+            if len(selected) >= queue.maxsize or selected_bytes + size > queue.max_bytes:
+                continue
+            selected.append(frame)
+            selected_bytes += size
+        for frame in reversed(selected):
+            queue.put_nowait(frame)
         self._subs.add(queue)
         try:
             yield queue
@@ -836,6 +901,7 @@ class Bridge:
     def __init__(self) -> None:
         self.servers: Dict[str, MCPServer] = {}
         self.clients = set()
+        self._client_tasks: set = set()
         self._client_lock = asyncio.Lock()
         self._server_lifecycle_lock = asyncio.Lock()
         self._catalog: List[Dict[str, Any]] = []
@@ -1008,6 +1074,11 @@ class Bridge:
         await self._send_client(websocket, self._connected_message())
         pending: set = set()
         limiter = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
+        client_task = asyncio.current_task()
+        if client_task is not None:
+            self._client_tasks.add(client_task)
+        progress_bucket = _ProgressTokenBucket()
+        progress_throttle_logged = False
 
         async def _run(request: Dict[str, Any]) -> None:
             async with limiter:
@@ -1049,6 +1120,12 @@ class Bridge:
                     await self._send_client(websocket, {"type": "error", "error": "Request must be a JSON object."})
                     continue
                 if request.get("type") in ("stream", "progress"):
+                    if not progress_bucket.consume():
+                        if not progress_throttle_logged:
+                            log("progress rate limit exceeded; dropping frames for this client")
+                            progress_throttle_logged = True
+                        continue
+                    progress_throttle_logged = False
                     try:
                         await self._handle_request(websocket, request)
                     except Exception as error:
@@ -1084,7 +1161,20 @@ class Bridge:
                 self.clients.discard(websocket)
                 self.hub.set_active_clients(len(self.clients))
             self._forget_client(websocket)
+            if client_task is not None:
+                self._client_tasks.discard(client_task)
             log("extension disconnected")
+
+    async def cancel_client_tasks(self) -> None:
+        current = asyncio.current_task()
+        tasks = [
+            task for task in self._client_tasks
+            if task is not current and not task.done()
+        ]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     def _client_token(self, websocket: Any) -> int:
         """Stable id for one live connection, used to key the replay cache.
@@ -1459,10 +1549,14 @@ def _build_stream_app(hub: "EventHub") -> Any:
         # WebSocket handshake: navigations (no Origin) and listed extension origins
         # pass; foreign sites get a 403 before any data is produced.
         host = request.headers.get("Host", "").strip().casefold()
-        allowed_hosts = {
-            f"127.0.0.1:{STREAM_PORT}",
-            f"localhost:{STREAM_PORT}",
-        }
+        transport = request.transport
+        socket_name = transport.get_extra_info("sockname") if transport else None
+        bound_port = socket_name[1] if isinstance(socket_name, tuple) and len(socket_name) > 1 else None
+        allowed_hosts = (
+            {f"127.0.0.1:{bound_port}", f"localhost:{bound_port}"}
+            if isinstance(bound_port, int)
+            else set()
+        )
         if host not in allowed_hosts:
             log(f"rejected stream host={host!r} path={request.path!r}")
             return web.Response(status=403, text="Host not allowed.\n")
@@ -1485,7 +1579,8 @@ def _build_stream_app(hub: "EventHub") -> Any:
         if denied is not None:
             return denied
         try:
-            since = int(request.query.get("since", "0"))
+            since_value = request.headers.get("Last-Event-ID") or request.query.get("since", "0")
+            since = int(since_value)
         except (TypeError, ValueError):
             since = 0
         response = web.StreamResponse(
@@ -1495,23 +1590,29 @@ def _build_stream_app(hub: "EventHub") -> Any:
                 "Cache-Control": "no-cache",
                 "Connection": "keep-alive",
                 "X-Accel-Buffering": "no",
+                **_stream_cors_headers(request),
             },
         )
-        await response.prepare(request)
-        async with hub.subscribe(since) as queue:
-            await response.write(b": connected\n\n")
-            while True:
-                try:
-                    frame = await asyncio.wait_for(queue.get(), timeout=15)
-                except asyncio.TimeoutError:
-                    await response.write(b": ping\n\n")
-                    continue
-                except asyncio.CancelledError:
-                    raise
-                body = json.dumps(frame, ensure_ascii=False)
-                event = str(frame["event"]).replace("\r", "").replace("\n", "")
-                chunk = f"id: {frame['seq']}\nevent: {event}\ndata: {body}\n\n"
-                await response.write(chunk.encode("utf-8"))
+        try:
+            await response.prepare(request)
+            async with hub.subscribe(since) as queue:
+                await response.write(b": connected\n\n")
+                while True:
+                    try:
+                        frame = await asyncio.wait_for(queue.get(), timeout=15)
+                    except asyncio.TimeoutError:
+                        await response.write(b": ping\n\n")
+                        continue
+                    except asyncio.CancelledError:
+                        raise
+                    body = json.dumps(frame, ensure_ascii=False)
+                    event = str(frame["event"]).replace("\r", "").replace("\n", "")
+                    chunk = f"id: {frame['seq']}\nevent: {event}\ndata: {body}\n\n"
+                    await response.write(chunk.encode("utf-8"))
+        except asyncio.CancelledError:
+            raise
+        except (ConnectionResetError, BrokenPipeError):
+            return response
         return response
 
     async def status(request: Any) -> Any:
@@ -1651,11 +1752,15 @@ async def run(stop_event: Optional["asyncio.Event"] = None) -> None:
             except Exception as error:
                 log(f"stream shutdown failed: {type(error).__name__}: {error}")
         try:
-            server.close()
+            await bridge.cancel_client_tasks()
+        except Exception as error:
+            log(f"websocket client shutdown failed: {type(error).__name__}: {error}")
+        try:
+            server.close(close_connections=True)
         except Exception as error:
             log(f"websocket close failed: {type(error).__name__}: {error}")
         try:
-            await asyncio.wait_for(server.wait_closed(), timeout=WEBSOCKET_CLOSE_TIMEOUT)
+            await server.wait_closed()
         except Exception as error:
             log(f"websocket shutdown failed: {type(error).__name__}: {error}")
         try:

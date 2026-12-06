@@ -51,8 +51,10 @@ kebijakan Gemini for Education.
   tab Gemini.
 - **Bridge offline:** jalankan `Valet Bridge.exe` dan pastikan ikonnya terlihat
   di area notifikasi.
-- **VS Code tidak terdeteksi:** buka folder kerja di VS Code sebelum
-  menjalankan Valet Bridge.
+- **Workspace tidak terdeteksi:** buka folder lokal di VS Code; workspace
+  Remote-SSH/WSL belum didukung. Secara default Valet Bridge mendeteksi folder
+  lokal yang sedang dibuka; hapus `VSCODE_WORKSPACE` dari konfigurasi jika
+  nilainya menunjuk ke folder lama atau tidak ada.
 - **Muncul dua bar:** nonaktifkan extension Gemini lain yang juga menambahkan
   bar di halaman Gemini.
 - **Peringatan keamanan Windows:** paket belum memiliki tanda tangan penerbit.

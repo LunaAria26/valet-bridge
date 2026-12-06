@@ -11,7 +11,7 @@
 | Project | Gemini-only browser extension and local MCP bridge |
 | Workspace | `<workspace>` |
 | Plan owner | OpenCode / DeepSeek V4.1 Flash ("OpenCode") |
-| Other agents | **Luna** (GPT inside VS Code, workspace access), **Claude** (free tier, 5 rotating accounts) |
+| Other agents | **Luna** (the user's single project agent in VS Code), **Claude** (free tier, 5 rotating accounts) |
 | Status | PLANNING — no code written yet |
 | Version target | `0.1.0` |
 | License | GPL-3.0-or-later; retain applicable upstream notices |
@@ -264,9 +264,12 @@ set ZS_WORKSPACE=<workspace>
 | Agent | Strengths | Owns | Avoid |
 |---|---|---|---|
 | **OpenCode (DeepSeek)** | full shell + file tools, browser automation, long context | scaffolding, core/bridge/background/manifest, cross-file refactors, integration, final review | burning tokens on repeated whole-file reads |
-| **Luna (GPT in VS Code)** | lives in the editor, can run terminal/tests, sees workspace | tests, review, targeted refactors, running checks, README/docs | large architectural rewrites |
+| **Luna** | the user's single project agent in VS Code; can run terminal/tests and access the workspace | implementation, tests, review, targeted refactors, running checks, README/docs, and acceptance evidence | large architectural rewrites |
 | **Claude (free, 5 accounts)** | strong reasoning/review | prompt review, selector audit, code review, small bounded fixes, docs | exploratory work, big multi-file changes, long sessions |
-| **User** | human in the loop | reload extension, run DevTools snippets, switch Claude accounts, final acceptance, run `start.bat` | — |
+
+There is no separate User role; tasks formerly assigned to User are assigned to
+Luna. If a live check needs desktop interaction unavailable in the current
+session, Luna requests and records the user's observation as acceptance evidence.
 
 ### Hard rules (all agents)
 
@@ -347,16 +350,17 @@ files via the local `read_file` / `read_file_lines` MCP tools.
 
 ### 8.5 Review rule
 
-No task is `DONE` until a **different agent** has reviewed the diff (or the user
-has confirmed the manual test). Self-review alone is not enough.
+No task is `DONE` until a **different agent** has reviewed the diff (or Luna
+has recorded the user's acceptance of a manual test). Self-review alone is not
+enough.
 
 ### 8.6 Git
 
 - `git init` once in the workspace, `.gitignore` first.
 - One branch (`main`), small commits.
 - Commit message: `[task-id] short summary` + optional agent suffix.
-- Only OpenCode or the user commits on behalf of the group, unless a task says
-  otherwise.
+- Only OpenCode or Luna, with explicit user approval, commits on behalf of the
+  group, unless a task says otherwise.
 
 ---
 
@@ -379,14 +383,14 @@ Status values start as `TODO`. Owners are assigned when claimed.
 | A6 | `bridge.py`: default `PORT=18613`; copy `vscode_mcp`; write `config.json` + `start.bat` + `requirements.txt` | OpenCode | bridge files | A3 | TODO |
 | A7 | Branding: name "Gemini Connector", version 0.1.0, popup text, title | OpenCode | manifest, popup, overlay | A4 | TODO |
 
-### Phase B — Gemini bar fix (OpenCode + user)
+### Phase B — Gemini bar fix (Luna + OpenCode)
 | ID | Task | Owner | Files | Dep | Status |
 |---|---|---|---|---|---|
-| B0 | Run DevTools diagnostic snippet on Gemini, paste result | User | — | — | TODO |
+| B0 | Run DevTools diagnostic snippet on Gemini, paste result | Luna | — | — | TODO |
 | B1 | Replace `barMount()` with `barAnchor()` in Gemini provider | OpenCode | `providers/gemini.js` | B0 | TODO |
 | B2 | z-index + `pointer-events` hardening vs `.cdk-overlay-container` | OpenCode | `overlay.css` | B1 | TODO |
-| B3 | Verify all bar controls clickable (Start, target, ⋯, Discord, hide) | User + OpenCode | — | B2 | TODO |
-| B4 | Save DOM snapshot to `tests/fixtures/gemini-2026-12.html` | User | fixture | B3 | TODO |
+| B3 | Verify all bar controls clickable (Start, target, ⋯, Discord, hide) | Luna + OpenCode | — | B2 | TODO |
+| B4 | Save DOM snapshot to `tests/fixtures/gemini-2026-12.html` | Luna | fixture | B3 | TODO |
 
 ### Phase C — Provider validation (OpenCode + Luna)
 | ID | Task | Owner | Files | Dep | Status |
@@ -405,13 +409,13 @@ Status values start as `TODO`. Owners are assigned when claimed.
 | D3 | Verify prompt matches parser expectations and tool envelope | Luna | `core/config.js`, `core/parser.js` | D1 | TODO |
 | D4 | Update feedback strings (`parseError`, unknown tool, etc.) | OpenCode | `core/config.js` | D1 | TODO |
 
-### Phase E — End-to-end integration (User + all)
+### Phase E — End-to-end integration (Luna + all)
 | ID | Task | Owner | Files | Dep | Status |
 |---|---|---|---|---|---|
-| E1 | Manual checklist run (§11.3) | User | — | B3, C2, D1 | TODO |
+| E1 | Manual checklist run (§11.3) | Luna | — | B3, C2, D1 | TODO |
 | E2 | Read bridge log, diagnose first failure | Claude | — | E1 | TODO |
 | E3 | Fix loop issues found | OpenCode | scoped | E2 | TODO |
-| E4 | Re-test until full loop passes | User + OpenCode | — | E3 | TODO |
+| E4 | Re-test until full loop passes | Luna + OpenCode | — | E3 | TODO |
 
 ### Phase F — Packaging and docs (Luna + OpenCode)
 | ID | Task | Owner | Files | Dep | Status |
@@ -419,7 +423,7 @@ Status values start as `TODO`. Owners are assigned when claimed.
 | F1 | README: install, ports, usage, troubleshooting | Luna | `README.md` | E4 | TODO |
 | F2 | CHANGELOG + LICENSE/attribution | OpenCode | `CHANGELOG.md`, `LICENSE` | E4 | TODO |
 | F3 | Optional: rebuild `vscode_mcp.exe` / bridge exe | OpenCode | build | E4 | TODO |
-| F4 | Final review + tag `v0.1.0` | OpenCode + user | — | F1–F3 | TODO |
+| F4 | Final review + tag `v0.1.0` | OpenCode + Luna | — | F1–F3 | TODO |
 
 ---
 
@@ -673,7 +677,7 @@ Update: STATUS.md row + COORDINATION.md claim.
 - **Chip**: the small in-chat status card the extension renders for a tool call.
 - **Anchored mode**: bar stays in `#zs-root` (fixed) and hugs the composer, instead
   of being inserted into the site's DOM.
-- **Luna**: the GPT agent working inside VS Code in this workspace.
+- **Luna**: the user's single project agent working inside VS Code in this workspace.
 - **Claude**: the free-tier Claude chat, with rotating accounts.
 
 ---

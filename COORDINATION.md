@@ -7,6 +7,11 @@ One writer per file. See `AGENTS.md` for the full rules.
 
 | Task | Owner | Status | Files (exclusive) | Since | Notes |
 |---|---|---|---|---|---|
+| AGENT-ROLE-CONSOLIDATION-2026-12-06 | Luna | DONE (DOCS + DIFF REVIEW) | released | 12-06 | Consolidated Luna and current user-owned tasks; retained factual historical status attribution. Source/docs diff reviewed for the requested Lunaria commit. |
+| WORKSPACE-TASKLIST-DIAG-2026-12-06 | Luna | DIAGNOSED (TRANSIENT TIMEOUT) | released | 12-06 | Bridge log confirms active workspace detection succeeded before and after transient `tasklist` 5-second timeouts. No source change; retry workspace info, and only treat `workspace_error: no_folder` as proof no folder is open. See STATUS.md. |
+| DIST-TRAY-BUILD-2026-12-06 | Luna | PASS (PACKAGE + LIVE) | released | 12-06 | Current Windows package built and validated (0 legacy-brand hits; SHA-256 `8800CA5116959CB37C0826EF5EFF7A9552F0708C2D627C40D6C9F31DE520EF06`), extracted to `dist/Valet Bridge/`, and user confirmed successful live connection. Existing `dist/valet/` preserved. See STATUS.md. |
+| PERSONA-ANCHOR-2026-12-06 | Luna | SOURCE + PYTHON SUITE PASS; LIVE TEST PENDING | released | 12-06 | User ran the targeted suite (63 passed) and full Python suite (196 passed, 1 skipped). Build and package smoke remain separate; Gemini UI test still pending. B5 replay-cache left unchanged because active tools do not advertise read-only annotations. See STATUS.md. |
+| PYTHON-SUITE-RETRY-2026-12-06 | Luna | DONE (ENVIRONMENT BLOCKED) | released | 12-06 | Isolated async test and direct socketpair both hang in Python 3.12 Windows Proactor loopback setup before test execution. All 30 focused VS Code MCP tests and py_compile pass. See STATUS.md. |
 | A3–A7 skeleton + ports + branding | OpenCode | DONE | `gemini-extension/**`, `bridge.py`, `start.bat`, `config.json` | 12-03 | syntax checks pass |
 | B1–B2 bar anchor + z-index | OpenCode | DONE | `providers/gemini.js`, `overlay.css` | 12-03 | awaiting live test |
 | D1 generic VS Code prompt | OpenCode | DONE | `core/config.js` | 12-03 | rebranded, Roblox refs trimmed |
@@ -33,7 +38,7 @@ One writer per file. See `AGENTS.md` for the full rules.
 | LUNA-005-PHASE6-PROMOTION | Luna | DONE | released | 12-04 | Promoted staged SHA-256 `83BBBBB88A9EACF13DD77D6F6C98855D554D97F1518A50D5510A705574FE4093` after preserving the original binary backup. Restarted only verified PID 21376; production catalog/health checks passed (30 VS Code + 16 Word tools). Live Choose file test remains pending. |
 | GEMINI-WEB-WORD-TEST | Luna | DONE | released | 12-04 | Live test recorded in STATUS.md: Word MCP document creation/save/read worked; search command unavailable on Word target and inserted table data malformed. No source changes. |
 | WORD-START-REQUIRES-DOCUMENT | Luna | DONE | released | 12-04 | Start is gated in the UI and session bootstrap until a Word document is selected; static regression guard and manual checklist added. `node --check gemini-extension/core/main.js` and `npm test` pass. Live UI check remains pending. |
-| LUNA-006 | Luna | BLOCKED | released | 12-04 | Source work and scoped commit `57d8ff2` complete. GATE-A build/restart was not approved; production allowlist is not active until that gate. GATE-B defaults retained; Word/browser live checks remain user-only. |
+| LUNA-006 | Luna | BLOCKED | released | 12-04 | Source work and scoped commit `57d8ff2` complete. GATE-A build/restart was not approved; production allowlist is not active until that gate. GATE-B defaults retained; Word/browser live checks require live user observation. |
 | LUNA-007 | Luna | BLOCKED | released | 12-04 | F1/F2/F3 pass; F4 `apply_report_template` remains a known issue and is deferred per LUNA-007-DIAG. Test document is mixed-state; no further Word writes. See STATUS 15:58. |
 | LUNA-007-DIAG | Claude (atas permintaan user, Luna mentok) | DONE (apply_report_template DITUNDA, known issue) | `word_mcp.py`, `tests/test_word_mcp_formatting.py`, `STATUS.md`, `COORDINATION.md` | 12-04 | Diagnosis error COM `-2147467259` di `apply_report_template`. Tambah nama properti di pesan error + tes COM palsu. Tidak menyentuh bridge.py, prompt, atau produksi. Uji live Word dijalankan user. |
 | LUNA-008 | Luna | DONE | released | 12-04 | G0–G6 complete. Promoted and verified R3 build on 18613/18614; user-reported Choose file + Start showed `active 26 tools Tes003.docx`, connection accepted. Commit `38545a070bfe4a769e670060718b498628b8c143` contains only `bridge.py` and `tests/test_bridge_health.py`. |
@@ -50,20 +55,24 @@ One writer per file. See `AGENTS.md` for the full rules.
 | PUBLIC-DISTRIBUTION | Luna | PUBLISHED / VERIFIED | released | 12-05 | Public source and Windows ZIP artifact are available at `https://github.com/LunaAria26/valet-bridge`; workflow test/build passed. First versioned GitHub Release remains intentionally unpublished. |
 | PUBLIC-HISTORY-GATE | Luna | DONE | released | 12-05 | Rewrote all 18 local refs (172 reachable commits; 51 path occurrences replaced across 26 blobs); scan of 969 reachable objects reports zero remaining path matches. Pre-scrub refs are backed up in ignored `tmp/valet-before-history-scrub.bundle`; no old refs are configured for push. |
 | GITHUB-PUBLICATION | Luna | DONE | released | 12-05 | Created public repository, pushed scrubbed current history to `main`, configured and verified `origin/main` at 0/0, and confirmed Windows CI tests plus ZIP build pass. No version tag or release created. |
+| PROMPT-WORKSPACE-2026-12-06 | Luna | DONE (SOURCE + PACKAGE; LIVE CHECK PENDING) | released | 12-06 | Prompt language/file-command enforcement and workspace detection/Start gate implemented. Node checks, 30 focused VS Code MCP tests, package build, and package scan passed; full Python suite stalls on an unrelated bridge test. Manual Gemini/VS Code validation requires live user observation; see STATUS.md. |
 | DOCS-CLEANUP-NO-UPSTREAM-BRAND | Luna | WORKTREE DONE / HISTORY BLOCKED | `README.md`, `CHANGELOG.md`, `AGENTS.md`, `PLAN.md`, `COORDINATION.md`, `STATUS.md`, `build.py`, `valet-extension/core/main.js`, `CLAUDE.md`, `LUNA_PLAN.md` | 12-05 | Removed completed internal Markdown and all non-legal mentions from the current tree; the legacy marker was removed. Official GPL text and applicable notices remain. Current-tree search is clean. Public historical commits still contain old references; repo rules reserve rewriting/force-push for the human or OpenCode, so Luna will not rewrite them. |
 | RELEASE-v0.1.1 | Luna | PUBLISHED; CORRECTION REQUESTED | `COORDINATION.md`, `STATUS.md` | 12-05 | User published `v0.1.1` manually with the ZIP and checksum. User confirmed the intended app/release version is `0.1.0` (manifest). See RELEASE-VERSION-CORRECTION. |
 | RELEASE-VERSION-CORRECTION | Luna | BLOCKED — OWNER ACTION REQUIRED | `COORDINATION.md`, `STATUS.md` | 12-05 | User approved withdrawing public `v0.1.1` and replacing it with `v0.1.0` at app commit `b39f03c`. Repo rules reserve destructive remote tag deletion for the human or OpenCode; Luna must not delete the published release/tag. Provided owner-run GitHub CLI commands; do not touch the unrelated `node_modules/.package-lock.json`. |
 
 ## Queue (unclaimed)
 
+Role convention: Luna is the user's single project agent/owner; there is no
+separate User role. Historical `STATUS.md` attribution remains unchanged.
+
 | Task | Suggested owner | Depends on | Notes |
 |---|---|---|---|
-| B0 DevTools diagnosis | User | — | run `PLAN.md` §11.1 snippet, paste result |
-| B3 click test | User | B1–B2 | DONE live 10:05 (Start/send path exercised on the committed build); keep for a fresh-profile re-check |
+| B0 DevTools diagnosis | Luna | — | Run `PLAN.md` §11.1 snippet in the user's live browser and record the result as acceptance evidence |
+| B3 click test | Luna | B1–B2 | DONE live 10:05 (Start/send path exercised on the committed build); keep for a fresh-profile re-check |
 | C1 selector audit | OpenCode | B3 | DONE 12-04 10:05 — live DOM evidence recorded in STATUS |
 | C6 review of C1–C3 | Claude | C1–C3 | C1–C3 are DONE; review can start from STATUS + fixtures |
 | F1 README/docs | Luna | E4 | README/TESTING updated 12-04; keep in sync with CHANGELOG |
-| F4 tag `v0.1.0` | User + OpenCode | DONE | released | 12-04 | Gate met 12-04 10:35 (§11.3 twice on fresh chats, no extension console errors, ports 18613/18614 only, other bridge ports untouched, README/CHANGELOG written). User confirmed; annotated tag `v0.1.0` created 10:45. Local only — no remote configured. |
+| F4 tag `v0.1.0` | Luna + OpenCode | DONE | released | 12-04 | Gate met 12-04 10:35 (§11.3 twice on fresh chats, no extension console errors, ports 18613/18614 only, other bridge ports untouched, README/CHANGELOG written). User confirmed; annotated tag `v0.1.0` created 10:45. Local only — no remote configured. |
 
 ## Claude account rotation log
 
