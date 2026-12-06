@@ -218,6 +218,15 @@ check(
   "narrow popup must switch action buttons to a single column"
 );
 
+const readmeSource = read(path.join(root, "README.md"));
+check(
+  /\[Bahasa Indonesia\]\(#bahasa-indonesia\)/.test(readmeSource) &&
+    /\[English\]\(#english\)/.test(readmeSource) &&
+    /^## Bahasa Indonesia$/m.test(readmeSource) &&
+    /^## English$/m.test(readmeSource),
+  "README must ship Indonesian and English sections with a language switch"
+);
+
 const overlay = read(path.join(extension, "overlay.css"));
 const strippedCss = overlay.replace(/\/\*[\s\S]*?\*\//g, "");
 check(

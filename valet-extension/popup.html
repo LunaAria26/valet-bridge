@@ -283,15 +283,15 @@
     </div>
 
     <section class="card persona-editor" aria-labelledby="persona-custom-label">
-      <label id="persona-custom-label" for="persona-custom-input">Persona prompt (opsional)</label>
-      <textarea id="persona-custom-input" maxlength="1200" rows="4" placeholder="Contoh: Bicaralah seperti mentor teknis yang ringkas dan ramah."></textarea>
+      <label id="persona-custom-label" for="persona-custom-input">Custom persona (optional)</label>
+      <textarea id="persona-custom-input" maxlength="1200" rows="4" placeholder="Example: Answer like a concise, friendly technical mentor."></textarea>
       <div class="persona-editor-meta">
         <span id="persona-custom-count" aria-live="polite">0/1200</span>
-        <span>Dipakai hanya saat Persona: On. Berlaku untuk chat baru.</span>
+        <span>Applies only when Persona is On. Takes effect in new chats.</span>
       </div>
       <div class="persona-editor-actions">
-        <button class="ghost" id="persona-save" type="button" aria-label="Simpan persona kustom" title="Simpan persona kustom">Simpan</button>
-        <button class="ghost" id="persona-clear" type="button" aria-label="Hapus persona kustom" title="Hapus persona kustom">Hapus</button>
+        <button class="ghost" id="persona-save" type="button" aria-label="Save custom persona" title="Save custom persona">Save</button>
+        <button class="ghost" id="persona-clear" type="button" aria-label="Clear custom persona" title="Clear custom persona">Clear</button>
       </div>
       <span class="hint" id="persona-save-status" role="status" aria-live="polite"></span>
     </section>

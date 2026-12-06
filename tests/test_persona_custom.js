@@ -70,6 +70,10 @@ assert(popupJs.includes("zsPersonaCustom"));
 assert(mainJs.includes("personaText: persona.text"));
 assert(mainJs.includes("ZS.resendLite({ persona: persona.enabled, personaText: persona.text })"));
 assert(mainJs.includes("personaSnapshot"));
+assert(!/\b(?:Simpan|Hapus|opsional)\b|Contoh:|Dipakai hanya/.test(popupHtml), "popup persona labels must stay English");
+assert(!/Tidak dapat|tersimpan|belum disimpan|pengaturan persona/.test(popupJs), "popup persona status messages must stay English");
+assert(popupHtml.includes(">Save</button>") && popupHtml.includes(">Clear</button>"));
+assert(popupJs.includes('"Persona saved."') && popupJs.includes('"Unsaved changes."'));
 
 const elements = new Map();
 function element(id) {

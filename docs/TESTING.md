@@ -284,6 +284,9 @@ restart the production bridge automatically.
 ### Persona kustom
 - [ ] Save a custom persona of fewer than 1,200 characters, open a new chat, and
   verify the custom style replaces the default Persona voice.
+- [ ] Confirm the persona editor is English: `Custom persona (optional)`,
+  placeholder starting with `Example:`, `Save`, `Clear`, `Persona saved.`, and
+  `Unsaved changes.`; no Indonesian label remains in that card.
 - [ ] Clear the custom persona and start a new chat; verify the default voice
   returns. Turn Persona Off with custom text saved and verify the reply is
   neutral.

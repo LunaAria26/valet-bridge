@@ -21,6 +21,12 @@ All notable changes to Valet Bridge. This project follows
   and close WebSocket clients before stopping MCP servers.
 - Update persona and language anchors after tool results.
 
+### Changed
+
+- Use English labels and status messages in the popup's custom persona editor.
+- Document install, persona, and troubleshooting steps in Indonesian and
+  English inside `README.md`.
+
 ## Unreleased
 
 ### Packaging and distribution

@@ -153,7 +153,7 @@ function savePersonaCustom(text) {
     chrome.storage.local.set({ [PERSONA_CUSTOM_STORAGE_KEY]: cleanText }, () => {
       if (chrome.runtime.lastError) {
         console.error("[Valet Bridge] Could not save custom persona:", chrome.runtime.lastError);
-        setPersonaStatus("Tidak dapat menyimpan persona.", true);
+        setPersonaStatus("Could not save persona.", true);
         return;
       }
       personaCustomText = cleanText;
@@ -161,18 +161,18 @@ function savePersonaCustom(text) {
       if (personaInput) personaInput.value = cleanText;
       updatePersonaCount();
       renderPersona();
-      setPersonaStatus("Persona tersimpan.");
+      setPersonaStatus("Persona saved.");
     });
   } catch (error) {
     console.error("[Valet Bridge] Could not save custom persona:", error);
-    setPersonaStatus("Tidak dapat menyimpan persona.", true);
+    setPersonaStatus("Could not save persona.", true);
   }
 }
 
 chrome.storage.local.get([PERSONA_STORAGE_KEY, PERSONA_CUSTOM_STORAGE_KEY], (r) => {
   if (chrome.runtime.lastError) {
     console.error("[Valet Bridge] Could not load persona settings:", chrome.runtime.lastError);
-    setPersonaStatus("Tidak dapat memuat pengaturan persona.", true);
+    setPersonaStatus("Could not load persona settings.", true);
     return;
   }
   personaEnabled = r && r[PERSONA_STORAGE_KEY] !== false;
@@ -184,14 +184,14 @@ if (personaToggleBtn) {
     chrome.storage.local.get(PERSONA_STORAGE_KEY, (r) => {
       if (chrome.runtime.lastError) {
         console.error("[Valet Bridge] Could not read persona setting:", chrome.runtime.lastError);
-        setPersonaStatus("Tidak dapat membaca pengaturan persona.", true);
+        setPersonaStatus("Could not read persona setting.", true);
         return;
       }
       const next = !(r && r[PERSONA_STORAGE_KEY] !== false);
       chrome.storage.local.set({ [PERSONA_STORAGE_KEY]: next }, () => {
         if (chrome.runtime.lastError) {
           console.error("[Valet Bridge] Could not save persona setting:", chrome.runtime.lastError);
-          setPersonaStatus("Tidak dapat menyimpan pengaturan persona.", true);
+          setPersonaStatus("Could not save persona setting.", true);
           return;
         }
         personaEnabled = next;
@@ -204,7 +204,7 @@ if (personaInput) {
   personaInput.addEventListener("input", () => {
     personaDraftDirty = true;
     updatePersonaCount();
-    setPersonaStatus("Perubahan belum disimpan.");
+    setPersonaStatus("Unsaved changes.");
   });
 }
 const personaSaveBtn = document.getElementById("persona-save");

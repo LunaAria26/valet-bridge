@@ -5,6 +5,20 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-06 16:15 — Luna — Revisi v0.1.1: popup Inggris + README dua bahasa (IN PROGRESS)
+
+- Mengganti seluruh teks blok custom persona di popup ke bahasa Inggris (`Custom persona (optional)`, `Save`, `Clear`, `Persona saved.`, `Unsaved changes.`, dan lima pesan galat) agar seragam dengan sisa popup. Tidak ada perubahan pada id, `maxlength="1200"`, sanitasi, storage, atau prompt.
+- `README.md` kini memuat dua bahasa dalam satu file dengan tautan bahasa di atas: bagian Indonesia (isi lama, heading diturunkan satu level, `Simpan`/`Hapus` → `Save`/`Clear`) dan bagian English setara.
+- Menambah regresi bahasa di `tests/test_persona_custom.js`, cek README dua bahasa di `tests/test_static_guard.js`, satu bullet manual di `docs/TESTING.md`, dan `### Changed` di `CHANGELOG.md`.
+- Validasi lokal: 7 skrip JavaScript lulus (parser 21 assertion, fixture Gemini 2, browser layout stabil), 30 tes `tests.test_vscode_mcp` lulus, `py_compile` dan `git diff --check` bersih.
+- Sesuai persetujuan pengguna, revisi ini digabung ke commit terakhir lewat `--amend` dan tag `v0.1.1` dipindahkan beserta asetnya. Bukti keadaan sebelum rewrite: `tmp/v0.1.1-rewrite-evidence.txt`.
+
+## 2026-12-06 15:50 — Luna — Persona kustom v0.1.1 (DONE; LIVE ACCEPTANCE PASS)
+
+- User completed the live acceptance checklist on the published v0.1.1 build and reported PASS for all four areas: custom persona replacement/reset/Persona Off, sanitizer behavior, Indonesian/English consistency plus Valet-only file operations, and VS Code workspace/Start detection and recovery.
+- Release `v0.1.1` remains verified at https://github.com/LunaAria26/valet-bridge/releases/tag/v0.1.1. Tag target: `0c219c593c0c063d561d4920c263d7ad525d1668`; ZIP SHA-256: `6B0BA6A3F926F3BE8F70D9E0D4DC350FC0D1F607678C9B117C460947A644DD4F`.
+- All requested source, package, release, and live acceptance steps are complete. Existing remote `v0.1.0` was not changed; `dist/valet/` was preserved.
+
 ## 2026-12-06 15:40 — Luna — Persona kustom v0.1.1 (PUBLISHED; LIVE ACCEPTANCE PENDING)
 
 - Release `v0.1.1` is published: https://github.com/LunaAria26/valet-bridge/releases/tag/v0.1.1. Tag object `51297de8f9958459199b45c6d7ad38f7320d67f1` targets commit `0c219c593c0c063d561d4920c263d7ad525d1668`; current `main` is `3b399b527b1fd3a85c867b99b31fdf7ae3bdcb0c`.

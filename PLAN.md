@@ -423,7 +423,7 @@ Status values start as `TODO`. Owners are assigned when claimed.
 | F1 | README: install, ports, usage, troubleshooting | Luna | `README.md` | E4 | TODO |
 | F2 | CHANGELOG + LICENSE/attribution | OpenCode | `CHANGELOG.md`, `LICENSE` | E4 | TODO |
 | F3 | Optional: rebuild `vscode_mcp.exe` / bridge exe | OpenCode | build | E4 | TODO |
-| F4 | Final review + tag `v0.1.1` | Luna + OpenCode | — | F1–F3 | PUBLISHED; LIVE CHECK PENDING |
+| F4 | Final review + tag `v0.1.1` | Luna + OpenCode | — | F1–F3 | DONE |
 
 ---
 
