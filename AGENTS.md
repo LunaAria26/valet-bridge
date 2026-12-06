@@ -23,10 +23,6 @@ local `v0.1.0` tag predates this branch; the next release version is not set.
 | **Luna** | VS Code (Copilot); the user's single project agent/owner | implementation, tests, review, local validation, docs, and user-facing acceptance |
 | **Claude** | claude.ai | prompt review, selector audit, code review, small bounded fixes |
 
-There is no separate **User** agent role: tasks and acceptance owned by the user
-are assigned to Luna. When a check requires desktop interaction unavailable to
-Luna, request the user's observation and record it as Luna's acceptance evidence.
-
 ## Hard rules
 
 1. **Claim before you edit.** Add a row to `COORDINATION.md` naming the exact files.
