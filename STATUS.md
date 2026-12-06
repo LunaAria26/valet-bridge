@@ -5,6 +5,17 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-06 16:24 — Luna — Revisi v0.1.1: popup Inggris + README dua bahasa (DONE; REPUBLISHED)
+
+- Teks blok custom persona di popup kini seluruhnya Inggris; tidak ada label/status Indonesia yang tersisa. Id, `maxlength="1200"`, sanitasi, storage, dan prompt tidak berubah.
+- `README.md` memuat bagian Indonesia dan English dalam satu file dengan tautan `[Bahasa Indonesia](#bahasa-indonesia) · [English](#english)`; `python build.py` tetap menyalin satu README tanpa perubahan skrip.
+- Regresi ditambahkan di `tests/test_persona_custom.js` (tanpa string Indonesia + `Save`/`Clear`/status Inggris) dan `tests/test_static_guard.js` (README dua bahasa), plus bullet manual di `docs/TESTING.md` dan `### Changed` di `CHANGELOG.md`.
+- Validasi lokal: 7 skrip JavaScript lulus (parser 21 assertion, fixture Gemini 2), 30 tes `tests.test_vscode_mcp` lulus, `py_compile` dan `git diff --check` bersih. Build lokal `python build.py` lulus dengan scan 0 temuan (ZIP lokal SHA-256 `DD0E468F28D18214FAF84C26696FFCB8358F582AD6275B28B2A3E3CB432BC8EB`; bukan aset rilis).
+- Sesuai izin pengguna, satu commit terakhir di-amend (`2d2ff3c` → `1b65629`, parent tetap `11936a8`) dan `main` di-push dengan `--force-with-lease`. CI `main` run `47632020476`: 196 tes lulus (0,937 dtk) dan build paket sukses (scan 0 temuan).
+- Tag `v0.1.1` lama (objek `51297de8…`, target `0c219c5`) diganti: objek baru `29298e454eb4ca10e5cb68fec1c586f56577191f` → `1b65629aa9d1a19d7ddc4ff9423fac374605c921`. Rilis lama dihapus dengan `--cleanup-tag` lalu tag baru di-push; workflow tag run `47632418362` lulus tes (196 tes, 0,857 dtk), build, dan publish-release otomatis.
+- Rilis terverifikasi: https://github.com/LunaAria26/valet-bridge/releases/tag/v0.1.1. Aset ZIP SHA-256 `305AE986F603099DA7AACFCB9380326714380a4211f5574a1240fffba4531fd6` dan nilainya cocok dengan baris ZIP di `SHA256SUMS.txt`; isi ZIP berisi manifest `0.1.1`, popup Inggris, dan README dua bahasa.
+- `v0.1.0` (tag `b39f03c`) dan `dist/valet/` tidak berubah. Sisa pengamatan pengguna: reload extension di `chrome://extensions`, lalu cek popup dan tampilan README di GitHub.
+
 ## 2026-12-06 16:15 — Luna — Revisi v0.1.1: popup Inggris + README dua bahasa (IN PROGRESS)
 
 - Mengganti seluruh teks blok custom persona di popup ke bahasa Inggris (`Custom persona (optional)`, `Save`, `Clear`, `Persona saved.`, `Unsaved changes.`, dan lima pesan galat) agar seragam dengan sisa popup. Tidak ada perubahan pada id, `maxlength="1200"`, sanitasi, storage, atau prompt.
