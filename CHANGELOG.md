@@ -3,6 +3,24 @@
 All notable changes to Valet Bridge. This project follows
 [Semantic Versioning](https://semver.org/) once a public release exists.
 
+## [0.1.1] — 2026-12-06
+
+### Added
+
+- Add a configurable user persona in the extension popup. A custom persona
+  replaces the default voice for new chats, is limited to 1,200 characters, and
+  is sanitized before prompt injection.
+
+### Fixed
+
+- Keep replies aligned with the user's latest language and require Valet Bridge
+  commands for workspace file changes.
+- Improve VS Code workspace discovery and keep Start available when workspace
+  status is unverified.
+- Bound bridge event-stream memory and progress rates, resume SSE by event ID,
+  and close WebSocket clients before stopping MCP servers.
+- Update persona and language anchors after tool results.
+
 ## Unreleased
 
 ### Packaging and distribution

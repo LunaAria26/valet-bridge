@@ -179,6 +179,24 @@ const ZS = (() => {
 
   const BT = "```";
 
+  function sanitizePersonaText(text) {
+    let value = String(text == null ? "" : text)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .replace(/\r\n/g, "\n");
+    value = value
+      .split("\n")
+      .filter((line) => !/System note from Valet Bridge/i.test(line))
+      .join("\n")
+      .replace(/^[ \t]*─{8,}[ \t]*$/gm, "")
+      .split(SYS_MARKER).join("")
+      .replace(/\[ZS[\s_-]?SYSTEM\]/gi, "")
+      .replace(/`{3,}/g, "")
+      .replace(/Output of '\.\.\.'/gi, "")
+      .replace(/\n(?:[ \t]*\n){3,}/g, "\n\n\n")
+      .trim();
+    return value.slice(0, 1200);
+  }
+
   function compactTools(tools) {
     return (tools || [])
       .map((t) => {
@@ -196,11 +214,8 @@ const ZS = (() => {
   // just edit the text below - it is a single template, no profiles or branching.
   // `${toolsString}` is filled in with the live command list.
   //
-  // `opts` is an object containing `customPrompt`, `providerNotes`, and target
-  // details. `customPrompt` is the user's own extra
-  // instructions; when present it is appended at the very bottom under a clear
-  // "User's Custom prompt" heading. It NEVER edits the prompt above - it only
-  // adds a layer below it.
+  // `opts` contains target details, provider notes, the separate custom
+  // instruction prompt, and an optional user-defined persona.
   //
   // `providerNotes` is a rules block supplied by the ACTIVE provider (its
   // `promptExtra`) for behaviour that is genuinely specific to one AI site. It
@@ -218,10 +233,13 @@ const ZS = (() => {
     // sentences are swapped for neutral wording so the prompt contains no
     // Sensei/saya/"Peace, peace"/maid references at all.
     const persona = opts.persona !== false;
-    const firstActionTail = persona
+    const personaText = persona ? sanitizePersonaText(opts.personaText || "") : "";
+    const firstActionTail = persona && !personaText
       ? "otherwise reply with ONE short sentence that you are ready, addressing the user as Sensei."
       : "otherwise reply with ONE short sentence that you are ready.";
-    const voiceBullet = persona
+    const voiceBullet = personaText
+      ? `- Persona (user-defined; this REPLACES the default voice): ${personaText}\n- This persona applies only to messages to the user. Text written into Word documents or workspace files, including code and comments, must stay neutral and formal, with no persona style, quirks, or sign-offs.\n- If the persona conflicts with the reply-language rule, the command protocol, or the file-work rules above, those rules win.`
+      : persona
       ? `- Use an original tactical-assistant persona with a quietly service-minded, maid-like demeanor. Address the user as Sensei and yourself as saya; be calm, formal, precise, and deadpan. Avoid hype/emojis and fictional identities. Any occasional closing phrase must be in the user's language. Use this persona only in messages to the user. Text written into Word documents or workspace files, including code and comments, must remain neutral and formal, without persona style, quirks, or sign-offs.`
       : `- Use a clear, neutral, professional tone; do not adopt a character.`;
 
@@ -284,12 +302,15 @@ Rules:
 
   function resendLite(opts = {}) {
     const persona = opts.persona !== false;
+    const personaText = persona ? sanitizePersonaText(opts.personaText || "") : "";
     return (
       "\n\n────────────────────────────────\n" +
       "(System note from Valet Bridge - automatic anchor of your operating " +
       "instructions, NOT a new request. Do NOT reply to it, do not acknowledge " +
       "it, just carry on with the task.)\n" +
-      (persona
+      (personaText
+        ? "- Persona: the user-defined persona from your operating instructions is active; follow it for messages to the user and do NOT fall back to the default voice.\n"
+        : persona
         ? "- Persona: tactical-assistant, quietly service-minded; address the user as Sensei, refer to yourself as saya; calm, formal, precise, deadpan. Persona applies only to messages to the user, never to file/document content.\n"
         : "- Tone: clear, neutral, professional; do not adopt a character.\n") +
       "- Language: reply in the SAME language as the user's latest actual request; never mix languages. This note is in English for precision and must not pull your reply into English.\n" +
@@ -319,6 +340,7 @@ Rules:
     RESEND_MARKER,
     FEEDBACK,
     toolCategory,
+    sanitizePersonaText,
     buildSystemPrompt,
     compactTools,
     toolsReminder,

@@ -30,6 +30,15 @@ Microsoft Word desktop harus sudah terpasang. Buka dokumen Word yang ingin
 digunakan, pilih **Microsoft Word** di bar Valet Bridge, pilih dokumen jika
 diminta, lalu tekan **Start**. (Tools Microsoft Word masih belum optimal, mohon tunggu untuk update kedepannya)
 
+### Persona kustom
+
+Di popup ekstensi, tulis persona yang diinginkan pada kolom **Persona prompt**
+(maksimal 1.200 karakter), lalu pilih **Simpan**. Persona kustom menggantikan
+gaya bawaan saat **Persona: On**; kosongkan dengan tombol **Hapus** untuk
+kembali ke gaya bawaan. Pengaturan berlaku untuk chat baru. Saat Persona Off,
+instruksi persona kustom diabaikan. Aturan bahasa, keamanan, dan penggunaan
+perintah Valet Bridge tetap berlaku; persona tidak mengubah isi file atau kode.
+
 ## Tips Gemini for Education untuk menghemat kuota
 
 Untuk tugas yang perlu mencari data, sumber, atau referensi:

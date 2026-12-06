@@ -26,6 +26,7 @@ node --check valet-extension/popup.js
 node tests/test_parser.js
 node tests/test_workspace_gate.js
 node tests/test_persona_anchor.js
+node tests/test_persona_custom.js
 node tests/test_gemini_parse.js
 node tests/test_static_guard.js
 python -m py_compile bridge.py vscode_mcp.py word_mcp.py
@@ -279,6 +280,16 @@ restart the production bridge automatically.
 - [ ] Use only a staging bridge on ports 18623/18624 for the live-view check.
   Open `/events`, reconnect the browser client, and verify already-seen event
   IDs are not replayed as duplicate table rows.
+
+### Persona kustom
+- [ ] Save a custom persona of fewer than 1,200 characters, open a new chat, and
+  verify the custom style replaces the default Persona voice.
+- [ ] Clear the custom persona and start a new chat; verify the default voice
+  returns. Turn Persona Off with custom text saved and verify the reply is
+  neutral.
+- [ ] Save text containing a system-note line, separator, marker, code fence,
+  and `Output of '...'`; verify sanitization removes them and the hard language
+  and Valet file-command rules remain in effect.
 
 Do not deliberately disconnect a bridge or induce a tool error if the workspace
 is in active use. The full project-file task remains separate from the

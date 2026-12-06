@@ -5,6 +5,14 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-06 14:09 — Luna — Persona kustom v0.1.1 (LOCAL PASS; CI/RELEASE PENDING)
+
+- Implemented the optional custom persona in the popup, with 1,200-character sanitization, storage, and precedence below language and Valet file-command rules. The persona is snapshotted for each new chat; default persona behavior is unchanged when the custom text is empty or Persona is off.
+- Added `tests/test_persona_custom.js` and included it in `npm test`. All 7 JavaScript test scripts passed, including parser (21 assertions) and Gemini fixture (2 sanitized fixtures). Focused `test_vscode_mcp.py`: 30 tests passed. Python compilation and `git diff --check` passed.
+- Full `npm test` remains unverified locally: both attempts passed the JavaScript stage but hung in Python unittest discovery on sandbox loopback/async tests. The full suite must pass in Windows CI before release.
+- `python build.py` succeeded; packaged extension contains `zsPersonaCustom` and manifest version `0.1.1`; legacy-brand scan found 0 matches. ZIP: `tmp/valet-package-build/Valet-Bridge-Windows-x64.zip`; SHA-256 `F3B88CD382C5A107A28746066BEC5A30FD53055252BBBCF919DE729419539157`. Existing `dist/valet/` was not modified.
+- Rechecked GitHub: only release/tag `v0.1.0` exists remotely and its tag points to `b39f03c`; no remote `v0.1.1` release/tag exists. The local stale `v0.1.1` tag also points to `b39f03c`; no remote release deletion is needed. Push/CI, final tag/release, and live Gemini/VS Code acceptance remain pending.
+
 ## 2026-12-06 13:42 — Luna — Konsolidasi peran dan pemeriksaan perubahan (DONE)
 
 - Menghapus label model dari identitas Luna dan menyatukan peran operasional Luna/User di `AGENTS.md`, `PLAN.md`, dan antrean aktif `COORDINATION.md`. Catatan `STATUS.md` historis mempertahankan atribusi faktual.

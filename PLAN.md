@@ -13,9 +13,9 @@
 | Plan owner | OpenCode / DeepSeek V4.1 Flash ("OpenCode") |
 | Other agents | **Luna** (the user's single project agent in VS Code), **Claude** (free tier, 5 rotating accounts) |
 | Status | PLANNING — no code written yet |
-| Version target | `0.1.0` |
+| Version target | `0.1.1` |
 | License | GPL-3.0-or-later; retain applicable upstream notices |
-| Last updated | 2026-12-03 |
+| Last updated | 2026-12-06 |
 
 ---
 
@@ -423,7 +423,7 @@ Status values start as `TODO`. Owners are assigned when claimed.
 | F1 | README: install, ports, usage, troubleshooting | Luna | `README.md` | E4 | TODO |
 | F2 | CHANGELOG + LICENSE/attribution | OpenCode | `CHANGELOG.md`, `LICENSE` | E4 | TODO |
 | F3 | Optional: rebuild `vscode_mcp.exe` / bridge exe | OpenCode | build | E4 | TODO |
-| F4 | Final review + tag `v0.1.0` | OpenCode + Luna | — | F1–F3 | TODO |
+| F4 | Final review + tag `v0.1.1` | Luna + OpenCode | — | F1–F3 | IN PROGRESS |
 
 ---
 

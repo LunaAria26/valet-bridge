@@ -16,7 +16,7 @@ const check = (condition, message) => {
 const manifest = JSON.parse(read(path.join(extension, "manifest.json")));
 check(manifest.manifest_version === 3, "manifest_version must be 3");
 check(manifest.name === "Valet Bridge", "manifest name must be Valet Bridge");
-check(manifest.version === "0.1.0", "extension version must remain 0.1.0");
+check(manifest.version === "0.1.1", "extension version must match the v0.1.1 release");
 check(typeof manifest.key === "string", "extension public key must pin a stable ID");
 const extensionIdDigest = crypto.createHash("sha256")
   .update(Buffer.from(manifest.key, "base64"))

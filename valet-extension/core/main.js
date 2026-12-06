@@ -226,6 +226,7 @@
     lastGenAt: 0,
     started: false,
     starting: false,
+    personaSnapshot: null,
     fileNudges: 0,
     lastTaskUserText: "",
     // The conversation a bootstrap belongs to + a generation counter. If the user
@@ -1796,7 +1797,8 @@
           // budget - context volume is what makes the site summarise, and the
           // volume is overwhelmingly tool results, not how often the user types.
           bumpSys("results");
-          toSend += ZS.resendLite({ persona: ui.getPersonaEnabled() });
+          const persona = sessionPersona();
+          toSend += ZS.resendLite({ persona: persona.enabled, personaText: persona.text });
           if (!isErr && feedback.length >= RESEND_SYS_LARGE_RESULT_CHARS) {
             // A large tool result can trigger the site's context compaction immediately.
             sysCount.results = Math.max(sysCount.results, RESEND_SYS_EVERY_RESULTS);
@@ -2141,7 +2143,15 @@
     }
   }
 
+  function sessionPersona() {
+    return A.personaSnapshot || {
+      enabled: ui.getPersonaEnabled(),
+      text: ui.getPersonaCustom(),
+    };
+  }
+
   function systemPrompt() {
+    const persona = sessionPersona();
     return ZS.buildSystemPrompt({
       siteName: P.displayName,
       customPrompt: ui.getCustomPrompt(),
@@ -2153,7 +2163,8 @@
       ].filter(Boolean).join("\n\n"),
       targetServer: selectedTargetId,
       targetName: ui.getTargetName(),
-      persona: ui.getPersonaEnabled(),
+      persona: persona.enabled,
+      personaText: persona.text,
     });
   }
 
@@ -2374,6 +2385,10 @@
     // auto-resume watchdog refuses to run a tool from this baseline turn so a
     // restored execute_luau can't leak into the freshly started conversation.
     A.bootBaselineId = P.lastAssistantId ? P.lastAssistantId() : null;
+    A.personaSnapshot = {
+      enabled: ui.getPersonaEnabled(),
+      text: ui.getPersonaCustom(),
+    };
     A.starting = true;
     A.fileNudges = 0;
     A.lastTaskUserText = latestUserText();
@@ -3430,13 +3445,16 @@
       const applyPersonaUi = () => {
         if (!personaBtn) return;
         const on = getPersonaEnabled();
+        const custom = on && !!getPersonaCustom();
         personaBtn.setAttribute("aria-pressed", on ? "true" : "false");
         personaBtn.classList.toggle("zs-persona-off", !on);
         personaBtn.title = on
-          ? "Persona mode: ON - applies to new chats"
+          ? custom
+            ? `Custom persona: ${getPersonaCustom().slice(0, 60)}${getPersonaCustom().length > 60 ? "…" : ""} - applies to new chats`
+            : "Persona mode: ON - applies to new chats"
           : "Persona mode: OFF (neutral tone) - applies to new chats";
         personaBtn.setAttribute("aria-label", on ? "Persona mode on; applies to new chats" : "Persona mode off; applies to new chats");
-        if (personaName) personaName.textContent = on ? "Persona" : "Neutral";
+        if (personaName) personaName.textContent = on ? (custom ? "Custom" : "Persona") : "Neutral";
       };
       applyPersonaUiRef = applyPersonaUi;
       if (personaBtn) {
@@ -3612,18 +3630,28 @@
     // value is cached synchronously for startSession/resend; the UI (F7) writes
     // the key and listens via storage.onChanged.
     let personaEnabled = true;
+    let personaCustom = "";
     try {
-      chrome.storage.local.get("zsPersonaEnabled", (r) => {
+      chrome.storage.local.get(["zsPersonaEnabled", "zsPersonaCustom"], (r) => {
         if (r && typeof r.zsPersonaEnabled === "boolean") {
           personaEnabled = r.zsPersonaEnabled;
         }
+        personaCustom = ZS.sanitizePersonaText(r && r.zsPersonaCustom);
+        if (applyPersonaUiRef) applyPersonaUiRef();
       });
     } catch {}
     function getPersonaEnabled() { return personaEnabled !== false; }
+    function getPersonaCustom() { return personaCustom; }
     try {
       chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName !== "local" || !changes.zsPersonaEnabled) return;
-        personaEnabled = changes.zsPersonaEnabled.newValue !== false;
+        if (areaName !== "local") return;
+        if (changes.zsPersonaEnabled) {
+          personaEnabled = changes.zsPersonaEnabled.newValue !== false;
+        }
+        if (changes.zsPersonaCustom) {
+          personaCustom = ZS.sanitizePersonaText(changes.zsPersonaCustom.newValue);
+        }
+        if (!changes.zsPersonaEnabled && !changes.zsPersonaCustom) return;
         if (applyPersonaUiRef) applyPersonaUiRef();
       });
     } catch {}
@@ -4813,7 +4841,7 @@
     }
 
     build();
-    return { setStatus, setTarget, getTargetName, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, setCoverDetail, toast, banner, showImages, nudgeStart, updateStartGate, setWorkspaceProbeOutcome, refreshSetup, getCustomPrompt, getPersonaEnabled, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
+    return { setStatus, setTarget, getTargetName, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, setCoverDetail, toast, banner, showImages, nudgeStart, updateStartGate, setWorkspaceProbeOutcome, refreshSetup, getCustomPrompt, getPersonaEnabled, getPersonaCustom, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
   })();
 
   // ── Live token + timer, shown ONLY on a tool call's chip detail. The

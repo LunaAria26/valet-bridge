@@ -168,6 +168,25 @@
     #persona-toggle[aria-pressed="false"] { color: var(--gc-text-muted); }
     #persona-toggle[aria-pressed="false"] svg { color: var(--gc-text-subtle); }
     #persona-toggle[aria-pressed="true"] { border-color: var(--gc-accent); }
+    .persona-editor { display: flex; flex-direction: column; gap: var(--gc-space-2); }
+    .persona-editor label { font-weight: var(--gc-weight-strong); }
+    .persona-editor textarea {
+      width: 100%;
+      min-height: 84px;
+      padding: var(--gc-space-2);
+      color: var(--gc-text);
+      background: var(--gc-surface);
+      border: 1px solid var(--gc-border);
+      border-radius: var(--gc-radius-sm);
+      font: var(--gc-weight-regular) var(--gc-size-2)/1.45 var(--gc-font);
+      resize: vertical;
+    }
+    .persona-editor textarea:focus-visible { outline: 2px solid var(--gc-ring); outline-offset: 2px; }
+    .persona-editor-meta { display: flex; justify-content: space-between; gap: var(--gc-space-2); color: var(--gc-text-muted); font-size: var(--gc-size-1); }
+    .persona-editor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gc-space-2); }
+    #persona-save { justify-content: center; color: var(--gc-accent-ink); background: var(--gc-accent); border-color: var(--gc-accent); }
+    #persona-clear { justify-content: center; }
+    #persona-save-status { min-height: 1em; }
     button {
       display: inline-flex;
       width: 100%;
@@ -263,8 +282,23 @@
       </button>
     </div>
 
+    <section class="card persona-editor" aria-labelledby="persona-custom-label">
+      <label id="persona-custom-label" for="persona-custom-input">Persona prompt (opsional)</label>
+      <textarea id="persona-custom-input" maxlength="1200" rows="4" placeholder="Contoh: Bicaralah seperti mentor teknis yang ringkas dan ramah."></textarea>
+      <div class="persona-editor-meta">
+        <span id="persona-custom-count" aria-live="polite">0/1200</span>
+        <span>Dipakai hanya saat Persona: On. Berlaku untuk chat baru.</span>
+      </div>
+      <div class="persona-editor-actions">
+        <button class="ghost" id="persona-save" type="button" aria-label="Simpan persona kustom" title="Simpan persona kustom">Simpan</button>
+        <button class="ghost" id="persona-clear" type="button" aria-label="Hapus persona kustom" title="Hapus persona kustom">Hapus</button>
+      </div>
+      <span class="hint" id="persona-save-status" role="status" aria-live="polite"></span>
+    </section>
+
     <p class="hint">Persona applies to new chats. Bridge offline? Open the <strong>Valet</strong> tray app, then reconnect.</p>
   </main>
+  <script src="core/config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
