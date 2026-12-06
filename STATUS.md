@@ -5,6 +5,13 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-06 15:22 — Luna — Persona kustom v0.1.1 (MAIN CI PASS; RELEASE PENDING)
+
+- Commit `5aa68d8a09934cfc6a2b777e5529a73c6b06b765` was pushed to `main` with a normal fast-forward. Windows CI run `47627714438` passed the complete `npm test` suite and Windows package build/upload; the same commit also passed branch CI run `47625484488`.
+- Local post-rebase checks passed: all 7 JavaScript test scripts, focused VS Code MCP suite (30 tests), Python compile, and `git diff --check`. The local full Python discovery previously stalled in this sandbox; Windows CI is the completed full-suite validation.
+- The packaged extension is version `0.1.1` and contains the custom persona UI/storage wiring. Local ZIP SHA-256: `F3B88CD382C5A107A28746066BEC5A30FD53055252BBBCF919DE729419539157`; legacy-brand scan found 0 matches.
+- GitHub currently has only release/tag `v0.1.0` at old commit `b39f03c`; no remote `v0.1.1` release/tag exists. The stale local `v0.1.1` tag also targets `b39f03c` and will be replaced. Next: commit this CI status, push tag `v0.1.1`, let its workflow create the release with ZIP/checksum, then verify the release assets. Live Gemini/VS Code acceptance remains pending user observation.
+
 ## 2026-12-06 14:09 — Luna — Persona kustom v0.1.1 (LOCAL PASS; CI/RELEASE PENDING)
 
 - Implemented the optional custom persona in the popup, with 1,200-character sanitization, storage, and precedence below language and Valet file-command rules. The persona is snapshotted for each new chat; default persona behavior is unchanged when the custom text is empty or Persona is off.
