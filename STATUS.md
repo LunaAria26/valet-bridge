@@ -5,6 +5,15 @@ Newest entry on top. Format:
 
 ---
 
+## 2026-12-06 15:40 — Luna — Persona kustom v0.1.1 (PUBLISHED; LIVE ACCEPTANCE PENDING)
+
+- Release `v0.1.1` is published: https://github.com/LunaAria26/valet-bridge/releases/tag/v0.1.1. Tag object `51297de8f9958459199b45c6d7ad38f7320d67f1` targets commit `0c219c593c0c063d561d4920c263d7ad525d1668`; current `main` is `3b399b527b1fd3a85c867b99b31fdf7ae3bdcb0c`.
+- Published assets were downloaded again and verified. `Valet-Bridge-Windows-x64.zip` SHA-256: `6B0BA6A3F926F3BE8F70D9E0D4DC350FC0D1F607678C9B117C460947A644DD4F`; the published `SHA256SUMS.txt` matches it. The ZIP contains manifest version `0.1.1` and custom persona wiring.
+- Windows `npm test` passed 196 tests on five CI runs: `47625484488` (0.833s), `47627714438` (0.845s), `47628081712` (0.824s), `47628175461` (0.734s), and `47628746478` (0.857s). Each associated Windows package build passed with a 0-hit legacy-brand scan. Local post-rebase checks also passed all 7 JavaScript scripts, the focused VS Code MCP suite (30 tests), Python compilation, and `git diff --check`.
+- The first tag workflow's tests and package build passed, but its release step failed because the artifact-only job had no Git checkout (`gh`: “not a git repository”). Added checkout to `.github/workflows/ci.yml` in `3b399b5`; main CI passed. Published the existing tag manually using the verified ZIP/checksum from tag run `47628175461`.
+- No old remote `v0.1.1` release/tag existed at the time of publication; the recorded stale local tag pointed to `b39f03c` and was replaced. The existing remote `v0.1.0` release/tag was not changed.
+- Remaining user-only live checks (see `docs/TESTING.md`): reload the extension and inspect the popup; verify custom persona replaces default only in a new chat, clearing restores default, Persona Off stays neutral, and sanitizer strips the listed markers; confirm Indonesian/English consistency; with a safe VS Code test workspace verify workspace discovery/Start and create/edit only via Valet Bridge commands. The no-folder negative test should use a disposable profile/workspace.
+
 ## 2026-12-06 15:22 — Luna — Persona kustom v0.1.1 (MAIN CI PASS; RELEASE PENDING)
 
 - Commit `5aa68d8a09934cfc6a2b777e5529a73c6b06b765` was pushed to `main` with a normal fast-forward. Windows CI run `47627714438` passed the complete `npm test` suite and Windows package build/upload; the same commit also passed branch CI run `47625484488`.
